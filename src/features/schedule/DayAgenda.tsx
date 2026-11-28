@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { BookOpen, CalendarCheck, ChevronRight, MapPin, StickyNote, User } from 'lucide-react';
+import { BookOpen, CalendarCheck, ChevronRight, Info, MapPin, StickyNote, User } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { fmtTime } from '@/lib/format';
 import { subjectColor } from '@/lib/subjects';
@@ -138,6 +138,20 @@ export function DayAgenda({ day, now, compareName }: { day: Day; now: Date; comp
         {dayKey(day.date) === dayKey(now) && <span className="text-accent"> · i dag</span>}
         {!!load?.hours && <span className="font-normal text-fg-subtle tabular-nums"> · {hoursText(load.hours)} elevtid afleveres</span>}
       </h2>
+      {!!day.notes?.length && (
+        <ul aria-label="Dagsnoter" className="mb-2.5 space-y-1">
+          {day.notes.map((n) => (
+            <li key={n.title + n.when + n.details} className="flex gap-1.5 rounded-lg bg-surface-2 px-3 py-1.5 text-[12.5px] text-fg-muted">
+              <Info aria-hidden className="mt-0.5 size-3.5 shrink-0 text-fg-subtle" />
+              <span className="min-w-0 whitespace-pre-line">
+                {n.when && <span className="tabular-nums text-fg-subtle">{n.when} · </span>}
+                {n.title}
+                {n.details && <span className="block text-fg-subtle">{n.details}</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       {day.compare && (
         <p className={cn('mb-2.5 rounded-lg px-3 py-2 text-[12.5px]', day.free?.length ? 'bg-success-soft text-success-soft-fg' : 'bg-surface-2 text-fg-muted')}>
           {day.free?.length

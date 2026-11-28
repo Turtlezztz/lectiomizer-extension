@@ -65,7 +65,7 @@ export function readScheduleLesson(brick) {
 export function readSchedule(doc) {
   if (!doc.querySelector('table.s2skema')) throw new ReaderError('Skemaet blev ikke fundet');
   const lessons = new Map();
-  for (const brick of doc.querySelectorAll('table.s2skema .s2skemabrik')) {
+  for (const brick of doc.querySelectorAll('table.s2skema .s2skemabrik:not(.s2dagsbemaerkning)')) {
     const lesson = readScheduleLesson(brick);
     // A partly unreadable timetable is not an empty/removed lesson. Preserve
     // its previous snapshot (and Google events) until the entire week is read.
@@ -73,4 +73,36 @@ export function readSchedule(doc) {
     if (lesson && !lessons.has(lesson.id)) lessons.set(lesson.id, lesson);
   }
   return Array.from(lessons.values());
+}
+
+// Dagsbemærkninger: whole-day notes ("3.g: SOP-skrivning dag 1", "Væk: bla, kj")
+// Lectio lists above each day column. Their tooltip is the text, then a line
+// "30/11-2026 Hele dagen" (or a time span), then any further detail.
+const NOTE_DATE = /^(\d{1,2})\/(\d{1,2})-(\d{4})\b\s*(.*)$/;
+
+function columnDate(brick) {
+  const cell = brick.closest('td');
+  const below = cell?.parentElement?.nextElementSibling;
+  return below?.cells[cell.cellIndex]?.getAttribute('data-date') || null;
+}
+
+export function readDayNotes(doc) {
+  const notes = [];
+  const seen = new Set();
+  for (const brick of doc.querySelectorAll('table.s2skema .s2dagsbemaerkning')) {
+    const lines = (brick.getAttribute('data-tooltip') || '').split(/\r?\n/).map(line => line.trim());
+    const at = lines.findIndex(line => NOTE_DATE.test(line));
+    const m = at >= 0 ? lines[at].match(NOTE_DATE) : null;
+    const date = m ? `${m[3]}-${pad(m[2])}-${pad(m[1])}` : columnDate(brick);
+    const head = (at >= 0 ? lines.slice(0, at) : lines).filter(Boolean);
+    const title = head.join(' ') || (brick.textContent || '').replace(/[\s•]+/g, ' ').trim();
+    const details = at >= 0 ? lines.slice(at + 1).join('\n').trim() : '';
+    const when = m && !/^hele dagen$/i.test(m[4]) ? m[4].trim() : '';
+    if (!date || !title) continue;
+    const key = `${date}|${title}|${details}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    notes.push({ date, title, when, details });
+  }
+  return notes;
 }

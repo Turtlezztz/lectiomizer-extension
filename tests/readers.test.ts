@@ -9,7 +9,7 @@ import { readMessages } from '@/lib/lectio/readers/messages.js';
 import { readGrades } from '@/lib/lectio/readers/grades.js';
 import { readAbsence } from '@/lib/lectio/readers/absence.js';
 import { readActivity } from '@/lib/lectio/readers/activity.js';
-import { readSchedule } from '@/lib/lectio/readers/schedule.js';
+import { readDayNotes, readSchedule } from '@/lib/lectio/readers/schedule.js';
 
 const index: Record<string, string> = JSON.parse(readFileSync('fixtures/index.json', 'utf8'));
 const load = (path: string) => {
@@ -56,5 +56,28 @@ describe('readGrades diploma', () => {
     expect(diploma.lines.map((l: any) => l.subject)).toEqual(['Kemi B, mdt.', 'Biologi C']);
     expect(diploma.lines[0].results[1].fields).toEqual({ Vægt: '1,5', Karakter: '4', ECTS: 'D' });
     expect(diploma.lines[1].results[1].empty).toBe(true);
+  });
+});
+
+describe('readDayNotes', () => {
+  const note = (tip: string) => `<a class="s2skemabrik s2normal s2dagsbemaerkning" data-tooltip="${tip}"><div class="s2skemabrikcontent"><span class="separator-undervalue">x</span></div></a>`;
+  const html = `<table class="s2skema"><tbody>
+    <tr class="s2dayHeader"><td></td><td>Mandag (30/11)</td><td>Tirsdag (1/12)</td></tr>
+    <tr><td class="s2infoHeader"></td>
+      <td class="s2infoHeader s2skemabrikcontainer"><div>${note('3.g: SOP-skrivning dag 1\n30/11-2026 Hele dagen')}${note('Væk: bla, kj\n30/11-2026 Hele dagen')}</div></td>
+      <td class="s2infoHeader s2skemabrikcontainer"><div>${note('Alle: Lektiecafé\n1/12-2026 14:30 til 16:00\nI kantinen')}</div></td></tr>
+    <tr><td></td><td data-date="2026-11-30"></td><td data-date="2026-12-01"></td></tr>
+  </tbody></table>`;
+  const doc = parseDocument(html, 'https://www.lectio.dk/lectio/1/SkemaNy.aspx');
+
+  it('reads each day note with its date, time and detail', () => {
+    expect(readDayNotes(doc)).toEqual([
+      { date: '2026-11-30', title: '3.g: SOP-skrivning dag 1', when: '', details: '' },
+      { date: '2026-11-30', title: 'Væk: bla, kj', when: '', details: '' },
+      { date: '2026-12-01', title: 'Alle: Lektiecafé', when: '14:30 til 16:00', details: 'I kantinen' },
+    ]);
+  });
+  it('keeps day notes out of the lessons', () => {
+    expect(readSchedule(doc)).toEqual([]);
   });
 });

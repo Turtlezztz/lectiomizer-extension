@@ -6,7 +6,7 @@ import { cn } from '@/lib/cn';
 import { getPage } from '@/lib/lectio/client';
 import { pageUrl, PATHS } from '@/lib/lectio/paths';
 import { useLectioPage, useSchoolId, type Loaded } from '@/lib/lectio/query';
-import { readSchedule } from '@/lib/lectio/readers/schedule.js';
+import { readDayNotes, readSchedule } from '@/lib/lectio/readers/schedule.js';
 import { Page, PageHeader } from '@/components/ui/page';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -14,7 +14,7 @@ import { Card } from '@/components/ui/card';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toLessons, dominant, type Lesson, type RawLesson } from './lessons';
-import { WeekGrid, WeekGridSkeleton, type Day } from './WeekGrid';
+import { WeekGrid, WeekGridSkeleton, type Day, type DayNote } from './WeekGrid';
 import { AgendaSkeleton, DayAgenda, DayPicker } from './DayAgenda';
 import { useDarkClass, useNow } from './hooks';
 import { inSchoolYear, isPastTerm, sameDayIn, schoolYearOf, termLabel } from '@/lib/lectio/term';
@@ -78,6 +78,11 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
   const { data, isPending, error, refetch } = useLectioPage(path, read);
 
   const allLessons = useMemo(() => toLessons(data?.data), [data]);
+  const notesByDay = useMemo(() => {
+    const map = new Map<string, DayNote[]>();
+    if (data?.doc) for (const n of readDayNotes(data.doc) as DayNote[]) map.set(n.date, [...(map.get(n.date) || []), n]);
+    return map;
+  }, [data]);
   const current = weekOf(now);
   // Without ?week Lectio picks the week (normally the current one); follow
   // whatever week its lessons are in so the header matches what we show.
@@ -114,10 +119,11 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
           compare: other,
           free: !own ? undefined : other ? commonFree(mine, other) : gapsOfDay(mine),
           load: own && assignments.load ? (assignments.load.get(key) ?? null) : undefined,
+          notes: notesByDay.get(key),
         };
       })
       .filter((d) => d.index < 5 || d.lessons.length > 0 || !!d.compare?.length);
-  }, [lessons, shown.week, shown.year, comparing, compare.lessons, own, assignments.load]);
+  }, [lessons, shown.week, shown.year, comparing, compare.lessons, own, assignments.load, notesByDay]);
   const inWeek = days.flatMap((d) => d.lessons);
   const nextDay = useNextSchoolDay(sameWeek(shown, current) && data ? lessons : null, now, hiddenHolds, own && !past);
 

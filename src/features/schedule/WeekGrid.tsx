@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { BookOpen, StickyNote } from 'lucide-react';
+import { BookOpen, Info, StickyNote } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { fmtTime } from '@/lib/format';
 import { subjectColor } from '@/lib/subjects';
@@ -26,6 +26,39 @@ export interface Day {
   free?: Span[];
   /** Elevtimer of assignments due that day; undefined when not shown. */
   load?: DayLoad | null;
+  /** Lectio's dagsbemærkninger for the day (school-wide whole-day notes). */
+  notes?: DayNote[];
+}
+
+export interface DayNote {
+  date: string;
+  title: string;
+  /** A time span when the note isn't for the whole day. */
+  when: string;
+  details: string;
+}
+
+export const noteText = (n: DayNote) => [n.when, n.title, n.details].filter(Boolean).join('\n');
+
+/** The day's notes under its header: one line each, the full text on hover. */
+function DayNotes({ notes }: { notes: DayNote[] }) {
+  return (
+    <ul aria-label="Dagsnoter" className="flex min-w-0 flex-col gap-1 border-l border-border px-1.5 py-1.5">
+      {notes.map((n) => (
+        <li
+          key={n.title + n.when + n.details}
+          title={noteText(n)}
+          className="flex min-w-0 items-start gap-1 rounded-md bg-surface-2 px-1.5 py-0.5 text-[11.5px] leading-[1.4] text-fg-muted"
+        >
+          <Info aria-hidden className="mt-[2px] size-3 shrink-0 text-fg-subtle" />
+          <span className="min-w-0 truncate">
+            {n.when && <span className="tabular-nums text-fg-subtle">{n.when} · </span>}
+            {n.title}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /** Thin bar of the day's elevtimer under the date (empty but reserved when nothing is due). */
@@ -184,7 +217,7 @@ function NowLine({ now, from, to, label }: { now: Date; from: number; to: number
   );
 }
 
-function Grid({ days, from, to, children, header }: { days: number; from: number; to: number; header: React.ReactNode; children: React.ReactNode }) {
+function Grid({ days, from, to, children, header, notes }: { days: number; from: number; to: number; header: React.ReactNode; notes?: React.ReactNode; children: React.ReactNode }) {
   const cols = { gridTemplateColumns: `${AXIS_W}px repeat(${days}, minmax(0, 1fr))` };
   const hours = Array.from({ length: to - from + 1 }, (_, i) => from + i);
   return (
@@ -193,6 +226,12 @@ function Grid({ days, from, to, children, header }: { days: number; from: number
         <div />
         {header}
       </div>
+      {notes && (
+        <div className="grid border-b border-border" style={cols}>
+          <div className="self-center pr-2.5 text-right text-[11px] font-medium text-fg-subtle">Noter</div>
+          {notes}
+        </div>
+      )}
       <div className="relative grid pt-3 pb-4" style={cols}>
         {/* hour lines spanning all day columns */}
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-3" style={{ left: AXIS_W }}>
@@ -230,6 +269,7 @@ export function WeekGrid({ days, now, compareName }: { days: Day[]; now: Date; c
       header={days.map((d) => (
         <DayHeader key={d.index} day={d} today={dayKey(d.date) === todayKey} />
       ))}
+      notes={days.some((d) => d.notes?.length) ? days.map((d) => <DayNotes key={d.index} notes={d.notes || []} />) : undefined}
     >
       {todayIndex >= 0 && (
         <div className="pointer-events-none absolute top-3 left-0" style={{ width: AXIS_W, height: (to - from) * HOUR_PX }}>
