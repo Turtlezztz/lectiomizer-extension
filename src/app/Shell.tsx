@@ -15,6 +15,7 @@ import { send } from '@/lib/sync/hooks';
 import { useReloadOnTermChange } from '@/lib/lectio/useTerm';
 import { PastTermBanner, YearSelect } from './YearSwitcher';
 import { OfflineBanner } from './OfflineBanner';
+import { Tour } from './Tour';
 
 export const NAV = [
   { to: '/', label: 'Overblik', icon: House, end: true },
@@ -52,6 +53,7 @@ function NavItem({ to, label, icon: Icon, end, collapsed, onNavigate }: { to: st
       end={end}
       onClick={onNavigate}
       title={collapsed ? label : undefined}
+      data-tour={to === '/chat' ? 'nav-chat' : undefined}
       className={({ isActive }) =>
         cn(
           'group flex h-9 items-center gap-3 rounded-lg px-2.5 text-[13.5px] font-medium transition-colors',
@@ -136,17 +138,22 @@ function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavig
   return (
     <>
       <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 pb-2" aria-label="Hovedmenu">
-        {NAV.map(({ to, label, icon, ...rest }) => (
-          <NavItem key={to} to={to} label={label} icon={icon} end={'end' in rest} collapsed={collapsed} onNavigate={onNavigate} />
-        ))}
-        <NavGroup id="study" label="Studie" items={NAV_STUDY} collapsed={collapsed} onNavigate={onNavigate} />
-        <NavGroup id="school" label="Skolen" items={NAV_SCHOOL} collapsed={collapsed} onNavigate={onNavigate} />
+        <div data-tour="nav" className="space-y-0.5">
+          {NAV.map(({ to, label, icon, ...rest }) => (
+            <NavItem key={to} to={to} label={label} icon={icon} end={'end' in rest} collapsed={collapsed} onNavigate={onNavigate} />
+          ))}
+        </div>
+        <div data-tour="groups" className="space-y-0.5">
+          <NavGroup id="study" label="Studie" items={NAV_STUDY} collapsed={collapsed} onNavigate={onNavigate} />
+          <NavGroup id="school" label="Skolen" items={NAV_SCHOOL} collapsed={collapsed} onNavigate={onNavigate} />
+        </div>
       </nav>
       <div className="shrink-0 space-y-0.5 border-t border-border px-3 pt-2 pb-3">
         <YearSelect collapsed={collapsed} />
         <NavLink
           to="/settings"
           onClick={onNavigate}
+          data-tour="settings"
           title={collapsed ? 'Indstillinger' : undefined}
           className={({ isActive }) =>
             cn('flex h-9 items-center gap-3 rounded-lg px-2.5 text-[13px] transition-colors', collapsed && 'justify-center px-0', isActive ? 'bg-surface text-fg shadow-card ring-1 ring-border' : 'text-fg-subtle hover:bg-surface-3/60 hover:text-fg')
@@ -237,6 +244,7 @@ export function Shell({ children }: { children?: ReactNode }) {
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
+            data-tour="search"
             className={cn('flex h-9 w-full items-center gap-2 rounded-lg border border-border bg-surface px-2.5 text-[13px] text-fg-subtle shadow-card transition-colors hover:border-border-strong hover:text-fg-muted', collapsed && 'justify-center px-0')}
             aria-label="Søg"
           >
@@ -282,12 +290,12 @@ export function Shell({ children }: { children?: ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-bg/80 px-4 backdrop-blur-md md:hidden">
-          <Button variant="ghost" size="icon" aria-label="Åbn menu" onClick={() => setMobileOpen(true)}>
+          <Button variant="ghost" size="icon" aria-label="Åbn menu" data-tour="nav" onClick={() => setMobileOpen(true)}>
             <Menu />
           </Button>
           <Logo />
           <div className="flex-1" />
-          <Button variant="ghost" size="icon" aria-label="Søg" onClick={() => setPaletteOpen(true)}>
+          <Button variant="ghost" size="icon" aria-label="Søg" data-tour="search" onClick={() => setPaletteOpen(true)}>
             <Search />
           </Button>
           <NotificationBell collapsed />
@@ -299,6 +307,7 @@ export function Shell({ children }: { children?: ReactNode }) {
         </main>
       </div>
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+      <Tour paletteOpen={paletteOpen} openPalette={() => setPaletteOpen(true)} />
     </div>
   );
 }

@@ -10,7 +10,7 @@ type Accent = NonNullable<Settings['accent']>;
 type StartPage = NonNullable<Settings['startPage']>;
 
 /** Swatches show each preset's own light-theme colour (same values as app.css). */
-const ACCENTS: Array<{ value: Accent; label: string; swatch: string }> = [
+export const ACCENTS: Array<{ value: Accent; label: string; swatch: string }> = [
   { value: 'coral', label: 'Koral', swatch: 'oklch(0.62 0.19 28)' },
   { value: 'blue', label: 'Blå', swatch: 'oklch(0.58 0.17 255)' },
   { value: 'green', label: 'Grøn', swatch: 'oklch(0.58 0.14 155)' },

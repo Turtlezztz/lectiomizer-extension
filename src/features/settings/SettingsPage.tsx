@@ -372,6 +372,9 @@ export default function SettingsPage() {
             )}
             <Button onClick={() => update({ school: null })}>Skift skole</Button>
           </Row>
+          <Row label="Rundtur" hint="Se den korte introduktion til Lectiomizer igen.">
+            <Button onClick={() => update({ tour: 'pending' })}>Vis rundtur</Button>
+          </Row>
         </Section>
         <p className="pt-2 text-center text-[12.5px] text-fg-subtle">
           <a href="#/wrapped" className="hover:text-accent hover:underline">Lectio Wrapped – dit skoleår i tal</a>

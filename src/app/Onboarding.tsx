@@ -24,7 +24,7 @@ function Frame({ children }: { children: React.ReactNode }) {
 let pickedNow = false;
 
 export function SchoolPicker() {
-  const { update } = useSettings();
+  const { settings, update } = useSettings();
   const [q, setQ] = useState('');
   const schools = useQuery({ queryKey: ['schools'], queryFn: fetchSchools, staleTime: Infinity });
   const filtered = useMemo(() => {
@@ -48,7 +48,7 @@ export function SchoolPicker() {
           {filtered.map((s) => (
             <button key={s.id} type="button" onClick={() => {
                 pickedNow = true;
-                update({ school: s });
+                update({ school: s, ...(settings.tour !== 'done' && { tour: 'pending' }) });
               }} className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm hover:bg-surface-2">
               <span className="truncate">{s.name}</span>
               <ArrowRight className="size-4 text-fg-subtle" />

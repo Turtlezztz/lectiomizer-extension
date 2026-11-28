@@ -5,7 +5,7 @@ import { useSettings } from '@/lib/settings';
 import { Avatar } from '@/components/ui/avatar';
 import { cn } from '@/lib/cn';
 
-function readUser(doc: Document) {
+export function readUser(doc: Document) {
   return readMe(doc) as { ids: string[]; name: string; photo: string | null };
 }
 

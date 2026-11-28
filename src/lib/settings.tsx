@@ -29,6 +29,8 @@ export interface Settings {
   density?: 'normal' | 'compact';
   /** Page the app opens on (default the overview). */
   startPage?: 'home' | 'schedule' | 'assignments' | 'homework' | 'messages';
+  /** First-run walkthrough: 'pending' from picking a school until it is finished or skipped. */
+  tour?: 'pending' | 'done';
 }
 
 // Outside the extension (dev harness) the fixtures belong to a demo school.

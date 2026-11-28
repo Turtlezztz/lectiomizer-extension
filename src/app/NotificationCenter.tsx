@@ -119,7 +119,7 @@ export function NotificationBell({ collapsed }: { collapsed?: boolean }) {
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger asChild>
-        <Button variant="ghost" size={collapsed ? 'icon' : 'icon-sm'} aria-label={unread ? `Notifikationer, ${unread} ulæste` : 'Notifikationer'} className="relative">
+        <Button variant="ghost" data-tour="bell" size={collapsed ? 'icon' : 'icon-sm'} aria-label={unread ? `Notifikationer, ${unread} ulæste` : 'Notifikationer'} className="relative">
           <Bell />
           {unread > 0 && (
             <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold text-accent-fg tabular-nums ring-2 ring-bg">
