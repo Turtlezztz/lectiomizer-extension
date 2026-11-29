@@ -5,7 +5,7 @@ import { CornerDownLeft, Search } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { cn } from '@/lib/cn';
 import { appRoute } from '@/lib/lectio/paths';
-import { NAV, NAV_SCHOOL, NAV_STUDY } from './Shell';
+import { NAV, NAV_PROFILE, NAV_SCHOOL, NAV_STUDY } from './Shell';
 
 interface Item {
   id: string;
@@ -64,7 +64,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
   };
   const items = useMemo(() => {
     if (!open) return [];
-    const nav: Item[] = [...NAV, ...NAV_STUDY, ...NAV_SCHOOL].map((n) => ({ id: n.to, label: n.label, group: 'Gå til', run: () => go(n.to) }));
+    const nav: Item[] = [...NAV, ...NAV_STUDY, ...NAV_PROFILE, ...NAV_SCHOOL].map((n) => ({ id: n.to, label: n.label, group: 'Gå til', run: () => go(n.to) }));
     nav.push({ id: '/wrapped', label: 'Lectio Wrapped', hint: 'Dit skoleår i tal', group: 'Gå til', run: () => go('/wrapped') });
     const all = [...nav, ...cachedItems(client, go)];
     const needle = q.trim().toLocaleLowerCase('da');

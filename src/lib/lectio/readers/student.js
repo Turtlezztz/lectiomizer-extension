@@ -1,5 +1,6 @@
 // Small student pages: Bøger (BD/UserReservations.aspx), SPS (Elev_SPS.aspx)
-// and the digital Studiekort (digitaltStudiekort.aspx).
+// the digital Studiekort (digitaltStudiekort.aspx), Profil (indstillinger/studentIndstillinger.aspx)
+// and the Hold og grupper list on Forside.
 import { text } from '../page-data.js';
 import { ReaderError, nativeCells, headerRow, noRecordText } from './util.js';
 
@@ -101,4 +102,63 @@ export function readStudentCard(doc) {
     qrRefreshMs: 36_000,
     stamp: text(card.querySelector('.LectioSKcr, [id$="LectioCR"]')),
   };
+}
+
+// Profil: "Mine oplysninger" lists name and address as plain text (kept by the
+// school) and telephone, e-mail and an alternative contact as inputs the
+// student can change and save with "Gem".
+export function readProfilePage(doc) {
+  const island = doc.querySelector('[id$="LectioDetailIsland1_pa"]');
+  if (!island) throw new ReaderError('Profilen blev ikke fundet');
+  const details = [];
+  const fields = [];
+  for (const row of island.querySelectorAll('table tr')) {
+    const label = text(row.querySelector('th')).replace(/:$/, '');
+    const cell = row.querySelector('td');
+    if (!label || !cell) continue;
+    const input = cell.querySelector('input[name]:not([type="hidden"]), textarea[name]');
+    if (input) {
+      const max = Number(input.getAttribute('maxlength')) || null;
+      fields.push({
+        label,
+        name: input.getAttribute('name'),
+        value: input.tagName === 'TEXTAREA' ? input.textContent || '' : input.getAttribute('value') || '',
+        type: input.getAttribute('type') === 'tel' ? 'tel' : /mail/i.test(label) ? 'email' : 'text',
+        maxLength: max,
+        hint: text(cell.querySelector('.infoTextItalic')).replace(/^\((.*)\)$/, '$1'),
+      });
+    } else {
+      details.push({ label, value: text(cell) });
+    }
+  }
+  const save = island.querySelector('[id$="stamdataSaveBtn"]');
+  const heading = text(doc.querySelector('[id$="MainTitle"]'));
+  // "Eleven Oscar Færgemann Vejgaard, L3d - Profil"
+  const className = heading.match(/^Eleven\s+.+?,\s*(.+?)\s+-\s+[^-]+$/)?.[1] || '';
+  // Validation messages Lectio shows next to a field (hidden ones are templates).
+  const visible = island.cloneNode(true);
+  visible.querySelectorAll('[style*="display:none"], [style*="display: none"]').forEach(el => el.remove());
+  const errors = Array.from(visible.querySelectorAll('.validator')).map(el => text(el)).filter(Boolean);
+  return { details, fields, save, className, errors: [...new Set(errors)] };
+}
+
+// Forside's "Hold og grupper": unlabeled rows of links, the first with the
+// student's teams, the rest with groups (a year, a class, clubs).
+export function readHoldsAndGroups(doc) {
+  const list = doc.querySelector('[id$="HoldAndGroupList"]');
+  if (!list) return { teams: [], groups: [] };
+  const rows = Array.from(list.querySelectorAll('tr')).map(row =>
+    Array.from(row.querySelectorAll('a[href]')).flatMap(a => {
+      const id = new URL(a.getAttribute('href'), doc.URL).searchParams.get('holdelementid');
+      const name = text(a);
+      return id && name ? [{ id, name, label: text(row.querySelector('th')) }] : [];
+    }),
+  ).filter(row => row.length);
+  const strip = items => items.map(({ id, name }) => ({ id, name }));
+  // Some schools label the rows ("Hold", "Grupper"); otherwise the first row is the teams.
+  if (rows.some(row => row[0].label)) {
+    const isTeams = row => /^hold/i.test(row[0].label);
+    return { teams: strip(rows.filter(isTeams).flat()), groups: strip(rows.filter(row => !isTeams(row)).flat()) };
+  }
+  return { teams: strip(rows[0] || []), groups: strip(rows.slice(1).flat()) };
 }

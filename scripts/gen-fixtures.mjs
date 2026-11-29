@@ -7,7 +7,7 @@ import { schedulePage } from '../legacy/demo/schedule-fixture.mjs';
 import { feedbackPage } from './feedback-fixture.mjs';
 import { absenceOverviewPage } from './absence-fixture.mjs';
 import { homeworkPage } from './homework-fixture.mjs';
-import { booksPage, descriptionsPage, phasePage, planHolds, spsPage, studentCardPage, studyPlanPage, uvbSubjects } from './study-fixture.mjs';
+import { booksPage, descriptionsPage, phasePage, planHolds, profilePage, spsPage, studentCardPage, studyPlanPage, uvbSubjects } from './study-fixture.mjs';
 import { questionnaireAnswerPage, questionnaireListPage, questionnaires } from './questionnaire-fixture.mjs';
 
 const norm = (raw) => {
@@ -43,6 +43,7 @@ for (const [id] of uvbSubjects) put(base + `studieplan/undervisningsbeskrivelse.
 put(base + 'BD/UserReservations.aspx', booksPage(base));
 put(base + 'Elev_SPS.aspx', spsPage(base));
 put(base + 'digitaltStudiekort.aspx', studentCardPage(base));
+put(base + 'indstillinger/studentIndstillinger.aspx', profilePage(base));
 // Spørgeskemaer: the overview and one answer page per open questionnaire (4002 has a saved draft).
 put(base + 'spoergeskema/spoergeskema_rapport.aspx', questionnaireListPage(base));
 for (const q of questionnaires) put(base + `spoergeskema/spoergeskema_besvar.aspx?id=${q.id}&prevurl=spoergeskema%2fspoergeskema_rapport.aspx`, questionnaireAnswerPage(base, { id: q.id, answers: q.id === 4002 ? { ctl02: 3, ctl03: [0, 3], ctl04: 'Flere vegetarretter' } : {} }));

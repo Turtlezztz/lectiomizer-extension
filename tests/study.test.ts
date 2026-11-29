@@ -4,10 +4,10 @@ import { parseDocument } from '@/lib/lectio/client';
 import { appRoute } from '@/lib/lectio/paths';
 import { readPhase, readStudyPlan } from '@/lib/lectio/readers/studyplan.js';
 import { readDescriptions } from '@/lib/lectio/readers/descriptions.js';
-import { readBooks, readSps, readStudentCard } from '@/lib/lectio/readers/student.js';
+import { readBooks, readHoldsAndGroups, readProfilePage, readSps, readStudentCard } from '@/lib/lectio/readers/student.js';
 import type { DescriptionsData } from '@/features/descriptions/DescriptionsPage';
 import { currentPhases, lanes, phaseState, place, timeline, type PhaseData, type StudyPlanData } from '@/features/studyplan/model';
-import { booksPage, descriptionsPage, phasePage, spsPage, studentCardPage, studyPlanPage } from '../scripts/study-fixture.mjs';
+import { booksPage, descriptionsPage, phasePage, profilePage, spsPage, studentCardPage, studyPlanPage } from '../scripts/study-fixture.mjs';
 
 const BASE = '/lectio/123/';
 const doc = (html: string, path: string) => parseDocument(html, `https://www.lectio.dk${BASE}${path}`);
@@ -151,6 +151,49 @@ describe('readStudentCard', () => {
   });
 });
 
+describe('readProfilePage', () => {
+  it('splits the school-kept details from the fields the student can change', () => {
+    const p = readProfilePage(doc(profilePage(BASE), 'indstillinger/studentIndstillinger.aspx'));
+    expect(p.className).toBe('3a');
+    expect(p.details).toEqual([
+      { label: 'Fornavn', value: 'Demo' }, { label: 'Efternavn', value: 'Elev' }, { label: 'C/O navn', value: '' },
+      { label: 'Gadenavn', value: 'Skolevej 1' }, { label: 'Stednavn', value: '' }, { label: 'Post nr.', value: '1234 Demoby' },
+    ]);
+    expect(p.fields).toEqual([
+      { label: 'Telefon', name: 's$m$Content$Content$phoneno3txt$tb', value: '12345678', type: 'tel', maxLength: 8, hint: '' },
+      { label: 'E-mail', name: 's$m$Content$Content$emailtxt$tb', value: 'demo.elev@example.org', type: 'email', maxLength: 100, hint: '' },
+      expect.objectContaining({ label: 'Alternativ kontakt', value: '', type: 'text', hint: expect.stringMatching(/^Tlf\.nr til fx forældre/) }),
+    ]);
+    expect(p.save?.id).toBe('s_m_Content_Content_stamdataSaveBtn');
+    // The hidden "max length" message is a template, not an error.
+    expect(p.errors).toEqual([]);
+  });
+
+  it('shows a validation message Lectio sends back', () => {
+    const html = profilePage(BASE).replace('<span id="s_m_Content_Content_emailtxt_lv" style="display:none;">Teksten må maksimalt være 100 tegn lang</span>', '<span>Ugyldig e-mail</span>');
+    expect(readProfilePage(doc(html, 'indstillinger/studentIndstillinger.aspx')).errors).toEqual(['Ugyldig e-mail']);
+  });
+});
+
+describe('readHoldsAndGroups', () => {
+  const list = (rows: string[]) => `<html><body><div id="s_m_Content_Content_HoldAndGroupList"><table><tbody>${rows.join('')}</tbody></table></div></body></html>`;
+  const row = (label: string, holds: Array<[number, string]>) => `<tr><th>${label}</th><td><ul>${holds.map(([id, n]) => `<li><a href="${BASE}SkemaNy.aspx?type=holdelement&amp;holdelementid=${id}">${n}</a></li>`).join('')}</ul></td></tr>`;
+
+  it('reads the first unlabeled row as teams and the rest as groups', () => {
+    const d = doc(list([row('', [[1, '3a Da'], [2, '3a Ma']]), row('', [[3, 'Alle 3.g']]), row('', [[4, 'Kor']])]), 'forside.aspx');
+    expect(readHoldsAndGroups(d)).toEqual({ teams: [{ id: '1', name: '3a Da' }, { id: '2', name: '3a Ma' }], groups: [{ id: '3', name: 'Alle 3.g' }, { id: '4', name: 'Kor' }] });
+  });
+
+  it('uses the row labels when Lectio has them', () => {
+    const d = doc(list([row('Grupper:', [[3, 'Alle 3.g']]), row('Hold:', [[1, '3a Da']])]), 'forside.aspx');
+    expect(readHoldsAndGroups(d)).toEqual({ teams: [{ id: '1', name: '3a Da' }], groups: [{ id: '3', name: 'Alle 3.g' }] });
+  });
+
+  it('is empty without the list', () => {
+    expect(readHoldsAndGroups(doc('<html><body></body></html>', 'forside.aspx'))).toEqual({ teams: [], groups: [] });
+  });
+});
+
 describe('routes', () => {
   it('routes the Lectio pages to the app', () => {
     const r = (p: string) => appRoute(`https://www.lectio.dk${BASE}${p}`);
@@ -160,7 +203,8 @@ describe('routes', () => {
     expect(r('studieplan/forloeb_vis.aspx?phaseid=9102&lectab=uvb')).toBeNull();
     expect(r('studieplan/undervisningsbeskrivelse.aspx?sel_fag_id=507')).toBe('/descriptions?fag=507');
     expect(r('BD/UserReservations.aspx')).toBe('/books');
-    expect(r('Elev_SPS.aspx')).toBe('/sps');
-    expect(r('digitaltStudiekort.aspx')).toBe('/studentcard');
+    expect(r('Elev_SPS.aspx')).toBe('/profile/sps');
+    expect(r('indstillinger/studentIndstillinger.aspx')).toBe('/profile');
+    expect(r('digitaltStudiekort.aspx')).toBe('/profile/studentcard');
   });
 });

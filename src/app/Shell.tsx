@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useIsFetching } from '@tanstack/react-query';
 import {
-  BookCopy, BookOpen, CalendarDays, ChevronDown, FileText, HandHelping, IdCard, ListTree, ClipboardList, ListChecks, DoorOpen, ExternalLink, GraduationCap, House, Layers, Mail, Presentation, Users, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sparkles, Sun, SunMoon, UserX, X,
+  BookCopy, BookOpen, CalendarDays, ChevronDown, FileText, HandHelping, IdCard, ListTree, UserRound, ClipboardList, ListChecks, DoorOpen, ExternalLink, GraduationCap, House, Layers, Mail, Presentation, Users, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sparkles, Sun, SunMoon, UserX, X,
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useSettings } from '@/lib/settings';
@@ -34,8 +34,14 @@ export const NAV_STUDY = [
   { to: '/studyplan', label: 'Studieplan', icon: ListTree },
   { to: '/descriptions', label: 'Undervisningsbeskrivelser', icon: FileText },
   { to: '/books', label: 'Bøger', icon: BookCopy },
-  { to: '/sps', label: 'SPS', icon: HandHelping },
-  { to: '/studentcard', label: 'Studiekort', icon: IdCard },
+] as const;
+
+/** The student's own pages, reached from the name and photo at the bottom of the menu (and the command palette). */
+export const NAV_PROFILE = [
+  { to: '/profile', label: 'Profil', icon: UserRound },
+  { to: '/profile/groups', label: 'Mine hold og grupper', icon: Layers },
+  { to: '/profile/studentcard', label: 'Studiekort', icon: IdCard },
+  { to: '/profile/sps', label: 'SPS', icon: HandHelping },
 ] as const;
 
 /** The school's directories: people, teams and rooms, each with their own schedule. */
@@ -176,7 +182,7 @@ function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavig
         )}
         <div className={cn('flex items-center gap-1', collapsed && 'flex-col')}>
           <div className="min-w-0 flex-1">
-            <UserBadge collapsed={collapsed} />
+            <UserBadge collapsed={collapsed} onNavigate={onNavigate} />
           </div>
           <ThemeToggle />
         </div>

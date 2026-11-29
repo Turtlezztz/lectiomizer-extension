@@ -16,6 +16,7 @@ export const PATHS = {
   sps: 'Elev_SPS.aspx',
   studentCard: 'digitaltStudiekort.aspx',
   questionnaires: 'spoergeskema/spoergeskema_rapport.aspx',
+  profile: 'indstillinger/studentIndstillinger.aspx',
 } as const;
 
 /** One forløb in the studieplan. */
@@ -68,8 +69,9 @@ export function appRoute(href: string | null | undefined): string | null {
   if (/studieplan\/forloeb_vis\.aspx$/.test(path) && q.get('phaseid') && !q.get('lectab')) return `/studyplan/${q.get('phaseid')}`;
   if (/studieplan\/undervisningsbeskrivelse\.aspx$/.test(path)) return q.get('sel_fag_id') ? `/descriptions?fag=${q.get('sel_fag_id')}` : '/descriptions';
   if (/bd\/userreservations\.aspx$/.test(path)) return '/books';
-  if (/elev_sps\.aspx$/.test(path)) return '/sps';
-  if (/digitaltstudiekort\.aspx$/.test(path)) return '/studentcard';
+  if (/elev_sps\.aspx$/.test(path)) return '/profile/sps';
+  if (/digitaltstudiekort\.aspx$/.test(path)) return '/profile/studentcard';
+  if (/indstillinger\/studentindstillinger\.aspx$/.test(path)) return '/profile';
   if (/fravaerelev(_fravaersaarsager)?\.aspx$/.test(path)) return '/absence';
   // Templates open in display mode (mode=display) and can't be answered: those stay on Lectio.
   if (/spoergeskema\/spoergeskema_besvar\.aspx$/.test(path) && q.get('id') && !q.get('mode')) return `/questionnaires/${q.get('id')}`;

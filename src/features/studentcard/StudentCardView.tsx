@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ExternalLink, IdCard, QrCode, UserRound } from 'lucide-react';
-import { Page, PageHeader } from '@/components/ui/page';
+import { IdCard, QrCode, UserRound } from 'lucide-react';
 import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Segmented } from '@/components/ui/segmented';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/ui/states';
@@ -38,7 +36,8 @@ function useFreshUrl(url: string | null, ms: number | null) {
   return u.href;
 }
 
-export default function StudentCardPage() {
+/** The digital Studiekort, shown on the Profil page. */
+export function StudentCardView() {
   const school = useSchoolId();
   const { data: loaded, isPending, error, refetch } = useLectioPage(PATHS.studentCard, read, { staleTime: 0 });
   const lectioUrl = pageUrl(school, PATHS.studentCard);
@@ -48,18 +47,7 @@ export default function StudentCardPage() {
   const now = useClock();
 
   return (
-    <Page>
-      <PageHeader
-        title="Studiekort"
-        description="Dit digitale studiekort fra Lectio"
-        actions={
-          <Button variant="ghost" size="sm" asChild>
-            <a href={lectioUrl} target="_blank" rel="noreferrer">
-              <ExternalLink /> Åbn i Lectio
-            </a>
-          </Button>
-        }
-      />
+    <>
       {isPending ? (
         <Skeleton className="mx-auto aspect-[1.586] w-full max-w-md rounded-2xl" />
       ) : error ? (
@@ -111,7 +99,7 @@ export default function StudentCardPage() {
           </p>
         </div>
       ) : null}
-    </Page>
+    </>
   );
 }
 

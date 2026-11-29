@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
-import { createHashRouter, RouterProvider } from 'react-router';
+import { createHashRouter, Navigate, RouterProvider } from 'react-router';
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { SettingsProvider, useSettings } from '@/lib/settings';
 import { queryClient } from '@/lib/lectio/query';
@@ -34,8 +34,7 @@ const StudyPlanPage = lazy(() => import('@/features/studyplan/StudyPlanPage'));
 const PhasePage = lazy(() => import('@/features/studyplan/PhasePage'));
 const DescriptionsPage = lazy(() => import('@/features/descriptions/DescriptionsPage'));
 const BooksPage = lazy(() => import('@/features/books/BooksPage'));
-const SpsPage = lazy(() => import('@/features/sps/SpsPage'));
-const StudentCardPage = lazy(() => import('@/features/studentcard/StudentCardPage'));
+const ProfilePage = lazy(() => import('@/features/profile/ProfilePage'));
 
 function Loading() {
   return (
@@ -70,8 +69,11 @@ const router = createHashRouter([
       { path: 'studyplan/:id', element: lazyRoute(PhasePage) },
       { path: 'descriptions', element: lazyRoute(DescriptionsPage) },
       { path: 'books', element: lazyRoute(BooksPage) },
-      { path: 'sps', element: lazyRoute(SpsPage) },
-      { path: 'studentcard', element: lazyRoute(StudentCardPage) },
+      { path: 'profile', element: lazyRoute(ProfilePage) },
+      { path: 'profile/:tab', element: lazyRoute(ProfilePage) },
+      // Old addresses (bookmarks, links) from before Studiekort and SPS moved to the profile.
+      { path: 'sps', element: <Navigate to="/profile/sps" replace /> },
+      { path: 'studentcard', element: <Navigate to="/profile/studentcard" replace /> },
       { path: 'messages', element: lazyRoute(MessagesPage) },
       { path: 'messages/:id', element: lazyRoute(MessagesPage) },
       { path: 'grades', element: lazyRoute(GradesPage) },

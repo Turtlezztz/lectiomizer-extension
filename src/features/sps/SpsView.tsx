@@ -1,7 +1,5 @@
-import { ExternalLink, HandHelping } from 'lucide-react';
-import { Page, PageHeader } from '@/components/ui/page';
+import { HandHelping } from 'lucide-react';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/ui/states';
 import { RichText } from '@/components/RichText';
@@ -25,7 +23,7 @@ export interface SpsData {
 const read = readSps as (doc: Document) => SpsData;
 
 /** Specialpædagogisk støtte: the student's SPS recommendation and the support registered. */
-export default function SpsPage() {
+export function SpsView() {
   const school = useSchoolId();
   const { data: loaded, isPending, error, refetch } = useLectioPage(PATHS.sps, read);
   const lectioUrl = pageUrl(school, PATHS.sps);
@@ -33,18 +31,7 @@ export default function SpsPage() {
   const nothing = data && !data.current && !data.settings.rows.length && !data.registrations.rows.length;
 
   return (
-    <Page>
-      <PageHeader
-        title="SPS"
-        description="Specialpædagogisk støtte: dine indstillinger og registreret støtte"
-        actions={
-          <Button variant="ghost" size="sm" asChild>
-            <a href={lectioUrl} target="_blank" rel="noreferrer">
-              <ExternalLink /> Åbn i Lectio
-            </a>
-          </Button>
-        }
-      />
+    <>
       {isPending ? (
         <div className="space-y-4" aria-busy="true" aria-label="Indlæser SPS">
           <Skeleton className="h-28" />
@@ -76,7 +63,7 @@ export default function SpsPage() {
           )}
         </div>
       ) : null}
-    </Page>
+    </>
   );
 }
 
