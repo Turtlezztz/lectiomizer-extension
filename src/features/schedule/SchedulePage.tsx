@@ -14,7 +14,8 @@ import { Card } from '@/components/ui/card';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toLessons, dominant, type Lesson, type RawLesson } from './lessons';
-import { WeekGrid, WeekGridSkeleton, type Day, type DayNote } from './WeekGrid';
+import { WeekGrid, WeekGridSkeleton, type Day } from './WeekGrid';
+import { HiddenNotesBadge, useDayNotesMode, type DayNote } from './day-notes';
 import { AgendaSkeleton, DayAgenda, DayPicker } from './DayAgenda';
 import { useDarkClass, useNow } from './hooks';
 import { inSchoolYear, isPastTerm, sameDayIn, schoolYearOf, termLabel } from '@/lib/lectio/term';
@@ -125,6 +126,8 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
       .filter((d) => d.index < 5 || d.lessons.length > 0 || !!d.compare?.length);
   }, [lessons, shown.week, shown.year, comparing, compare.lessons, own, assignments.load, notesByDay]);
   const inWeek = days.flatMap((d) => d.lessons);
+  const notesMode = useDayNotesMode();
+  const notesInWeek = days.reduce((n, d) => n + (d.notes?.length || 0), 0);
   const nextDay = useNextSchoolDay(sameWeek(shown, current) && data ? lessons : null, now, hiddenHolds, own && !past);
 
   usePrefetchWeeks(base, data ? shown : null);
@@ -321,6 +324,7 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
                 <BookOpen /> {homework} med lektier
               </Badge>
             )}
+            <HiddenNotesBadge count={notesInWeek} control={notesMode} />
             {own && <HiddenBadge count={hiddenInWeek} hidden={holds.hidden} onToggle={holds.toggle} onShowAll={() => holds.show('all')} />}
             {own && compare.person && (
               <span className={cn('inline-flex h-6 items-center gap-1.5 rounded-full pr-1 pl-2.5 text-[12px] font-medium print:pr-2.5', compare.error ? 'bg-danger-soft text-danger-soft-fg' : 'bg-success-soft text-success-soft-fg')}>
@@ -340,11 +344,11 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
             </span>
           </div>
           <div className="lx-print-grid hidden md:block">
-            <WeekGrid days={days} now={now} compareName={comparing ? compare.name : undefined} />
+            <WeekGrid days={days} now={now} compareName={comparing ? compare.name : undefined} notes={notesMode} />
           </div>
           <div className={cn('lx-print-agenda space-y-4 md:hidden')}>
             <DayPicker days={days} selected={selected} onSelect={(index) => setPicked({ week: weekParam(shown), index })} now={now} />
-            <DayAgenda day={selectedDay} now={now} compareName={comparing ? compare.name : undefined} />
+            <DayAgenda day={selectedDay} now={now} compareName={comparing ? compare.name : undefined} notes={notesMode} />
           </div>
         </>
       )}
