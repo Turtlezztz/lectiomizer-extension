@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useIsFetching } from '@tanstack/react-query';
 import {
-  BookCopy, BookOpen, CalendarDays, ChevronDown, FileText, HandHelping, IdCard, ListTree, UserRound, ClipboardList, ListChecks, DoorOpen, ExternalLink, GraduationCap, House, Layers, Mail, Presentation, Users, UsersRound, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sparkles, Sun, SunMoon, UserX, X,
+  BookCopy, BookOpen, FolderOpen, CalendarDays, ChevronDown, FileText, HandHelping, IdCard, ListTree, UserRound, ClipboardList, ListChecks, DoorOpen, ExternalLink, GraduationCap, House, Layers, Mail, Presentation, Users, UsersRound, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sparkles, Sun, SunMoon, UserX, X,
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useSettings } from '@/lib/settings';
@@ -33,6 +33,7 @@ export const NAV = [
 export const NAV_STUDY = [
   { to: '/studyplan', label: 'Studieplan', icon: ListTree },
   { to: '/descriptions', label: 'Undervisningsbeskrivelser', icon: FileText },
+  { to: '/documents', label: 'Dokumenter', icon: FolderOpen },
   { to: '/books', label: 'Bøger', icon: BookCopy },
 ] as const;
 

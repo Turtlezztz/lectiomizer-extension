@@ -49,6 +49,19 @@ function cachedItems(client: ReturnType<typeof useQueryClient>, go: (to: string)
     for (const q of Array.isArray(data.open) ? data.open : []) {
       if (q.id && q.title) out.push({ id: `q${q.id}`, label: q.title, hint: q.owner, group: 'Spørgeskemaer', run: () => go(`/questionnaires/${q.id}`) });
     }
+    // Dokumenter: folders from the tree and the files of folders already opened.
+    if (Array.isArray(data.tree) && Array.isArray(data.documents)) {
+      const walk = (nodes: Array<{ id: string; title: string; children: any[] }>, parent?: string) => {
+        for (const n of nodes) {
+          out.push({ id: `df${n.id}`, label: n.title, hint: parent, group: 'Mapper', run: () => go(`/documents?folder=${encodeURIComponent(n.id)}`) });
+          walk(n.children, n.title);
+        }
+      };
+      walk(data.tree);
+      for (const d of data.documents as Array<{ id: string | null; name: string; changedBy?: { short: string } | null }>) {
+        if (d.id) out.push({ id: `d${d.id}`, label: d.name, hint: d.changedBy?.short || data.title, group: 'Dokumenter', run: () => go(`/documents/${encodeURIComponent(d.id!)}`) });
+      }
+    }
     for (const m of Array.isArray(data.messages) ? data.messages : []) {
       const id = m.href && new URL(m.href).searchParams.get('id');
       if (id && m.subject) out.push({ id: `m${id}`, label: m.subject, hint: m.sender, group: 'Beskeder', run: () => go(`/messages/${id}`) });

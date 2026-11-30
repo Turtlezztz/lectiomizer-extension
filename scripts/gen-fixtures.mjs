@@ -9,6 +9,7 @@ import { absenceOverviewPage } from './absence-fixture.mjs';
 import { homeworkPage } from './homework-fixture.mjs';
 import { booksPage, descriptionsPage, phasePage, planHolds, profilePage, spsPage, studentCardPage, studyPlanPage, uvbSubjects } from './study-fixture.mjs';
 import { questionnaireAnswerPage, questionnaireListPage, questionnaires } from './questionnaire-fixture.mjs';
+import { directoryLists, documentPage, folderEditPage, folderPage, folders as documentFolders, newestDocuments, ownDocuments, OWN } from './documents-fixture.mjs';
 
 const norm = (raw) => {
   const u = new URL(raw, 'https://www.lectio.dk');
@@ -24,9 +25,21 @@ const put = (path, html) => {
   index[norm(path)] = file;
 };
 const base = '/lectio/123/';
-for (const p of ['forside.aspx', 'OpgaverElev.aspx', 'ElevAflevering.aspx?exerciseid=1001', 'beskeder2.aspx', 'beskeder2.aspx?demo=traad', 'subnav/fravaerelev_fravaersaarsager.aspx', 'grades/grade_report.aspx', 'aktivitet/aktivitetforside2.aspx?absid=5001', 'DokumentOversigt.aspx']) {
+for (const p of ['forside.aspx', 'OpgaverElev.aspx', 'ElevAflevering.aspx?exerciseid=1001', 'beskeder2.aspx', 'beskeder2.aspx?demo=traad', 'subnav/fravaerelev_fravaersaarsager.aspx', 'grades/grade_report.aspx', 'aktivitet/aktivitetforside2.aspx?absid=5001']) {
   put(base + p, fixture(base + p, false));
 }
+// Dokumenter: every folder in the tree, the documents' own pages, a new document and the folder pages.
+put(base + 'DokumentOversigt.aspx', folderPage(base, { folder: OWN }));
+const eachFolder = (list) => list.forEach(([id, , , , children]) => { put(base + `DokumentOversigt.aspx?folderid=${id}`, folderPage(base, { folder: id })); eachFolder(children); });
+eachFolder(documentFolders);
+// The app opens them with prevurl (the folder it came from), as Lectio's own links do.
+const prev = (folder) => `prevurl=${encodeURIComponent(`DokumentOversigt.aspx?folderid=${folder}`)}`;
+for (const d of ownDocuments) put(base + `dokumentrediger.aspx?dokumentid=${d.id}&${prev(OWN)}`, documentPage(base, { id: d.id }));
+for (const d of newestDocuments) put(base + `dokumentrediger.aspx?dokumentid=${d.id}&${prev('S9__5')}`, documentPage(base, { id: d.id, editable: false }));
+put(base + `dokumentrediger.aspx?folderid=${OWN}&${prev(OWN)}`, documentPage(base, { folder: OWN, chosen: 'Ny fil.pdf' }));
+put(base + `DokumentFolderRediger.aspx?parentfolderid=${OWN}&${prev(OWN)}`, folderEditPage(base, { parent: OWN }));
+put(base + `DokumentFolderRediger.aspx?folderid=S9_FS701_&${prev('S9_FS701_')}`, folderEditPage(base, { id: 'S9_FS701_' }));
+for (const [kind, list] of Object.entries(directoryLists)) put(base + `cache/DropDown.aspx?type=${kind}&afdeling=1&subcache=y2026`, JSON.stringify(list));
 // The schedule fixture is a full page body; wrap in the same master page.
 const sched = schedulePage();
 // The student's own schedule also has a private appointment (Privat aftale), with its form.

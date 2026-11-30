@@ -31,6 +31,18 @@ export const appointmentPath = (id?: string | null) => `privat_aftale.aspx?${id 
 export const questionnaireResultsPath = (id: string) => `spoergeskema/spoergeskemarapportering.aspx?id=${encodeURIComponent(id)}&prevurl=spoergeskema%2fspoergeskema_rapport.aspx`;
 export const questionnairePath = (id: string) => `spoergeskema/spoergeskema_besvar.aspx?id=${encodeURIComponent(id)}&prevurl=spoergeskema%2fspoergeskema_rapport.aspx`;
 
+/** Dokumenter: a folder in the overview (Lectio's own last folder without an id). */
+export const documentsPath = (folderId?: string | null) => (folderId ? `${PATHS.documents}?folderid=${encodeURIComponent(folderId)}` : PATHS.documents);
+// Lectio's "Gem" and "Slet" return to `prevurl` (to default.aspx without it), so
+// every page opened from the app says it came from the folder overview.
+const fromFolder = (folderId?: string | null) => `prevurl=${encodeURIComponent(documentsPath(folderId))}`;
+/** A document's page (details, sharing, replace, delete). */
+export const documentPath = (id: string, folderId?: string | null) => `dokumentrediger.aspx?dokumentid=${encodeURIComponent(id)}&${fromFolder(folderId)}`;
+/** Lectio's "Ny fil": a new document in a folder, saved once a file is chosen. */
+export const newDocumentPath = (folderId: string) => `dokumentrediger.aspx?folderid=${encodeURIComponent(folderId)}&${fromFolder(folderId)}`;
+export const folderEditPath = (id: string) => `DokumentFolderRediger.aspx?folderid=${encodeURIComponent(id)}&${fromFolder(id)}`;
+export const newFolderPath = (parentId: string) => `DokumentFolderRediger.aspx?parentfolderid=${encodeURIComponent(parentId)}&${fromFolder(parentId)}`;
+
 export const schoolRoot = (schoolId: string) => `${ORIGIN}/lectio/${schoolId}/`;
 export const pageUrl = (schoolId: string, path: string) => new URL(path, schoolRoot(schoolId)).href;
 export const loginUrl = (schoolId: string) => `${ORIGIN}/lectio/${schoolId}/login.aspx`;
@@ -82,6 +94,11 @@ export function appRoute(href: string | null | undefined): string | null {
   if (/spoergeskema\/spoergeskema_besvar\.aspx$/.test(path) && q.get('id') && !q.get('mode')) return `/questionnaires/${q.get('id')}`;
   if (/spoergeskema\/spoergeskemarapportering\.aspx$/.test(path) && q.get('id')) return `/questionnaires/${q.get('id')}/results`;
   if (/spoergeskema\/spoergeskema_rapport\.aspx$/.test(path)) return '/questionnaires';
+  if (/\/dokumentoversigt\.aspx$/.test(path)) return q.get('folderid') ? `/documents?folder=${encodeURIComponent(q.get('folderid')!)}` : '/documents';
+  if (/\/dokumentrediger\.aspx$/.test(path) && q.get('dokumentid')) return `/documents/${q.get('dokumentid')}`;
+  if (/\/dokumentrediger\.aspx$/.test(path) && q.get('folderid')) return `/documents/new?folder=${encodeURIComponent(q.get('folderid')!)}`;
+  if (/\/dokumentfolderrediger\.aspx$/.test(path) && q.get('folderid')) return `/documents/folders/${encodeURIComponent(q.get('folderid')!)}`;
+  if (/\/dokumentfolderrediger\.aspx$/.test(path) && q.get('parentfolderid')) return `/documents/folders/new?parent=${encodeURIComponent(q.get('parentfolderid')!)}`;
   return null;
 }
 

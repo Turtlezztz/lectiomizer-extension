@@ -36,6 +36,9 @@ const StudyPlanPage = lazy(() => import('@/features/studyplan/StudyPlanPage'));
 const PhasePage = lazy(() => import('@/features/studyplan/PhasePage'));
 const DescriptionsPage = lazy(() => import('@/features/descriptions/DescriptionsPage'));
 const BooksPage = lazy(() => import('@/features/books/BooksPage'));
+const DocumentsPage = lazy(() => import('@/features/documents/DocumentsPage'));
+const DocumentPage = lazy(() => import('@/features/documents/DocumentPage'));
+const FolderPage = lazy(() => import('@/features/documents/FolderPage'));
 const ProfilePage = lazy(() => import('@/features/profile/ProfilePage'));
 
 function Loading() {
@@ -71,6 +74,11 @@ const router = createHashRouter([
       { path: 'studyplan/:id', element: lazyRoute(PhasePage) },
       { path: 'descriptions', element: lazyRoute(DescriptionsPage) },
       { path: 'books', element: lazyRoute(BooksPage) },
+      { path: 'documents', element: lazyRoute(DocumentsPage) },
+      { path: 'documents/new', element: lazyRoute(DocumentPage) },
+      { path: 'documents/folders/new', element: lazyRoute(FolderPage) },
+      { path: 'documents/folders/:id', element: lazyRoute(FolderPage) },
+      { path: 'documents/:id', element: lazyRoute(DocumentPage) },
       { path: 'profile', element: lazyRoute(ProfilePage) },
       { path: 'profile/:tab', element: lazyRoute(ProfilePage) },
       // Old addresses (bookmarks, links) from before Studiekort and SPS moved to the profile.
