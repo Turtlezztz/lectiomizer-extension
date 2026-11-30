@@ -59,6 +59,7 @@ export function readScheduleLesson(brick) {
     rooms: tip.fields.rooms ? list(tip.fields.rooms) : list(dom.room),
     details: tip.details,
     href: dom.href,
+    ...(dom.private && { private: true }),
   };
 }
 

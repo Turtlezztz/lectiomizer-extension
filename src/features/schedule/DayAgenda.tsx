@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { BookOpen, CalendarCheck, ChevronRight, MapPin, StickyNote, User } from 'lucide-react';
+import { BookOpen, CalendarCheck, ChevronRight, Lock, MapPin, StickyNote, User } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { fmtTime } from '@/lib/format';
 import { subjectColor } from '@/lib/subjects';
@@ -10,6 +10,7 @@ import type { Lesson } from './lessons';
 import { LessonLink, StatusBadge } from './LessonLink';
 import type { Day } from './WeekGrid';
 import { DayNotesList, type NotesControl } from './day-notes';
+import { PRIVATE_COLOR } from './appointments';
 import { dayKey, WEEKDAYS_LONG, WEEKDAYS_SHORT } from './week';
 import { MIN_GAP, minText } from './free-time';
 import { hoursText } from './workload';
@@ -51,13 +52,13 @@ export function DayPicker({ days, selected, onSelect, now }: { days: Day[]; sele
   );
 }
 
-function Gap({ minutes }: { minutes: number }) {
+function Gap({ minutes, between = true }: { minutes: number; /** Both sides are modules (not private appointments). */ between?: boolean }) {
   if (minutes < 20) return <div className="h-2" />;
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   const text = h ? (m ? `${h} t ${m} min` : `${h} t`) : `${m} min`;
   // A mellemtime (a free module or more) gets a dashed rule so it stands out from a break.
-  const mellemtime = minutes >= MIN_GAP;
+  const mellemtime = between && minutes >= MIN_GAP;
   return (
     <div className="flex items-center gap-3 py-1.5 pl-[60px] text-[12px] text-fg-subtle">
       <span className={cn('flex-1', mellemtime ? 'border-t border-dashed border-border-strong' : 'h-px bg-border')} />
@@ -68,7 +69,7 @@ function Gap({ minutes }: { minutes: number }) {
 }
 
 function AgendaItem({ lesson, now }: { lesson: Lesson; now: Date }) {
-  const c = subjectColor(lesson.hold);
+  const c = lesson.private ? PRIVATE_COLOR : subjectColor(lesson.hold);
   const cancelled = lesson.status === 'cancelled';
   const ongoing = !cancelled && lesson.startDate <= now && now < lesson.endDate;
   const past = lesson.endDate <= now;
@@ -78,6 +79,7 @@ function AgendaItem({ lesson, now }: { lesson: Lesson; now: Date }) {
       className={cn(
         'group flex items-stretch gap-3 rounded-xl border border-border bg-surface p-3 shadow-card transition-colors active:bg-surface-2',
         lesson.status === 'changed' && 'border-accent/60 ring-1 ring-accent/40',
+        lesson.private && 'border-dashed border-border-strong bg-surface-2/60 shadow-none',
         ongoing && 'ring-2 ring-accent/50',
         (cancelled || past) && 'opacity-60',
       )}
@@ -90,6 +92,7 @@ function AgendaItem({ lesson, now }: { lesson: Lesson; now: Date }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <p className={cn('truncate text-[14.5px] font-semibold text-fg', cancelled && 'line-through decoration-fg-subtle')}>{lesson.name}</p>
+          {lesson.private && <Lock aria-label="Privat aftale" className="size-3.5 shrink-0 text-fg-subtle" />}
           {ongoing && <Badge tone="accent">Nu</Badge>}
           <StatusBadge status={lesson.status} />
         </div>
@@ -118,7 +121,7 @@ function AgendaItem({ lesson, now }: { lesson: Lesson; now: Date }) {
             {(lesson.noteText || lesson.hasNote) && (
               <p className="flex gap-1.5 rounded-lg bg-surface-2 px-2 py-1.5 text-[12.5px] text-fg-muted">
                 <StickyNote className="mt-0.5 size-3.5 shrink-0 text-fg-subtle" />
-                <span className="line-clamp-2 whitespace-pre-line">{lesson.noteText || 'Note'}</span>
+                <span className="line-clamp-2 whitespace-pre-line">{lesson.noteText || (lesson.private ? 'Kommentar' : 'Note')}</span>
               </p>
             )}
           </div>
@@ -157,7 +160,7 @@ export function DayAgenda({ day, now, compareName, notes }: { day: Day; now: Dat
             const prev = lessons[i - 1];
             return (
               <Fragment key={l.id}>
-                {prev && <Gap minutes={l.startMin - prev.endMin} />}
+                {prev && <Gap minutes={l.startMin - prev.endMin} between={!prev.private && !l.private} />}
                 <AgendaItem lesson={l} now={now} />
               </Fragment>
             );

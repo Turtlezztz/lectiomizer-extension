@@ -18,6 +18,8 @@ export interface RawLesson {
   href: string | null;
   homework?: boolean;
   note?: boolean;
+  /** The student's own private appointment (privat_aftale.aspx), not a module. */
+  private?: boolean;
 }
 
 export interface Lesson extends RawLesson {
@@ -58,6 +60,19 @@ export function subjectName(hold: string): string {
   const code = (rest[0] || '').toLocaleLowerCase('da');
   return SUBJECTS[code] || rest.join(' ') || hold;
 }
+
+/** Lectio's aftaleid of a private appointment, from its link. */
+export function appointmentId(lesson: Pick<RawLesson, 'href' | 'private'>): string | null {
+  if (!lesson.private || !lesson.href) return null;
+  try {
+    return new URL(lesson.href).searchParams.get('aftaleid');
+  } catch {
+    return null;
+  }
+}
+
+/** Modules only: private appointments don't make a school day, a mellemtime or a module count. */
+export const modulesOnly = <T extends { private?: boolean }>(items: T[]): T[] => items.filter((l) => !l.private);
 
 /** "Lene Madsen (lm)" → { name: "Lene Madsen", code: "lm" } */
 export function splitPerson(value: string): { name: string; code: string } {
@@ -104,8 +119,8 @@ export function toLesson(raw: RawLesson): Lesson | null {
     startMin,
     endMin,
     hold,
-    subject: hold ? subjectName(hold) : raw.title || 'Modul',
-    name: [(raw.holds || []).map((h: string) => activeSubjectName(h) || h).join(', '), raw.title].filter(Boolean).join(' – ') || 'Modul',
+    subject: hold ? subjectName(hold) : raw.title || (raw.private ? 'Privat aftale' : 'Modul'),
+    name: raw.private ? raw.title || 'Privat aftale' : [(raw.holds || []).map((h: string) => activeSubjectName(h) || h).join(', '), raw.title].filter(Boolean).join(' – ') || 'Modul',
     homeworkText: sections.homework,
     noteText: sections.note,
     hasHomework: raw.homework ?? !!sections.homework,

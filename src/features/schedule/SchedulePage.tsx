@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { BookOpen, CalendarX2, ChevronLeft, ChevronRight, Clock, Columns2, ExternalLink, Loader2, StickyNote, X } from 'lucide-react';
+import { BookOpen, CalendarPlus, CalendarX2, ChevronLeft, ChevronRight, Clock, Columns2, ExternalLink, Loader2, Lock, StickyNote, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { getPage } from '@/lib/lectio/client';
 import { pageUrl, PATHS } from '@/lib/lectio/paths';
@@ -13,7 +13,8 @@ import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { Skeleton } from '@/components/ui/skeleton';
-import { toLessons, dominant, type Lesson, type RawLesson } from './lessons';
+import { toLessons, dominant, modulesOnly, type Lesson, type RawLesson } from './lessons';
+import { AppointmentProvider, defaultStart, useAppointmentOpener } from './appointments';
 import { WeekGrid, WeekGridSkeleton, type Day } from './WeekGrid';
 import { HiddenNotesBadge, useDayNotesMode, type DayNote } from './day-notes';
 import { AgendaSkeleton, DayAgenda, DayPicker } from './DayAgenda';
@@ -54,7 +55,9 @@ function usePrefetchWeeks(base: string, center: WeekRef | null) {
 export default function SchedulePage() {
   return (
     <Page wide>
-      <WeekSchedule base={PATHS.schedule} eyebrow="Skema" own />
+      <AppointmentProvider>
+        <WeekSchedule base={PATHS.schedule} eyebrow="Skema" own />
+      </AppointmentProvider>
     </Page>
   );
 }
@@ -118,7 +121,7 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
           index,
           lessons: mine,
           compare: other,
-          free: !own ? undefined : other ? commonFree(mine, other) : gapsOfDay(mine),
+          free: !own ? undefined : other ? commonFree(modulesOnly(mine), modulesOnly(other)) : gapsOfDay(modulesOnly(mine)),
           load: own && assignments.load ? (assignments.load.get(key) ?? null) : undefined,
           notes: notesByDay.get(key),
         };
@@ -173,6 +176,9 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
 
   const visibleRange = fmtRange(days[0].date, days[days.length - 1].date);
   const rel = relativeWeek(shown, now);
+  const appointments = inWeek.filter((l) => l.private).length;
+  const modules = inWeek.length - appointments;
+  const opener = useAppointmentOpener();
   const changed = inWeek.filter((l) => l.status === 'changed').length;
   const cancelled = inWeek.filter((l) => l.status === 'cancelled').length;
   const homework = inWeek.filter((l) => l.hasHomework && l.status !== 'cancelled').length;
@@ -203,6 +209,11 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
         }
         actions={
           <div className="flex items-center gap-2 print:hidden">
+            {opener && !past && (
+              <Button variant="ghost" size="icon" title="Ny privat aftale (eller dobbeltklik i skemaet)" aria-label="Ny privat aftale" onClick={() => opener.open({ start: defaultStart(selectedDay?.date ?? null, now) })}>
+                <CalendarPlus />
+              </Button>
+            )}
             {own && (
               <ScheduleMenu
                 holds={holdChoices(allLessons.filter((l) => weekKeys.has(l.day)), holds.hidden)}
@@ -315,8 +326,13 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
         <>
           <div className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-2">
             <Badge tone="outline" className="tabular-nums">
-              {inWeek.length - cancelled} moduler
+              {modules - cancelled} moduler
             </Badge>
+            {appointments > 0 && (
+              <Badge tone="neutral" className="tabular-nums">
+                <Lock /> {appointments} {appointments === 1 ? 'privat aftale' : 'private aftaler'}
+              </Badge>
+            )}
             {changed > 0 && <Badge tone="accent" className="tabular-nums">{changed} ændret</Badge>}
             {cancelled > 0 && <Badge tone="danger" className="tabular-nums">{cancelled} aflyst</Badge>}
             {homework > 0 && (

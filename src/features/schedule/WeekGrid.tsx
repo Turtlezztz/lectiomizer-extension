@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { BookOpen, StickyNote } from 'lucide-react';
+import { BookOpen, Lock, StickyNote } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { fmtTime } from '@/lib/format';
 import { subjectColor } from '@/lib/subjects';
@@ -11,6 +11,7 @@ import { dayKey, WEEKDAYS_SHORT } from './week';
 import { minText, minutesText, type Span } from './free-time';
 import { hoursText, loadRatio, type DayLoad } from './workload';
 import { WeekNotesRow, type DayNote, type NotesControl } from './day-notes';
+import { PRIVATE_COLOR, useAppointmentOpener } from './appointments';
 
 const HOUR_PX = 68;
 const PX_PER_MIN = HOUR_PX / 60;
@@ -106,7 +107,8 @@ function CompareBlock({ lesson, from }: { lesson: Lesson; from: number }) {
 }
 
 function LessonBlock({ lesson, col, cols, from }: { lesson: Lesson; col: number; cols: number; from: number }) {
-  const c = subjectColor(lesson.hold);
+  const own = lesson.private;
+  const c = own ? PRIVATE_COLOR : subjectColor(lesson.hold);
   const top = (lesson.startMin - from * 60) * PX_PER_MIN;
   const height = Math.max(22, (lesson.endMin - lesson.startMin) * PX_PER_MIN - 3);
   const cancelled = lesson.status === 'cancelled';
@@ -125,8 +127,9 @@ function LessonBlock({ lesson, col, cols, from }: { lesson: Lesson; col: number;
       backgroundImage: `repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in oklch, ${c.bar} 16%, transparent) 7px 14px)`,
     }),
   };
-  const icons = (lesson.hasHomework || lesson.hasNote || changed || cancelled) && (
+  const icons = (lesson.hasHomework || lesson.hasNote || changed || cancelled || own) && (
     <span className="flex shrink-0 items-center gap-1">
+      {own && <Lock aria-label="Privat aftale" className="size-3.5 opacity-70" />}
       {lesson.hasHomework && <BookOpen aria-label="Lektier" className="size-3.5 opacity-80" />}
       {lesson.hasNote && <StickyNote aria-label="Note" className="size-3.5 opacity-80" />}
       {changed && size !== 'sm' && <span className="rounded-full bg-accent px-1.5 text-[10px] leading-4 font-semibold text-accent-fg">Ændret</span>}
@@ -142,6 +145,7 @@ function LessonBlock({ lesson, col, cols, from }: { lesson: Lesson; col: number;
           'group absolute flex flex-col overflow-hidden rounded-[9px] py-1.5 pr-1.5 pl-2.5 text-left shadow-card transition-[box-shadow,transform,opacity] duration-150 hover:z-20 hover:-translate-y-px hover:shadow-pop focus-visible:z-20',
           changed && 'ring-2 ring-accent ring-offset-1 ring-offset-surface',
           cancelled && 'opacity-60 hover:opacity-90',
+          own && 'border border-dashed border-border-strong shadow-none',
           size === 'sm' && 'justify-center py-0',
         )}
       >
@@ -222,7 +226,10 @@ function Grid({ days, from, to, children, header, notes }: { days: number; from:
   );
 }
 
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
 export function WeekGrid({ days, now, compareName, notes }: { days: Day[]; now: Date; compareName?: string; notes: NotesControl }) {
+  const opener = useAppointmentOpener();
   const comparing = days.some((d) => d.compare);
   const all = days.flatMap((d) => [...d.lessons, ...(d.compare || [])]);
   const [from, to] = hourRange(all);
@@ -247,7 +254,21 @@ export function WeekGrid({ days, now, compareName, notes }: { days: Day[]; now: 
         const isToday = i === todayIndex;
         const past = dayKey(d.date) < todayKey;
         return (
-          <div key={d.index} className={cn('relative border-l border-border', isToday && 'bg-accent-soft/25', past && 'bg-surface-2/40')} style={{ height: (to - from) * HOUR_PX }}>
+          <div
+            key={d.index}
+            className={cn('relative border-l border-border', isToday && 'bg-accent-soft/25', past && 'bg-surface-2/40')}
+            style={{ height: (to - from) * HOUR_PX }}
+            onDoubleClick={
+              opener
+                ? (e) => {
+                    if (e.target !== e.currentTarget && (e.target as HTMLElement).closest('a,button')) return;
+                    const y = e.clientY - e.currentTarget.getBoundingClientRect().top;
+                    const mins = Math.max(0, Math.min(24 * 60 - 60, Math.floor((from * 60 + y / PX_PER_MIN) / 30) * 30));
+                    opener.open({ start: `${dayKey(d.date)}T${pad2(Math.floor(mins / 60))}:${pad2(mins % 60)}` });
+                  }
+                : undefined
+            }
+          >
             {(d.free || []).map((span) => (
               <FreeBand key={span.startMin} span={span} from={from} common={comparing} />
             ))}

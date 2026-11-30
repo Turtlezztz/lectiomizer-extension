@@ -24,6 +24,9 @@ export const phasePath = (id: string) => `studieplan/forloeb_vis.aspx?phaseid=${
 /** Undervisningsbeskrivelse for one subject (Lectio's own default without an id). */
 export const descriptionsPath = (subjectId?: string | null) => (subjectId ? `${PATHS.descriptions}?sel_fag_id=${encodeURIComponent(subjectId)}` : PATHS.descriptions);
 
+/** A private appointment's form in Lectio; a new one without an id. */
+export const appointmentPath = (id?: string | null) => `privat_aftale.aspx?${id ? `aftaleid=${encodeURIComponent(id)}&` : ''}prevurl=SkemaNy.aspx`;
+
 /** Answer page of a Spørgeskema. */
 export const questionnaireResultsPath = (id: string) => `spoergeskema/spoergeskemarapportering.aspx?id=${encodeURIComponent(id)}&prevurl=spoergeskema%2fspoergeskema_rapport.aspx`;
 export const questionnairePath = (id: string) => `spoergeskema/spoergeskema_besvar.aspx?id=${encodeURIComponent(id)}&prevurl=spoergeskema%2fspoergeskema_rapport.aspx`;
@@ -58,6 +61,7 @@ export function appRoute(href: string | null | undefined): string | null {
     if (type === 'lokale' && q.get('id')) return `/rooms/${q.get('id')}`;
     if (type === 'holdelement' && q.get('holdelementid')) return `/teams/${q.get('holdelementid')}`;
   }
+  if (/privat_aftale\.aspx$/.test(path)) return `/schedule?aftale=${q.get('aftaleid') || 'ny'}`;
   if (/beskeder2\.aspx$/.test(path) && q.get('id')) return `/messages/${q.get('id')}`;
   if (/beskeder2\.aspx$/.test(path)) return '/messages';
   if (/forside\.aspx$/.test(path)) return '/';

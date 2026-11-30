@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import { Link } from 'react-router';
-import { ArrowUpRight, BookOpen, CalendarDays, StickyNote, Users } from 'lucide-react';
+import { ArrowUpRight, BookOpen, CalendarDays, Lock, StickyNote, Users } from 'lucide-react';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/states';
@@ -32,7 +32,7 @@ function NowLine({ now }: { now: Date }) {
 }
 
 function LessonRow({ lesson, now }: { lesson: Lesson; now: Date }) {
-  const color = subjectColor(lesson.holds[0] || lesson.title);
+  const color = lesson.private ? { bar: 'var(--color-fg-subtle)' } : subjectColor(lesson.holds[0] || lesson.title);
   const t = lesson.time;
   const past = !!t && t.end <= now;
   const live = !!t && t.start <= now && now < t.end;
@@ -58,6 +58,7 @@ function LessonRow({ lesson, now }: { lesson: Lesson; now: Date }) {
             <span className={cn('truncate text-[13.5px] font-medium text-fg', cancelled && 'line-through')}>{lessonName(lesson)}</span>
             {lesson.homework && <BookOpen aria-label="Lektier" className="size-3.5 shrink-0 text-info" />}
             {lesson.note && <StickyNote aria-label="Note" className="size-3.5 shrink-0 text-fg-subtle" />}
+            {lesson.private && <Lock aria-label="Privat aftale" className="size-3.5 shrink-0 text-fg-subtle" />}
           </div>
           {(holds || lesson.room || lesson.teachers.length > 0) && (
             <div className="truncate text-[12px] text-fg-muted">

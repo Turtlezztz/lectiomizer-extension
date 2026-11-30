@@ -1,13 +1,14 @@
 import { forwardRef, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { HoverCard } from 'radix-ui';
-import { BookOpen, Clock, MapPin, StickyNote, Users } from 'lucide-react';
+import { BookOpen, Clock, Lock, MapPin, StickyNote, Users } from 'lucide-react';
 import { appRoute } from '@/lib/lectio/paths';
 import { fmtTime, fmtLongDate } from '@/lib/format';
 import { subjectColor } from '@/lib/subjects';
 import { Badge } from '@/components/ui/badge';
 import type { Lesson } from './lessons';
-import { splitPerson } from './lessons';
+import { appointmentId, splitPerson } from './lessons';
+import { PRIVATE_COLOR, useAppointmentHref, useAppointmentOpener } from './appointments';
 
 interface LinkProps {
   lesson: Lesson;
@@ -18,8 +19,30 @@ interface LinkProps {
 
 /** In-app lesson route when we have one, else the Lectio page in a new tab. */
 export const LessonLink = forwardRef<HTMLAnchorElement, LinkProps>(function LessonLink({ lesson, className, style, children, ...rest }, ref) {
-  const route = appRoute(lesson.href);
-  const label = `${lesson.name}, ${fmtTime(lesson.startDate)}–${fmtTime(lesson.endDate)}${lesson.rooms.length ? `, ${lesson.rooms.join(', ')}` : ''}${lesson.status === 'cancelled' ? ', aflyst' : lesson.status === 'changed' ? ', ændret' : ''}`;
+  const opener = useAppointmentOpener();
+  const appointment = useAppointmentHref(lesson);
+  const route = appointment ?? appRoute(lesson.href);
+  const label = `${lesson.private ? 'Privat aftale: ' : ''}${lesson.name}, ${fmtTime(lesson.startDate)}–${fmtTime(lesson.endDate)}${lesson.rooms.length ? `, ${lesson.rooms.join(', ')}` : ''}${lesson.status === 'cancelled' ? ', aflyst' : lesson.status === 'changed' ? ', ændret' : ''}`;
+  const id = appointmentId(lesson);
+  if (id && opener) {
+    return (
+      <Link
+        ref={ref}
+        to={route!}
+        className={className}
+        style={style}
+        aria-label={label}
+        onClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+          e.preventDefault();
+          opener.open({ id });
+        }}
+        {...rest}
+      >
+        {children}
+      </Link>
+    );
+  }
   if (route) {
     return (
       <Link ref={ref} to={route} className={className} style={style} aria-label={label} {...rest}>
@@ -57,7 +80,7 @@ function Row({ icon, children }: { icon: ReactNode; children: ReactNode }) {
 }
 
 function LessonDetails({ lesson }: { lesson: Lesson }) {
-  const c = subjectColor(lesson.hold);
+  const c = lesson.private ? PRIVATE_COLOR : subjectColor(lesson.hold);
   return (
     <div className="space-y-3">
       <div className="flex items-start gap-2.5">
@@ -67,6 +90,11 @@ function LessonDetails({ lesson }: { lesson: Lesson }) {
             <p className={'truncate text-[14px] font-semibold text-fg' + (lesson.status === 'cancelled' ? ' line-through decoration-fg-subtle' : '')}>{lesson.name}</p>
             <StatusBadge status={lesson.status} />
           </div>
+          {lesson.private && (
+            <p className="mt-0.5 flex items-center gap-1 text-[12px] text-fg-subtle">
+              <Lock className="size-3" /> Privat aftale · kun synlig for dig
+            </p>
+          )}
         </div>
       </div>
       <div className="space-y-1.5">
@@ -90,7 +118,7 @@ function LessonDetails({ lesson }: { lesson: Lesson }) {
       {lesson.noteText && (
         <div className="rounded-lg bg-surface-2 px-3 py-2">
           <p className="mb-0.5 flex items-center gap-1.5 text-[12px] font-medium text-fg-muted">
-            <StickyNote className="size-3.5" /> Note
+            <StickyNote className="size-3.5" /> {lesson.private ? 'Kommentar' : 'Note'}
           </p>
           <p className="line-clamp-6 text-[13px] whitespace-pre-line text-fg">{lesson.noteText}</p>
         </div>

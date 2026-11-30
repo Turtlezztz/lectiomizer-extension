@@ -18,7 +18,7 @@ import { Input } from '@/components/ui/input';
 import { cardIdOf, fold, schedulePath, searchEntries, useDirectory, type DirectoryEntry } from '@/features/people/directory';
 import { favoritesFirst, favoritesOf, parsePersonParam, useFavorites, type Favorite, type FavoriteKind } from '@/features/people/favorites';
 import { useProfile } from '@/features/people/person';
-import type { Lesson } from './lessons';
+import { modulesOnly, type Lesson } from './lessons';
 import { useWeekLessons, fetchWeekRaw } from './week-lessons';
 import { addDays, weekOf } from './week';
 import { nextSchoolDay, type SchoolDay } from './free-time';
@@ -84,11 +84,11 @@ export function useAssignments(enabled: boolean) {
 export function useNextSchoolDay(pageLessons: Lesson[] | null, now: Date, hidden: string[], enabled: boolean): SchoolDay<Lesson> | null {
   const current = useWeekLessons(enabled && !pageLessons ? PATHS.schedule : null, now);
   const thisWeek = pageLessons ?? current.data ?? null;
-  const fromThisWeek = thisWeek ? nextSchoolDay(splitHidden(thisWeek, hidden).shown, now) : null;
+  const fromThisWeek = thisWeek ? nextSchoolDay(splitHidden(modulesOnly(thisWeek), hidden).shown, now) : null;
   const nextWeek = useWeekLessons(enabled && thisWeek && !fromThisWeek ? PATHS.schedule : null, addDays(now, 7));
   if (!enabled) return null;
   if (fromThisWeek) return fromThisWeek;
-  return nextWeek.data ? nextSchoolDay(splitHidden(nextWeek.data, hidden).shown, now) : null;
+  return nextWeek.data ? nextSchoolDay(splitHidden(modulesOnly(nextWeek.data), hidden).shown, now) : null;
 }
 
 /** "I morgen møder du 08:15 og har fri 15:30" */

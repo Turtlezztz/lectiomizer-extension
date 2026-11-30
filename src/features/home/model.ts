@@ -15,6 +15,8 @@ export interface Lesson {
   homework: boolean;
   note: boolean;
   time: { start: Date; end: Date } | null;
+  /** The student's own private appointment, not a lesson. */
+  private?: boolean;
 }
 export interface Day { label: string; lessons: Lesson[] }
 export interface Row {
@@ -93,7 +95,7 @@ export function flatLessons(days: Day[]): FlatLesson[] {
 
 /** The running lesson, or the next one that starts later. */
 export function currentOrNext(days: Day[], now: Date): { lesson: FlatLesson; running: boolean } | null {
-  const all = flatLessons(days).filter((l) => l.time && l.status !== 'cancelled');
+  const all = flatLessons(days).filter((l) => l.time && l.status !== 'cancelled' && !l.private);
   const running = all.find((l) => l.time!.start <= now && now < l.time!.end);
   if (running) return { lesson: running, running: true };
   const next = all.find((l) => l.time!.start > now);

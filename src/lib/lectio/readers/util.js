@@ -74,6 +74,11 @@ export function parseTooltip(tooltip = '') {
   return { start, end, status, title: titles.join(' '), fields, details: lines.slice(rest).join('\n').trim() };
 }
 
+// The student's own appointment (privat_aftale.aspx?aftaleid=…), shown with a lock.
+export function isPrivateAppointment(link) {
+  return /privat_aftale\.aspx/i.test(link.getAttribute('href') || '') || !!link.querySelector('.ls-privataftale');
+}
+
 // A lesson link as Lectio renders it everywhere (schedule, activity header,
 // absence lists): "ma 28/9 2. modul - [hold] • [teacher] • 1.07 - [title]".
 export function readLesson(link) {
@@ -89,6 +94,7 @@ export function readLesson(link) {
   return fillFromTooltip({
     href: link.getAttribute('href') ? link.href : null,
     date, module, room, status,
+    private: isPrivateAppointment(link),
     holds: people('H'), teachers: people('T'),
     title: text(content.querySelector('.s2skemabrik-std-title')),
     homework: !!link.querySelector('.ls-lektier'), note: !!link.querySelector('.ls-note'),

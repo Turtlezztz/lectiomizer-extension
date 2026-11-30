@@ -42,7 +42,7 @@ function Layout({ hero, side, main }: { hero: React.ReactNode; side: React.React
 }
 
 function summary(data: HomeData, now: Date): string {
-  const today = data.days.flatMap((d) => d.lessons).filter((l) => l.time && dayDiff(l.time.start, now) === 0 && l.status !== 'cancelled');
+  const today = data.days.flatMap((d) => d.lessons).filter((l) => l.time && dayDiff(l.time.start, now) === 0 && l.status !== 'cancelled' && !l.private);
   const left = today.filter((l) => l.time!.end > now).length;
   const due = (data.assignments?.rows || []).filter((r) => ['soon', 'week'].includes(urgency(r.due, now))).length;
   const parts: string[] = [];

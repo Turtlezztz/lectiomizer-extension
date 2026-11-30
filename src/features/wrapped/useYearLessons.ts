@@ -67,7 +67,8 @@ export function useYearLessons(year: number, owner: string | null, enabled: bool
           const kept = finished ? saved.data?.[id] : undefined;
           if (kept) return kept;
           const raw = await limit(async () => readSchedule(await getPage(url)) as RawLesson[]);
-          const lessons = inWeek(raw, ref).map(slim);
+          // Private appointments are not lessons.
+          const lessons = inWeek(raw.filter((l) => !l.private), ref).map(slim);
           // Lessons only from other weeks: Lectio showed another week (outside the chosen year) – don't keep that.
           const answeredOtherWeek = raw.length > 0 && lessons.length === 0;
           if (finished && !answeredOtherWeek) saveWeek(storeKey, id, lessons);
