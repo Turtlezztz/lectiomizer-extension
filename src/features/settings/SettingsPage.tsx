@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Bell, CalendarDays, HardDrive, Trash2, Check, CheckCircle2, CirclePause, Copy, ExternalLink, KeyRound, Loader2, MessageSquare, LogOut, Monitor, Moon, Palette, Plug, RefreshCw, School, Sparkles, Sun, ThumbsUp, TriangleAlert } from 'lucide-react';
+import { Bell, CalendarDays, HardDrive, Trash2, Check, CheckCircle2, CirclePause, Copy, ExternalLink, KeyRound, Loader2, MessageSquare, LogOut, Monitor, Moon, Palette, Plug, RefreshCw, School, ShieldCheck, Sparkles, Sun, ThumbsUp, TriangleAlert } from 'lucide-react';
 import { Page, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -239,14 +239,16 @@ function TeacherVotesSettings() {
   };
   return (
     <Section icon={<ThumbsUp />} title="Lærerbedømmelser" description="Giv dine lærere 👍 eller 👎 på deres side. Du har én stemme per lærer og kan altid ændre eller fjerne den.">
-      <Row label="Bedøm lærere" hint="Slået fra, indtil du slår det til.">
+      <Row label="Bedøm lærere" hint={settings.teacherVotes ? 'Slået til. Du ser og giver bedømmelser på lærernes sider.' : 'Slået fra, indtil du slår det til.'}>
         <Switch label="Bedøm lærere" checked={!!settings.teacherVotes} onChange={toggle} />
       </Row>
-      <div className="px-5 pb-4 text-[12.5px] text-fg-muted">
-        Når du åbner en lærers side eller stemmer, sender Lectiomizer din skoles nummer, lærerens Lectio-id og dit eget elev-id til
-        Lectiomizers server. Serveren laver dem straks om til koder, der ikke kan læses tilbage, og gemmer kun koderne og din stemme. Den gemmer aldrig
-        navne, id'er eller din IP-adresse, og andre kan kun se ét samlet tal (👍 minus 👎), ikke hvem der har stemt hvad. Lærere kan
-        fravælge bedømmelser.
+      <div className="flex items-start gap-2 bg-surface-2/60 px-5 py-3 text-[12.5px] leading-relaxed text-fg-muted">
+        <ShieldCheck className="mt-[3px] size-3.5 shrink-0" />
+        <p>
+          Når du åbner en lærers side eller stemmer, sender Lectiomizer din skoles nummer, lærerens Lectio-id og dit elev-id til Lectiomizers server.
+          Serveren laver dem straks om til koder, der ikke kan læses tilbage, og gemmer kun koderne og din stemme – aldrig navne, id'er eller din
+          IP-adresse. Andre ser kun ét samlet tal (👍 minus 👎), ikke hvem der har stemt hvad. Lærere kan fravælge bedømmelser.
+        </p>
       </div>
       {error && <div className="bg-danger-soft px-5 py-3 text-[13px] text-danger-soft-fg">{error}</div>}
     </Section>
