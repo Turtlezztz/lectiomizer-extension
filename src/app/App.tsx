@@ -27,6 +27,7 @@ const PeoplePage = lazy(() => import('@/features/people/PeoplePage'));
 const DirectoryDetailPage = lazy(() => import('@/features/people/DirectoryDetailPage'));
 const QuestionnairesPage = lazy(() => import('@/features/questionnaires/QuestionnairesPage'));
 const QuestionnairePage = lazy(() => import('@/features/questionnaires/QuestionnairePage'));
+const QuestionnaireResultsPage = lazy(() => import('@/features/questionnaires/QuestionnaireResultsPage'));
 const RoomsPage = lazy(() => import('@/features/rooms/RoomsPage'));
 const TeamsPage = lazy(() => import('@/features/teams/TeamsPage'));
 const TeamPage = lazy(() => import('@/features/teams/TeamPage'));
@@ -80,6 +81,7 @@ const router = createHashRouter([
       { path: 'absence', element: lazyRoute(AbsencePage) },
       { path: 'questionnaires', element: lazyRoute(QuestionnairesPage) },
       { path: 'questionnaires/:id', element: lazyRoute(QuestionnairePage) },
+      { path: 'questionnaires/:id/results', element: lazyRoute(QuestionnaireResultsPage) },
       { path: 'lesson/:id', element: lazyRoute(LessonPage) },
       { path: 'lesson/:id/feedback', element: lazyRoute(FeedbackPage) },
       { path: 'lesson/:id/feedback/write', element: lazyRoute(FeedbackWritePage) },

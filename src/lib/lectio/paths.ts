@@ -25,6 +25,7 @@ export const phasePath = (id: string) => `studieplan/forloeb_vis.aspx?phaseid=${
 export const descriptionsPath = (subjectId?: string | null) => (subjectId ? `${PATHS.descriptions}?sel_fag_id=${encodeURIComponent(subjectId)}` : PATHS.descriptions);
 
 /** Answer page of a Spørgeskema. */
+export const questionnaireResultsPath = (id: string) => `spoergeskema/spoergeskemarapportering.aspx?id=${encodeURIComponent(id)}&prevurl=spoergeskema%2fspoergeskema_rapport.aspx`;
 export const questionnairePath = (id: string) => `spoergeskema/spoergeskema_besvar.aspx?id=${encodeURIComponent(id)}&prevurl=spoergeskema%2fspoergeskema_rapport.aspx`;
 
 export const schoolRoot = (schoolId: string) => `${ORIGIN}/lectio/${schoolId}/`;
@@ -75,6 +76,7 @@ export function appRoute(href: string | null | undefined): string | null {
   if (/fravaerelev(_fravaersaarsager)?\.aspx$/.test(path)) return '/absence';
   // Templates open in display mode (mode=display) and can't be answered: those stay on Lectio.
   if (/spoergeskema\/spoergeskema_besvar\.aspx$/.test(path) && q.get('id') && !q.get('mode')) return `/questionnaires/${q.get('id')}`;
+  if (/spoergeskema\/spoergeskemarapportering\.aspx$/.test(path) && q.get('id')) return `/questionnaires/${q.get('id')}/results`;
   if (/spoergeskema\/spoergeskema_rapport\.aspx$/.test(path)) return '/questionnaires';
   return null;
 }

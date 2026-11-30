@@ -75,3 +75,61 @@ export function questionnaireAnswerPage(base = '/lectio/123/', { id = 4001, answ
 <section class="lf-island"><div id="m_Content_questionIsland2_pa" class="islandContent"><div class="ls-questionnaire-question"><div class="ls-table-wrapper"><table class="ls-table-layout1 maxW lf-grid" id="m_Content_questionnairegv"><tbody><tr class=" "><th scope="col">&nbsp;</th></tr>${rows.join('')}</tbody></table></div></div></div></section></div>${buttons}`;
   return master(base, `Besvar spørgeskema - ${q.title}`, body, `./spoergeskema_besvar.aspx?id=${id}&amp;${PREV}`);
 }
+
+/**
+ * The results page (spoergeskemarapportering.aspx): counts, one block per question
+ * with the distribution table and the hidden "Vis svar" table. anonymous: false
+ * names the respondents (context card, class or initials, group) like Lectio does.
+ */
+export function questionnaireResultsPage(base = '/lectio/123/', { id = 3901, anonymous = true } = {}) {
+  const people = [
+    { card: 'U1', name: 'Lene Madsen (lm)', code: 'lm', group: 'lærer' },
+    { card: 'U2', name: 'Emma Larsen (2b 04)', code: '2b 04', group: '2025 b' },
+    { card: 'U3', name: 'Oliver Holm (2b 11)', code: '2b 11', group: '2025 b' },
+    { card: 'U4', name: 'Sara Ali (2c 02)', code: '2c 02', group: '2025 c' },
+  ];
+  // answers per respondent: 1.1 single, 1.2 multi (a label with a comma), 1.3 text
+  const answers = [
+    ['Ja', 'Cykel, Bus, tog og metro', 'Glatte veje.'],
+    ['Ja', 'Bus, tog og metro', ''],
+    ['Nej', '', 'Mere salt<br>\nog sand'],
+    ['', 'Cykel', 'Sne'],
+  ];
+  const who = i => anonymous
+    ? `<td>Respondent #${i + 1}</td><td></td><td>anonym</td>`
+    : `<td><span data-lectiocontextcard="${people[i].card}">${esc(people[i].name)}</span></td><td>${people[i].code}</td><td>${people[i].group}</td>`;
+  let ctl = 1;
+  const dist = rows => `<table id="m_Content_rapportrep_ctl${String(ctl).padStart(2, '0')}_raptbl" class="ls-table-layout2"> ${rows.length ? `<tbody>${rows.map(([label, n, p]) => `<tr> <th scope="row">${esc(label)}</th><td style="width:400pt;"><img src="/lectio/img/bar.gif" style="height:15pt;width:${p}%;"></td><td class="textRight">${n}</td><td class="noWrap textRight">${String(p).replace('.', ',')}%</td> </tr>`).join('')}</tbody>` : ''}</table>`;
+  const entries = col => {
+    const c = `m_Content_rapportrep_ctl${String(ctl).padStart(2, '0')}_exp`;
+    return `<a id="${c}_hp" href="#" class="lc-expander-link" data-state="collapsed">Vis svar</a><br> <div id="${c}" style="display:none"> <table id="${c}_rapenttbl" class="ls-table-layout2"> <tbody>${answers.map((a, i) => `<tr> ${who(i)}<td>${esc(a[col]).replace(/&lt;br&gt;/g, '<br>')}</td> </tr>`).join('')}</tbody></table> <input type="hidden" name="x" value="0"></div>`;
+  };
+  const block = (heading, intro, inner) => {
+    const html = `<h2>${esc(heading)}</h2> <div class="margin-left-3em mobile-unset-margin-left" style="margin-top: 1.6em"> ${intro}${inner} </div> <hr class="ls-hr-solid-thick">`;
+    ctl += 2;
+    return html;
+  };
+  const blocks = [
+    block('1 Transport', 'Om din vej til skole', `${dist([])}<div id="hs1"> </div>`),
+    block('1.1 Har du haft problemer?', 'Altså f.eks. <b>regn</b> eller is', `${dist([['Ja', 2, 50], ['Nej', 1, 25], ['Ubesvaret', 1, 25]])}<div id="hs2"> </div>${entries(0)}`),
+    block('1.2 Hvilke transportmidler?', '', `${dist([['Cykel', 2, 50], ['Bus, tog og metro', 2, 50], ['Bil', 0, 0], ['Ubesvaret', 1, 25]])}<div id="hs3"> </div>${entries(1)}`),
+    block('1.3 Hvad er det største problem?', '', `${dist([])}<div id="hs4"> </div>${entries(2)}`),
+  ];
+  const noAnswer = (n, label) => anonymous
+    ? `<span id="m_Content_resp_${label}_noanswer_tooltip" title="Spørgeskemaet er anonymt" class="tooltiphead">${n}</span>`
+    : `<span class="ls-hidden-smallscreen"><div class="buttonicon"><a href="${base}spoergeskema/spoergeskemaexcel.aspx?id=${id}&amp;type=EjBesvaret"><span class="ls-fonticon">download</span></a></div></span> <span id="m_Content_resp_${label}_noanswer_tooltip" title="Navne" class="tooltiphead">${n}</span>`;
+  const body = `<div class="buttontext"><a href="${base}spoergeskema/spoergeskema_besvar.aspx?mode=display&amp;id=${id}" id="m_Content_showspoergeskemaBtn">Vis spørgeskema</a></div>
+<section class="lf-island"><div class="islandContent"><div class="ls-questionnaire-question"><h1>Spørgeskema-information</h1><div>
+<table class="ls-std-table-inputlist"><tbody><tr><th>Titel:</th><td> Motion i hverdagen </td></tr>
+<tr id="m_Content_ownerrow"><th>Ejer:</th><td> <span data-lectiocontextcard="U9">Ida Kjær (1c 03)</span> </td></tr>
+<tr><th>Åben for besvarelse:</th><td> Ja (28/10 11:19 - 29/1 11:19) </td></tr><tr><th> Åben for rapportering: </th><td rowspan="2"> Ja (10/11 12:27 - 29/1 12:27) </td></tr></tbody></table>
+<table id="m_Content_questionnairestattable" class="ls-table-layout2 textRight"><tbody><tr><td></td><th>Tilmeldte</th><th>Indsendte</th><th>Indsendte inkl. <br> frameldte deltagere</th><th>Ej besvaret</th></tr>
+<tr class="textRight"><th class="textLeft">Antal lærere</th><td> 2 </td><td> 1 </td><td> 1 </td><td> ${noAnswer(1, 'larere')} </td></tr>
+<tr class="textRight"><th class="textLeft">Antal elever</th><td> 14 </td><td> 3 </td><td> 3 </td><td> ${noAnswer(11, 'elev')} </td></tr>
+<tr class="textRight"><th class="textLeft">I alt</th><td> 16 </td><td> 4 </td><td> 4 </td><td> ${noAnswer(12, 'ialt')} </td></tr></tbody></table></div></div></div></section>
+<section class="lf-island"><div class="islandContent"><div class="ls-questionnaire-question" id="printAnswersArea"><div class="ls-std-rowblock"><div><h1>Besvarelser</h1></div><div>
+<div class="buttontext"><a href="${base}spoergeskema/spoergeskemaexcel.aspx?id=${id}&amp;type=AlleSvar" id="m_Content_excelAlleSvarBtn">Alle Svar</a></div>
+<div class="buttontext"><a href="${base}spoergeskema/spoergeskemaexcel.aspx?id=${id}&amp;type=Matrix" id="m_Content_excelMatrixBtn">Matrix</a></div></div></div><br>
+${blocks.join('\n')}</div></div></section>`;
+  return master(base, 'Spørgeskema - Motion i hverdagen', body, `./spoergeskemarapportering.aspx?id=${id}&amp;${PREV}`);
+}

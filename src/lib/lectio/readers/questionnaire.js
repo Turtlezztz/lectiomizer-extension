@@ -137,3 +137,151 @@ export function readQuestionnaire(doc) {
 export function isAnswerPage(doc) {
   return /spoergeskema_besvar\.aspx/i.test(doc.URL) && !!doc.querySelector('table[id$="questionnairegv"]');
 }
+
+// ------------------------------------------------------------ results
+// spoergeskema/spoergeskemarapportering.aspx?id=… – what the owner and the
+// recipients of a released questionnaire see: the response counts, and per
+// question the distribution (choice questions) plus every respondent's answer
+// (hidden behind "Vis svar" in Lectio, but always in the page).
+
+/** A cell's text with Lectio's <br> line breaks kept (newlines in the markup are only whitespace). */
+function multilineText(node) {
+  if (!node) return '';
+  const clone = node.cloneNode(true);
+  clone.querySelectorAll('br').forEach(br => br.replaceWith('\u2028'));
+  return (clone.textContent || '')
+    .replace(/\u00ad/g, '')
+    .replace(/[^\S\u2028]+/g, ' ')
+    .split('\u2028').map(line => line.trim()).join('\n')
+    .replace(/\n{3,}/g, '\n\n').trim();
+}
+
+const num = value => {
+  const n = parseFloat(String(value).replace(/\s/g, '').replace(',', '.'));
+  return Number.isFinite(n) ? n : 0;
+};
+
+function readStats(doc) {
+  const table = doc.querySelector('table[id$="questionnairestattable"]');
+  if (!table) return null;
+  const rows = Array.from(table.rows).slice(1).map(row => {
+    const cells = Array.from(row.cells).filter(c => c.tagName === 'TD');
+    return {
+      label: text(row.querySelector('th')),
+      enrolled: num(text(cells[0])), submitted: num(text(cells[1])), submittedInclLeft: num(text(cells[2])), // Non-anonymous: the cell also holds an Excel button, the count is in the tooltip span.
+      notAnswered: num(text(cells[3]?.querySelector('[id$="noanswer_tooltip"]') || cells[3])),
+    };
+  });
+  const total = rows.find(r => /^i alt/i.test(r.label)) || null;
+  return { groups: rows.filter(r => r !== total), total };
+}
+
+function readResultInfo(doc) {
+  const info = {};
+  for (const row of Array.from(doc.querySelectorAll('.ls-std-table-inputlist tr'))) {
+    const label = text(row.querySelector('th')).replace(/:$/, '').toLocaleLowerCase('da');
+    const cell = row.querySelector('td');
+    const value = text(cell);
+    if (/^titel/.test(label)) info.title = value;
+    else if (/^ejer/.test(label)) {
+      info.owner = value;
+      info.ownerId = (cell?.querySelector('[data-lectiocontextcard]')?.getAttribute('data-lectiocontextcard') || '').trim();
+    } else if (/besvarelse/.test(label)) info.answering = value;
+    else if (/rapportering/.test(label)) info.reporting = value;
+  }
+  return info;
+}
+
+/** Split "Gang, Offentlig transport" into the option labels it is made of (labels may hold commas). */
+export function splitChoices(value, labels) {
+  const out = [];
+  let rest = value.trim();
+  const sorted = [...labels].filter(Boolean).sort((a, b) => b.length - a.length);
+  while (rest) {
+    const hit = sorted.find(l => rest === l || rest.startsWith(l + ','));
+    if (!hit) return value.trim() ? [...out, ...rest.split(/,\s*/)] : out;
+    out.push(hit);
+    rest = rest.slice(hit.length).replace(/^,\s*/, '');
+  }
+  return out;
+}
+
+function readRespondent(row) {
+  const cells = Array.from(row.cells);
+  const card = cells[0]?.querySelector('[data-lectiocontextcard]');
+  const name = text(cells[0]);
+  const code = text(cells[1]);
+  const group = text(cells[2]);
+  const anonymous = /^anonym$/i.test(group);
+  return {
+    respondent: {
+      key: card?.getAttribute('data-lectiocontextcard')?.trim() || name,
+      name, code, group: anonymous ? '' : group, anonymous,
+      role: anonymous ? null : /^lærer$/i.test(group) ? 'teacher' : 'student',
+    },
+    answer: multilineText(cells[3]),
+  };
+}
+
+function readResultQuestion(heading, body, index) {
+  const { number, title } = splitHeading(text(heading));
+  const dist = body?.querySelector('table[id$="_raptbl"]');
+  const entries = body?.querySelector('table[id$="_rapenttbl"]');
+  const options = [];
+  let unanswered = null;
+  for (const row of Array.from(dist?.rows || [])) {
+    const label = text(row.querySelector('th'));
+    const tds = Array.from(row.cells).filter(c => c.tagName === 'TD');
+    const count = num(text(tds[1]));
+    const percent = num(text(tds[2]));
+    if (/^ubesvaret$/i.test(label) && row === dist.rows[dist.rows.length - 1]) unanswered = { count, percent };
+    else options.push({ label, count, percent });
+  }
+  // The question text is what is left of the body without the tables and the expander.
+  let textNode = null;
+  if (body) {
+    const clone = body.cloneNode(true);
+    clone.querySelectorAll('table, [id^="hs"], .lc-expander-link, [id$="_exp"], input').forEach(n => n.remove());
+    while (clone.lastChild?.nodeName === 'BR') clone.lastChild.remove();
+    if (text(clone) || clone.querySelector('img')) textNode = clone;
+  }
+  const responses = entries ? Array.from(entries.rows).filter(r => r.cells.length >= 4).map(readRespondent) : [];
+  const kind = options.length ? 'choice' : entries ? 'text' : 'info';
+  const labels = options.map(o => o.label);
+  // A multi-answer question lets respondents pick several: the shares add up to more than 100 %.
+  const multiple = kind === 'choice' && (options.reduce((s, o) => s + o.percent, 0) + (unanswered?.percent || 0) > 100.5 || responses.some(r => splitChoices(r.answer, labels).length > 1));
+  return {
+    key: `r${index}`, number, title, level: kind === 'info' && !number.includes('.') ? 1 : 2, text: textNode,
+    kind, multiple, options, unanswered,
+    responses: responses.map(r => ({ ...r, choices: kind === 'choice' ? splitChoices(r.answer, labels) : [] })),
+  };
+}
+
+export function readQuestionnaireResults(doc) {
+  const area = doc.querySelector('#printAnswersArea');
+  const stats = readStats(doc);
+  if (!area && !stats) throw new ReaderError('Resultaterne blev ikke fundet');
+  const info = readResultInfo(doc);
+  const questions = [];
+  const headings = Array.from(area?.querySelectorAll(':scope > h2') || []);
+  headings.forEach((h, i) => {
+    let body = h.nextElementSibling;
+    if (body && body.tagName !== 'DIV') body = null;
+    questions.push(readResultQuestion(h, body, i));
+  });
+  const anonymous = questions.some(q => q.responses.some(r => r.respondent.anonymous))
+    || !!doc.querySelector('[id$="noanswer_tooltip"][title*="anonym" i]');
+  const linkOf = sel => doc.querySelector(sel)?.href || null;
+  return {
+    id: idOf(doc.URL),
+    title: info.title || text(doc.querySelector('#MainTitle')).replace(/^Spørgeskema\s*-\s*/i, ''),
+    owner: info.owner || '', ownerId: info.ownerId || '',
+    answering: info.answering || '', reporting: info.reporting || '',
+    anonymous, stats, questions,
+    links: {
+      questionnaire: linkOf('a[id$="showspoergeskemaBtn"]'),
+      excelAll: linkOf('a[id$="excelAlleSvarBtn"]'),
+      excelMatrix: linkOf('a[id$="excelMatrixBtn"]'),
+    },
+  };
+}

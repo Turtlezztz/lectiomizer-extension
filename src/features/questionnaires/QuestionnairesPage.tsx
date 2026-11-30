@@ -137,11 +137,11 @@ export default function QuestionnairesPage() {
           </div>
 
           {data!.reports.length > 0 && (
-            <Section title="Resultater" count={data!.reports.length} dot="bg-info" hint="Åbner i Lectio">
+            <Section title="Resultater" count={data!.reports.length} dot="bg-info">
               <ul className="divide-y divide-border">
                 {data!.reports.map((q, i) => (
                   <li key={(q.id || q.title) + i}>
-                    <ExternalRow href={q.href} title={q.title} meta={[q.owner, q.expires && `Tilgængelig til ${when(q.expires)}`]} icon={<BarChart3 />} />
+                    <ResultRow id={q.id} href={q.href} title={q.title} meta={[q.owner, q.expires && `Tilgængelig til ${when(q.expires)}`]} />
                   </li>
                 ))}
               </ul>
@@ -149,7 +149,7 @@ export default function QuestionnairesPage() {
           )}
 
           {data!.own.length > 0 && (
-            <Section title="Egne spørgeskemaer" count={data!.own.length} dot="bg-success" hint="Redigering og resultater i Lectio">
+            <Section title="Egne spørgeskemaer" count={data!.own.length} dot="bg-success" hint="Redigering foregår i Lectio">
               <ul className="divide-y divide-border">
                 {data!.own.map((q, i) => (
                   <li key={(q.id || q.title) + i} className="flex items-center gap-3 px-4 py-3 sm:px-5">
@@ -164,11 +164,15 @@ export default function QuestionnairesPage() {
                         <a href={q.editHref} target="_blank" rel="noreferrer"><Pencil /> Rediger</a>
                       </Button>
                     )}
-                    {q.href && (
+                    {q.id ? (
+                      <Button variant="ghost" size="sm" asChild>
+                        <Link to={`/questionnaires/${encodeURIComponent(q.id)}/results`}><BarChart3 /> Resultater</Link>
+                      </Button>
+                    ) : q.href ? (
                       <Button variant="ghost" size="sm" asChild>
                         <a href={q.href} target="_blank" rel="noreferrer"><BarChart3 /> Resultater</a>
                       </Button>
-                    )}
+                    ) : null}
                   </li>
                 ))}
               </ul>
@@ -254,19 +258,21 @@ function HideButton({ q, onClick }: { q: OpenQuestionnaire; onClick: () => void 
   );
 }
 
-function ExternalRow({ href, title, meta, icon }: { href: string | null; title: string; meta: Array<string | null | false | undefined>; icon: React.ReactNode }) {
+/** A released questionnaire's results: opens in the app, or in Lectio when Lectio gives no id. */
+function ResultRow({ id, href, title, meta }: { id: string | null; href: string | null; title: string; meta: Array<string | null | false | undefined> }) {
   const content = (
     <>
-      <span className="text-fg-subtle [&_svg]:size-4">{icon}</span>
+      <span className="text-fg-subtle [&_svg]:size-4"><BarChart3 /></span>
       <div className="min-w-0 flex-1">
         <div className="truncate text-[14px] font-medium text-fg group-hover:text-accent-soft-fg">{title || 'Uden titel'}</div>
         <div className="mt-0.5 truncate text-[12.5px] text-fg-muted">{meta.filter(Boolean).join(' · ')}</div>
       </div>
-      <ExternalLink className="size-3.5 shrink-0 text-fg-subtle" />
+      {id ? <ChevronRight className="size-4 shrink-0 text-fg-subtle transition-transform group-hover:translate-x-0.5" /> : <ExternalLink className="size-3.5 shrink-0 text-fg-subtle" />}
     </>
   );
-  const cls = 'group flex items-center gap-3 px-4 py-3 sm:px-5';
-  return href ? <a href={href} target="_blank" rel="noreferrer" className={cn(cls, 'hover:bg-surface-2')}>{content}</a> : <div className={cls}>{content}</div>;
+  const cls = 'group flex items-center gap-3 px-4 py-3 sm:px-5 hover:bg-surface-2';
+  if (id) return <Link to={`/questionnaires/${encodeURIComponent(id)}/results`} className={cls}>{content}</Link>;
+  return href ? <a href={href} target="_blank" rel="noreferrer" className={cls}>{content}</a> : <div className={cls}>{content}</div>;
 }
 
 function ListSkeleton() {

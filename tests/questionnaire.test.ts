@@ -100,6 +100,6 @@ describe('appRoute', () => {
     expect(appRoute(`${ROOT}spoergeskema_besvar.aspx?id=83961256690&prevurl=x`)).toBe('/questionnaires/83961256690');
     expect(appRoute(`${ROOT}spoergeskema_besvar.aspx?mode=display&id=1`)).toBeNull();
     expect(appRoute(`${ROOT}spoergeskema_rapport.aspx`)).toBe('/questionnaires');
-    expect(appRoute(`${ROOT}spoergeskemarapportering.aspx?id=1`)).toBeNull();
+    expect(appRoute(`${ROOT}spoergeskemarapportering.aspx?id=1`)).toBe("/questionnaires/1/results");
   });
 });
