@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/cn';
 import { extApi, isExtension } from '@/lib/storage';
+import { openApp } from '@/lib/lectio/native';
 
 function Frame({ children }: { children: React.ReactNode }) {
   return (
@@ -66,13 +67,38 @@ export function LoginGate({ school, checking, onCheck }: { school: School; check
   const returning = !pickedNow;
   const open = () => {
     setOpened(true);
-    if (isExtension) extApi.runtime.sendMessage({ type: 'open-login', url: loginUrl(school.id) });
+    if (import.meta.env.SAFARI) void openApp();
+    else if (isExtension) extApi.runtime.sendMessage({ type: 'open-login', url: loginUrl(school.id) });
     else window.open(loginUrl(school.id), '_blank');
   };
   const otherSchool = () => {
     pickedNow = false;
     update({ school: null });
   };
+  if (import.meta.env.SAFARI) {
+    // Safari: the login (and the school) live in the Lectiomizer app.
+    return (
+      <Frame>
+        <div className="rounded-2xl border border-border bg-surface p-8 text-center shadow-pop">
+          <div className="mx-auto mb-5 flex size-12 items-center justify-center rounded-2xl bg-accent-soft text-accent-soft-fg">
+            <LogIn className="size-5" />
+          </div>
+          <h1 className="text-[22px] font-semibold tracking-[-0.02em]">Log ind i Lectiomizer-appen</h1>
+          <p className="mt-2 text-[14px] text-fg-muted">
+            I Safari logger du ind på <span className="font-medium text-fg">{school.name}</span> i Lectiomizer-appen. Når appen siger, at du er logget ind, så kom tilbage hertil.
+          </p>
+          <div className="mt-6 flex flex-col gap-2">
+            <Button variant="primary" size="lg" onClick={open}>
+              Åbn Lectiomizer-appen <ExternalLink />
+            </Button>
+            <Button variant="ghost" onClick={onCheck} disabled={checking} className={cn(!opened && 'hidden')}>
+              {checking ? <RotateCw className="animate-spin" /> : <Check />} {checking ? 'Tjekker…' : 'Jeg er logget ind'}
+            </Button>
+          </div>
+        </div>
+      </Frame>
+    );
+  }
   return (
     <Frame>
       <div className="rounded-2xl border border-border bg-surface p-8 text-center shadow-pop">
@@ -110,6 +136,42 @@ export function LoginGate({ school, checking, onCheck }: { school: School; check
               Skift skole
             </button>
           )}
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
+/** Safari, before a school is chosen: that happens in the Lectiomizer app. */
+export function AppGate({ error, checking, onCheck }: { error?: boolean; checking?: boolean; onCheck: () => void }) {
+  const [opened, setOpened] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const open = () => {
+    setOpened(true);
+    openApp().then(() => setFailed(false), () => setFailed(true));
+  };
+  return (
+    <Frame>
+      <div className="mb-6 text-center">
+        <h1 className="text-[28px] font-semibold tracking-[-0.03em]">Velkommen til Lectiomizer</h1>
+        <p className="mt-2 text-fg-muted">Et hurtigere og pænere Lectio.</p>
+      </div>
+      <div className="rounded-2xl border border-border bg-surface p-8 text-center shadow-pop">
+        <div className="mx-auto mb-5 flex size-12 items-center justify-center rounded-2xl bg-accent-soft text-accent-soft-fg">
+          <LogIn className="size-5" />
+        </div>
+        <h1 className="text-[22px] font-semibold tracking-[-0.02em]">Vælg skole i appen</h1>
+        <p className="mt-2 text-[14px] text-fg-muted">
+          I Safari vælger du din skole og logger ind på Lectio i Lectiomizer-appen. Kom tilbage hertil, når appen siger, at du er logget ind.
+        </p>
+        {(error || failed) && <p className="mt-3 text-[13px] text-danger">Lectiomizer-appen svarede ikke. Åbn den fra din Programmer-mappe.</p>}
+        <div className="mt-6 flex flex-col gap-2">
+          <Button variant="primary" size="lg" onClick={open}>
+            Åbn Lectiomizer-appen <ExternalLink />
+          </Button>
+          <Button variant="ghost" onClick={onCheck} disabled={checking} className={cn(!opened && !error && 'hidden')}>
+            {checking ? <RotateCw className="animate-spin" /> : <Check />} {checking ? 'Tjekker…' : 'Jeg har valgt skole'}
+          </Button>
         </div>
       </div>
     </Frame>

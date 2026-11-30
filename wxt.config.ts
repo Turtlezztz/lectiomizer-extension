@@ -16,11 +16,42 @@ export default defineConfig({
       delete (manifest as any).action?.default_popup;
       delete (manifest as any).browser_action?.default_popup;
     },
+    // Safari decodes extension scripts as Latin-1, so "æ" in a bare key (`lærer:`) is a
+    // syntax error. Escape everything non-ASCII; \u escapes mean the same in strings,
+    // regexes and identifiers.
+    'build:done': async (wxt) => {
+      if (wxt.config.browser !== 'safari') return;
+      const { readdir, readFile, writeFile } = await import('node:fs/promises');
+      const { join } = await import('node:path');
+      const dir = wxt.config.outDir;
+      for (const file of await readdir(dir, { recursive: true })) {
+        if (!/\.(js|css)$/.test(file)) continue;
+        const path = join(dir, file);
+        const text = await readFile(path, 'utf8');
+        const css = file.endsWith('.css');
+        const ascii = text.replace(/[^\x00-\x7f]/gu, (c) =>
+          css
+            ? `\\${c.codePointAt(0)!.toString(16)} `
+            : [...Array(c.length).keys()].map((i) => `\\u${c.charCodeAt(i).toString(16).padStart(4, '0')}`).join(''),
+        );
+        if (ascii !== text) await writeFile(path, ascii);
+      }
+    },
   },
   manifest: ({ browser, manifestVersion }) => ({
     name: 'Lectiomizer',
     description: 'Et nyt, hurtigt Lectio – dit skema, opgaver, beskeder og karakterer samlet ét sted.',
-    permissions: ['storage', 'alarms', 'tabs', 'notifications', 'identity', ...(browser === 'firefox' ? [] : ['offscreen'])],
+    permissions: [
+      'storage',
+      'alarms',
+      'tabs',
+      'notifications',
+      'identity',
+      ...(browser === 'firefox' ? [] : ['offscreen']),
+      // Safari: Lectio is fetched by the container app's extension handler (safari/), with the
+      // login made in the app, since Safari can't fetch Lectio from the extension page.
+      ...(browser === 'safari' ? ['nativeMessaging'] : []),
+    ],
     host_permissions: [
       'https://www.lectio.dk/*',
       'https://lectio.dk/*',

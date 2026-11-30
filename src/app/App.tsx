@@ -6,7 +6,8 @@ import { queryClient } from '@/lib/lectio/query';
 import { NotLoggedInError, getPage } from '@/lib/lectio/client';
 import { pageUrl, PATHS } from '@/lib/lectio/paths';
 import { Shell } from './Shell';
-import { LoginGate, SchoolPicker } from './Onboarding';
+import { AppGate, LoginGate, SchoolPicker } from './Onboarding';
+import { appStatus } from '@/lib/lectio/native';
 import { Skeleton } from '@/components/ui/skeleton';
 import { rememberLaunch } from '@/lib/nav';
 
@@ -180,7 +181,30 @@ function SessionGate() {
 function Root() {
   const { settings, ready } = useSettings();
   if (!ready) return null;
+  if (import.meta.env.SAFARI) return <SafariRoot />;
   if (!settings.school) return <SchoolPicker />;
+  return <SessionGate />;
+}
+
+/**
+ * Safari: the school is chosen (and the login made) in the Lectiomizer app, since Safari
+ * can't fetch Lectio from the extension. Follow the app's school; checked again whenever
+ * the student comes back from the app.
+ */
+function SafariRoot() {
+  const { settings, update } = useSettings();
+  const app = useQuery({ queryKey: ['safari-app'], queryFn: appStatus, staleTime: 0, retry: false, refetchOnWindowFocus: 'always' });
+  const appSchool = app.data?.school ?? null;
+  const same = (appSchool?.id ?? null) === (settings.school?.id ?? null);
+  useEffect(() => {
+    if (!app.isSuccess || same) return;
+    update({ school: appSchool, ...(appSchool && settings.tour !== 'done' && { tour: 'pending' as const }) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.isSuccess, same, appSchool?.id]);
+
+  if (app.isPending) return <Loading />;
+  if (app.isError || !appSchool) return <AppGate error={app.isError} checking={app.isFetching} onCheck={() => app.refetch()} />;
+  if (!same) return <Loading />;
   return <SessionGate />;
 }
 

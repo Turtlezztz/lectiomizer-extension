@@ -21,6 +21,7 @@ import { connectChatGPT, useChatAccount, useStored } from '@/features/chat/hooks
 import { clearPhotoCache, photoCacheStats } from '@/lib/photo-cache';
 import { clearSavedPages, savedPageCount } from '@/lib/lectio/offline';
 import { SubjectColorSettings } from './SubjectColors';
+import { openApp } from '@/lib/lectio/native';
 import { Row } from './Row';
 import { AppearanceSettings } from './AppearanceSettings';
 import { NoticeTypes, QuietHours } from './NotificationOptions';
@@ -421,7 +422,7 @@ export default function SettingsPage() {
                 </a>
               </Button>
             )}
-            <Button onClick={() => update({ school: null })}>Skift skole</Button>
+            <Button onClick={() => (import.meta.env.SAFARI ? void openApp() : update({ school: null }))}>Skift skole</Button>
           </Row>
           <Row label="Rundtur" hint="Se den korte introduktion til Lectiomizer igen.">
             <Button onClick={() => update({ tour: 'pending' })}>Vis rundtur</Button>

@@ -3,6 +3,8 @@
 // Actions are ASP.NET postbacks: we re-submit Lectio's own form with the
 // event target a button or link would have used.
 
+import { lectioFetch } from './native';
+
 export const ORIGIN = 'https://www.lectio.dk';
 
 export class NotLoggedInError extends Error {
@@ -36,10 +38,9 @@ export const extensionTransport: Transport = {
   async request(url, init = {}) {
     let response: Response;
     try {
-      response = await fetch(url, {
+      response = await lectioFetch(url, {
         method: init.method ?? 'GET',
         body: init.body,
-        credentials: 'include',
         redirect: 'follow',
       });
     } catch (error) {
@@ -61,7 +62,7 @@ async function loggedOut(url: string): Promise<boolean> {
   const school = url.match(/^https:\/\/(?:www\.)?lectio\.dk\/lectio\/\d+\//i)?.[0];
   if (!school) return false;
   try {
-    const probe = await fetch(`${school}forside.aspx`, { credentials: 'include', redirect: 'manual' });
+    const probe = await lectioFetch(`${school}forside.aspx`, { redirect: 'manual' });
     return probe.type === 'opaqueredirect' || (probe.status >= 300 && probe.status < 400);
   } catch {
     return false;
@@ -142,7 +143,7 @@ async function load(url: string, init?: { method?: 'GET' | 'POST'; body?: Body }
 export async function fetchFile(url: string, signal?: AbortSignal): Promise<Blob> {
   const response = isFixtureMode()
     ? await fetch(`/__lectio?url=${encodeURIComponent(url)}`, { signal })
-    : await fetch(url, { credentials: 'include', redirect: 'follow', signal });
+    : await lectioFetch(url, { redirect: 'follow', signal });
   if (response.status >= 400) throw new LectioHttpError(response.status);
   // A logged-out request lands on Lectio's (HTML) login page instead of the file.
   if (/\/login\w*\.aspx$/i.test(new URL(response.url || url).pathname)) throw new NotLoggedInError();
