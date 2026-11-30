@@ -136,3 +136,33 @@ export function readAbsenceOverview(doc) {
     remarks,
   };
 }
+
+// --- fravaer_aarsag.aspx: "Angiv fraværsårsag" for one registration ----------------
+// A dropdown of the school's causes, a comment box and "Gem", which posts back
+// with WebForm_PostBackOptions("…$savecancelapplyBtn$svbtn") and returns to prevurl.
+
+const SAVE_TARGET = /WebForm_PostBackOptions\(\s*["']([^"']*svbtn)["']/;
+
+export function readAbsenceCauseForm(doc) {
+  const select = doc.querySelector('select[name$="StudentReasonDD$dd"]') || doc.querySelector('select[name*="ReasonDD"]');
+  const note = doc.querySelector('textarea[name$="StudentNote$tb"]') || doc.querySelector('textarea[name*="Note"]');
+  const save = doc.querySelector('[id$="savecancelapplyBtn_svbtn"]');
+  const target = (save?.getAttribute('onclick') || '').replace(/&quot;/g, '"').match(SAVE_TARGET)?.[1];
+  if (!select || !target) throw new ReaderError('Formularen til fraværsårsag blev ikke fundet');
+  const options = Array.from(select.querySelectorAll('option'));
+  const chosen = options.find(o => o.hasAttribute('selected'));
+  // Lectio's visible validator messages (e.g. "Teksten må maksimalt være 1000 tegn lang").
+  const errors = Array.from(doc.querySelectorAll('.alert, .validator, [id$="ErrorLabel"], .ls-errormsg'))
+    .filter(el => !/display\s*:\s*none/i.test(el.getAttribute('style') || '') && !el.querySelector('.alert'))
+    .map(el => text(el)).filter(Boolean);
+  return {
+    reasons: options.map(o => o.getAttribute('value') ?? '').filter(Boolean),
+    reason: chosen?.getAttribute('value') ?? '',
+    note: note ? note.textContent.replace(/^\n/, '') : '',
+    noteMax: Number(note?.getAttribute('maxlength')) || null,
+    reasonField: select.getAttribute('name'),
+    noteField: note?.getAttribute('name') ?? null,
+    save: { target, argument: '' },
+    errors,
+  };
+}

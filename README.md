@@ -153,7 +153,7 @@ Du kommer automatisk tilbage til appen bagefter.
 | ✉️ | **Beskeder** | En indbakke som i et mailprogram, med samtaletråde, svar og nye beskeder. Kladder gemmes lokalt, faste tekster ligger som skabeloner, og vigtige tråde kan fastgøres øverst. |
 | 📋 | **Spørgeskemaer** | Besvar spørgeskemaer (ét valg, flere valg og fritekst), gem en kladde eller aflever. Skjul dem, du ikke vil svare på, eller vis kun dem fra lærere. |
 | 🎓 | **Karakterer** | Standpunkter, årskarakterer, eksamenssnit med og uden bonus, en fordeling og udviklingen pr. fag. **Hvad nu hvis** prøver andre karakterer af og regner ud, hvad der skal til for et mål-snit. |
-| 🩺 | **Fravær** og **Lektion** | En fraværsberegner (hvor mange moduler du kan misse før din grænse), manglende årsager, som kan vælges flere ad gangen, og registreringer; lektionsnoter, lektier og materialer for hvert modul. |
+| 🩺 | **Fravær** og **Lektion** | En fraværsberegner (hvor mange moduler du kan misse før din grænse), manglende årsager, som kan angives direkte (flere ad gangen) uden at åbne Lectio, og registreringer; lektionsnoter, lektier og materialer for hvert modul. |
 | 🗓️ | **Skoleår** | Skift til et tidligere skoleår og se dets skema, opgaver, karakterer, fravær, dokumenter og hold. |
 | 🏫 | **Skolen** | Find elever, lærere, hold og lokaler og se deres skema; stjernemarkér favoritter. Hvert hold viser sit ugeskema, lærere og elever og **Eksamenslæsning**: årets noter, lektier og filer samlet, søgbart og som én zip. Giv fagene dine egne navne, farver og links. |
 | 💬 | **Elevfeedback** | Læs feedback fra lærer og klassekammerater, og skriv dit eget svar i en fuld editor med formatering, tabeller, billeder og filer. |

@@ -13,12 +13,12 @@ import { Button } from '@/components/ui/button';
 import { Segmented } from '@/components/ui/segmented';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/states';
-import { Input } from '@/components/ui/input';
 import { groupByWeek, lessonWhen, parseAmount, type AbsenceData, type AbsenceRow, type AbsenceTable } from './absence-utils';
 import { groupByDay, toggleAll } from './absence-calc';
 import { AbsenceCalculator } from './AbsenceCalculator';
 import { AbsenceBreakdown, AbsenceRemarks } from './AbsenceBreakdown';
 import { useAbsenceOverview } from './useAbsenceOverview';
+import { CauseEditor } from './CauseEditor';
 
 export default function AbsencePage() {
   const school = useSchoolId();
@@ -47,6 +47,9 @@ export default function AbsencePage() {
   const onEdit = () => {
     awaitingReturn.current = true;
   };
+  const onSaved = () => {
+    refetch();
+  };
 
   return (
     <Page>
@@ -66,8 +69,8 @@ export default function AbsencePage() {
           <AbsenceCalculator absence={absence} overview={overview} />
           {overview && <AbsenceRemarks remarks={overview.remarks} />}
           {overview && <AbsenceBreakdown overview={overview} />}
-          {absence.missing && <MissingCard table={absence.missing} onEdit={onEdit} />}
-          {absence.history && <HistoryCard table={absence.history} onEdit={onEdit} />}
+          {absence.missing && <MissingCard table={absence.missing} onEdit={onEdit} onSaved={onSaved} />}
+          {absence.history && <HistoryCard table={absence.history} onEdit={onEdit} onSaved={onSaved} />}
         </div>
       ) : null}
     </Page>
@@ -111,11 +114,9 @@ function AmountBadge({ amount }: { amount: string }) {
 
 const keyOf = (row: AbsenceRow) => row.edit || '';
 
-function MissingCard({ table, onEdit }: { table: AbsenceTable; onEdit: () => void }) {
+function MissingCard({ table, onEdit, onSaved }: { table: AbsenceTable; onEdit: () => void; onSaved: () => void }) {
   const [all, setAll] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
-  const [opened, setOpened] = useState<Set<string>>(() => new Set());
-  const [comment, setComment] = useState('');
   const count = table.rows.length;
   const days = useMemo(() => groupByDay(table.rows), [table]);
   // Whole days only, so "vælg hele dagen" never hides part of a day.
@@ -135,27 +136,16 @@ function MissingCard({ table, onEdit }: { table: AbsenceTable; onEdit: () => voi
   const dayHeaders = days.some((d) => d.rows.length > 1);
   // Rows that got a cause disappear from Lectio's list; the selection follows automatically.
   const chosen = table.rows.filter((r) => r.edit && selected.has(keyOf(r)));
-  const next = chosen.find((r) => !opened.has(keyOf(r))) ?? chosen[0];
-  const done = chosen.filter((r) => opened.has(keyOf(r))).length;
 
   const toggle = (keys: string[]) => setSelected((s) => toggleAll(s, keys));
-  const openNext = () => {
-    if (!next) return;
-    if (comment.trim()) navigator.clipboard?.writeText(comment.trim()).catch(() => {});
-    setOpened((s) => new Set(s).add(keyOf(next)));
-    onEdit();
-  };
-  const clear = () => {
-    setSelected(new Set());
-    setOpened(new Set());
-  };
+  const clear = () => setSelected(new Set());
 
   return (
     <Card className={cn(count > 0 && 'ring-1 ring-warning/30')}>
       <CardHeader
         icon={count > 0 ? <AlertCircle className="text-warning" /> : <UserCheck />}
         title={<span className="flex items-center gap-2">Mangler fraværsårsag {count > 0 && <Badge tone="warning">{count}</Badge>}</span>}
-        description={count ? 'Angiv en årsag i Lectio. Listen opdateres, når du vender tilbage hertil.' : undefined}
+        description={count ? 'Vælg et eller flere moduler og angiv årsagen her – den gemmes direkte i Lectio.' : undefined}
       />
       {count ? (
         <>
@@ -191,9 +181,7 @@ function MissingCard({ table, onEdit }: { table: AbsenceTable; onEdit: () => voi
                           {row.remark && <span className="hidden max-w-48 truncate text-[12.5px] text-fg-muted italic md:inline" title={row.remark}>“{row.remark}”</span>}
                           <AmountBadge amount={row.amount} />
                           {row.edit && (
-                            <Button size="icon-sm" variant="ghost" asChild>
-                              <a href={row.edit} target="_blank" rel="noreferrer" onClick={onEdit} title="Angiv årsag i Lectio" aria-label={`Angiv årsag for ${lessonWhen(row)}`}><Pencil /></a>
-                            </Button>
+                            <Button size="icon-sm" variant="ghost" onClick={() => setSelected(new Set([key]))} title="Angiv årsag" aria-label={`Angiv årsag for ${lessonWhen(row)}`}><Pencil /></Button>
                           )}
                         </li>
                       );
@@ -208,21 +196,18 @@ function MissingCard({ table, onEdit }: { table: AbsenceTable; onEdit: () => voi
               <Button size="sm" variant="ghost" onClick={() => setAll(true)}>Vis alle {count}</Button>
             </div>
           )}
-          {chosen.length > 0 && next && (
-            <div className="space-y-2 border-t border-border bg-surface-2 px-5 py-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[13px] font-medium text-fg tabular-nums">{chosen.length} valgt</span>
-                <Input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Fælles kommentar (valgfri)" className="h-8 min-w-40 flex-1 text-[13px]" aria-label="Fælles kommentar" />
-                <Button size="sm" variant="primary" asChild className="h-8">
-                  <a href={next.edit!} target="_blank" rel="noreferrer" onClick={openNext}>
-                    <ExternalLink /> {chosen.length === 1 ? 'Åbn i Lectio' : `Åbn ${Math.min(done + 1, chosen.length)} af ${chosen.length} i Lectio`}
-                  </a>
-                </Button>
-                <Button size="sm" variant="ghost" className="h-8" onClick={clear}>Ryd</Button>
-              </div>
-              <p className="text-[12px] text-fg-subtle">
-                Lectio har én formular pr. modul, så vælg samme årsag i hver.{comment.trim() ? ' Kommentaren kopieres, så du kan sætte den ind.' : ''} Modulerne forsvinder herfra, når de har fået en årsag.
-              </p>
+          {chosen.length > 0 && (
+            <div className="sticky bottom-0 space-y-2 border-t border-border bg-surface-2 px-5 py-3">
+              <p className="text-[13px] font-medium text-fg tabular-nums">{chosen.length} {chosen.length === 1 ? 'modul' : 'moduler'} valgt</p>
+              <CauseEditor
+                rows={chosen}
+                onCancel={clear}
+                onSaved={(ok) => {
+                  if (ok) clear();
+                  onSaved();
+                }}
+                onOpenLectio={onEdit}
+              />
             </div>
           )}
         </>
@@ -235,8 +220,9 @@ function MissingCard({ table, onEdit }: { table: AbsenceTable; onEdit: () => voi
 
 type Filter = 'all' | 'cause' | 'none';
 
-function HistoryCard({ table, onEdit }: { table: AbsenceTable; onEdit: () => void }) {
+function HistoryCard({ table, onEdit, onSaved }: { table: AbsenceTable; onEdit: () => void; onSaved: () => void }) {
   const [filter, setFilter] = useState<Filter>('all');
+  const [editing, setEditing] = useState<string | null>(null);
   const counts = useMemo(() => ({ cause: table.rows.filter((r) => r.cause).length, none: table.rows.filter((r) => !r.cause).length }), [table]);
   const rows = table.rows.filter((r) => (filter === 'all' ? true : filter === 'cause' ? !!r.cause : !r.cause));
   const weeks = groupByWeek(rows);
@@ -273,9 +259,9 @@ function HistoryCard({ table, onEdit }: { table: AbsenceTable; onEdit: () => voi
                       <div className="flex items-center gap-2">
                         {row.cause ? <Badge tone="success">{row.cause}</Badge> : <Badge tone="warning">Ingen årsag</Badge>}
                         {row.edit && (
-                          <a href={row.edit} target="_blank" rel="noreferrer" onClick={onEdit} className="inline-flex items-center gap-1 text-[12px] font-medium text-fg-muted hover:text-accent md:hidden">
+                          <button type="button" onClick={() => setEditing(row.edit)} className="inline-flex items-center gap-1 text-[12px] font-medium text-fg-muted hover:text-accent md:hidden">
                             <Pencil className="size-3" /> Ret
-                          </a>
+                          </button>
                         )}
                       </div>
                       {(row.comment || row.remark) && (
@@ -291,10 +277,21 @@ function HistoryCard({ table, onEdit }: { table: AbsenceTable; onEdit: () => voi
                       )}
                     </div>
                     {row.edit ? (
-                      <Button size="icon-sm" variant="ghost" asChild className="hidden md:inline-flex">
-                        <a href={row.edit} target="_blank" rel="noreferrer" onClick={onEdit} title="Ret fraværsårsag i Lectio" aria-label={`Ret fraværsårsag for ${lessonWhen(row)}`}><Pencil /></a>
-                      </Button>
+                      <Button size="icon-sm" variant="ghost" className="hidden md:inline-flex" onClick={() => setEditing(editing === row.edit ? null : row.edit)} title="Ret fraværsårsag" aria-label={`Ret fraværsårsag for ${lessonWhen(row)}`}><Pencil /></Button>
                     ) : <span className="hidden md:block" />}
+                    {row.edit && editing === row.edit && (
+                      <CauseEditor
+                        className="order-last col-span-2 md:col-span-4"
+                        rows={[row]}
+                        initial={{ reason: row.cause, comment: row.comment }}
+                        onCancel={() => setEditing(null)}
+                        onSaved={(ok) => {
+                          if (ok) setEditing(null);
+                          onSaved();
+                        }}
+                        onOpenLectio={onEdit}
+                      />
+                    )}
                   </li>
                 ))}
               </ul>
