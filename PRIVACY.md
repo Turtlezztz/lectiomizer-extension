@@ -44,6 +44,11 @@ Lectiomizer gemmer følgende i browserens lager til udvidelser (`storage.local`)
 | ChatGPT-login (klient-id, konto-id, e-mail, id-token og refresh-token) | Holde dig logget ind i Assistenten |
 | Assistent-samtaler (højst de 30 seneste) | Vise dine tidligere samtaler. Der gemmes kun det, du og assistenten skrev, og *hvilke* Lectio-sider der blev læst, ikke deres indhold |
 | MCP-indstillinger (slået til/fra, port og parringsnøgle) | Forbinde til din lokale MCP-server |
+| Hvilket profilbillede der hører til hvilken elev eller lærer på din skole (højst 7 dage) | Vise billeder på elev- og lærersiderne uden at hente alle klasselister igen |
+
+Selve profilbillederne (Lectios billede på 180×240 pixels) gemmes i udvidelsens egen cache (Cache Storage) i
+højst 7 dage, så de ikke skal hentes fra Lectio igen hver time. Det er kun billeder, du selv har fået vist, og
+de bliver aldrig sendt nogen steder hen.
 
 Kortlivede adgangstokens til Google og ChatGPT gemmes kun i sessionslageret (`storage.session`). Det bliver
 tømt, når browseren lukkes.
@@ -136,6 +141,7 @@ Vi opbevarer ingen oplysninger om dig, så vi har ikke noget at udlevere, rette 
 kontrol over de lokale data:
 
 - Slet samtaler i Assistenten.
+- Ryd gemte profilbilleder og sider til offline-visning med **Ryd cache** under **Indstillinger → Gemte data**.
 - Afbryd Google Kalender og ChatGPT under **Indstillinger**.
 - Afinstaller udvidelsen for at slette alt, den har gemt.
 

@@ -2,6 +2,7 @@
 // all the same Lectio page in different states, read by readMessages(); each
 // gets its own cache entry (keyed like useLectioPage) so the list stays visible
 // next to an open thread and useLectioAction updates the right one.
+import { cardPhoto } from '@/features/people/photos';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   LectioHttpError,
@@ -17,7 +18,6 @@ import {
 import { useLectioPage, useSchoolId, type Loaded } from '@/lib/lectio/query';
 import { pageUrl } from '@/lib/lectio/paths';
 import { readMessages } from '@/lib/lectio/readers/messages.js';
-import { readProfile } from '@/lib/lectio/readers/profile.js';
 import { NEW_ID, composePath, hasPhoto, listPath, parseDirectory, sourcesFromHtml, threadIdOf, threadPath } from './model';
 import type { MessagesData, Recipient } from './types';
 
@@ -139,10 +139,7 @@ export function usePhoto(id: string | undefined, known?: string | null) {
     staleTime: Infinity,
     gcTime: Infinity,
     retry: false,
-    queryFn: async () => {
-      const doc = await getPage(pageUrl(school, `contextcard/contextcard.aspx?lectiocontextcard=${encodeURIComponent(id!)}`));
-      return ((readProfile as any)(doc, doc.URL)?.photo as string | null) ?? null;
-    },
+    queryFn: () => cardPhoto(school, id!),
   });
   return known || (enabled ? data : null) || null;
 }

@@ -29,7 +29,7 @@ export function UserBadge({ collapsed, onNavigate }: { collapsed: boolean; onNav
         )
       }
     >
-      <Avatar name={name} src={data?.data.photo} size={30} />
+      <Avatar name={name} src={data?.data.photo} size={30} zoom={false} />
       {!collapsed && (
         <div className="min-w-0 leading-tight">
           <div className="truncate text-[13px] font-medium text-fg">{name}</div>

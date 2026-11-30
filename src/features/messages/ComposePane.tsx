@@ -289,7 +289,7 @@ function ComposeForm({ loaded, compose, draftId, onSent }: { loaded: Loaded<Mess
                     pending?.type === 'remove' && pending.index === i && 'opacity-50',
                   )}
                 >
-                  <PersonAvatar id={r.id} name={r.name} size={22} />
+                  <PersonAvatar id={r.id} name={r.name} size={22} zoom={false} />
                   <span className="max-w-[180px] truncate">{r.name}</span>
                   {r.remove && (
                     <button
@@ -363,7 +363,7 @@ function ComposeForm({ loaded, compose, draftId, onSent }: { loaded: Loaded<Mess
                     onMouseEnter={() => setActive(i)}
                     className={cn('flex cursor-default items-center gap-2.5 rounded-lg px-2 py-1.5', i === active && 'bg-surface-2')}
                   >
-                    <PersonAvatar id={item.key} name={personName(item.title)} size={28} />
+                    <PersonAvatar id={item.key} name={personName(item.title)} size={28} zoom={false} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13.5px] text-fg">{item.title}</span>
                       {item.kind && <span className="block text-[11.5px] text-fg-subtle">{item.kind}</span>}

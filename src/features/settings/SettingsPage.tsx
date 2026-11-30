@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from 'react';
-import { Bell, CalendarDays, Check, CheckCircle2, CirclePause, Copy, ExternalLink, KeyRound, Loader2, MessageSquare, LogOut, Monitor, Moon, Palette, Plug, RefreshCw, School, Sparkles, Sun, TriangleAlert } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Bell, CalendarDays, HardDrive, Trash2, Check, CheckCircle2, CirclePause, Copy, ExternalLink, KeyRound, Loader2, MessageSquare, LogOut, Monitor, Moon, Palette, Plug, RefreshCw, School, Sparkles, Sun, TriangleAlert } from 'lucide-react';
 import { Page, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,8 @@ import { BUILT_IN_CLIENT_ID, INTERVALS, WEEK_CHOICES } from '@/lib/sync/store';
 import { cn } from '@/lib/cn';
 import { BRIDGE_DEFAULTS, BRIDGE_KEY, BRIDGE_ORIGINS, BRIDGE_STATUS_KEY, DEFAULT_PORT, newToken, saveBridge, type BridgePrefs, type BridgeStatus } from '@/lib/agent/bridge';
 import { connectChatGPT, useChatAccount, useStored } from '@/features/chat/hooks';
+import { clearPhotoCache, photoCacheStats } from '@/lib/photo-cache';
+import { clearSavedPages, savedPageCount } from '@/lib/lectio/offline';
 import { SubjectColorSettings } from './SubjectColors';
 import { Row } from './Row';
 import { AppearanceSettings } from './AppearanceSettings';
@@ -327,6 +330,53 @@ function McpSettings() {
   );
 }
 
+const megabytes = (bytes: number) => (bytes < 100_000 ? '< 0,1 MB' : `${(bytes / 1_000_000).toLocaleString('da', { maximumFractionDigits: 1 })} MB`);
+
+/** What is kept on this computer to make the app fast and work offline, and a button to forget it all. */
+function CacheSettings() {
+  const { settings } = useSettings();
+  const school = settings.school?.id;
+  const client = useQueryClient();
+  const [stats, setStats] = useState<{ photos: number; bytes: number; pages: number } | null>(null);
+  const [state, setState] = useState<'idle' | 'clearing' | 'done' | 'error'>('idle');
+  const refresh = () =>
+    Promise.all([photoCacheStats(), school ? savedPageCount(school) : 0])
+      .then(([p, pages]) => setStats({ ...p, pages }))
+      .catch(() => setStats(null));
+  useEffect(() => {
+    refresh();
+  }, [school]);
+
+  const clear = async () => {
+    setState('clearing');
+    try {
+      await clearPhotoCache();
+      if (school) await clearSavedPages(school);
+      // Everything read from Lectio this session; what is on screen is fetched again.
+      await client.resetQueries();
+      setState('done');
+    } catch {
+      setState('error');
+    }
+    refresh();
+  };
+
+  const summary = stats
+    ? [stats.photos ? `${stats.photos} profilbilleder (${megabytes(stats.bytes)})` : 'Ingen profilbilleder', `${stats.pages} ${stats.pages === 1 ? 'side' : 'sider'} til offline-visning`].join(' · ')
+    : 'Profilbilleder og sider til offline-visning';
+  return (
+    <Section icon={<HardDrive />} title="Gemte data" description="Lectiomizer gemmer profilbilleder i op til 7 dage og dine mest brugte sider, så appen er hurtig og virker uden net.">
+      <Row label="Cache" hint={summary}>
+        <Button onClick={clear} disabled={state === 'clearing'}>
+          {state === 'clearing' ? <Loader2 className="animate-spin" /> : state === 'done' ? <Check /> : <Trash2 />}
+          {state === 'done' ? 'Cache ryddet' : 'Ryd cache'}
+        </Button>
+      </Row>
+      {state === 'error' && <StatusLine state="error">Noget af cachen kunne ikke ryddes. Prøv igen.</StatusLine>}
+    </Section>
+  );
+}
+
 export default function SettingsPage() {
   const { settings, update } = useSettings();
   return (
@@ -361,6 +411,7 @@ export default function SettingsPage() {
         {/* The technical integrations last, so everyday settings stay at the top. */}
         <AssistantSettings />
         <McpSettings />
+        <CacheSettings />
         <Section icon={<School />} title="Skole">
           <Row label={settings.school?.name ?? 'Ingen skole'} hint="Lectiomizer bruger dit eget Lectio-login på denne skole.">
             {settings.school && (

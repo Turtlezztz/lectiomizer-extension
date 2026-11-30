@@ -13,12 +13,15 @@ export function PersonAvatar({
   photo,
   size = 32,
   className,
+  zoom = true,
 }: {
   id?: string;
   name: string;
   photo?: string | null;
   size?: number;
   className?: string;
+  /** Click to see the photo large; off where the avatar is part of another control. */
+  zoom?: boolean;
 }) {
   const src = usePhoto(id, photo);
   if (id && !hasPhoto(id) && !photo) {
@@ -32,7 +35,7 @@ export function PersonAvatar({
       </span>
     );
   }
-  return <Avatar name={name} src={src} size={size} className={className} />;
+  return <Avatar name={name} src={src} size={size} className={className} zoom={zoom} />;
 }
 
 export function InlineError({ children, className }: { children: ReactNode; className?: string }) {

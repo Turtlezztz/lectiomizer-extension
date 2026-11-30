@@ -164,3 +164,8 @@ export async function clearSavedPages(school: string): Promise<void> {
   const index = await getItem<SavedIndex>(indexKey(school), emptyIndex());
   await removeItems([...index.entries.map((e) => e.key), indexKey(school)]);
 }
+
+/** How many pages are kept offline for a school. */
+export async function savedPageCount(school: string): Promise<number> {
+  return (await getItem<SavedIndex>(indexKey(school), emptyIndex())).entries.length;
+}

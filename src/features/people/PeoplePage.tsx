@@ -13,6 +13,7 @@ import { pageUrl } from '@/lib/lectio/paths';
 import { useSchoolId } from '@/lib/lectio/query';
 import { compareText, directoryPath, searchEntries, sortEntries, useDirectory, type DirectoryEntry, type PeopleSort } from './directory';
 import { favoritesFirst, useFavorites } from './favorites';
+import { usePersonPhoto, useSeen } from './photos';
 import { cn } from '@/lib/cn';
 
 type Kind = 'elev' | 'laerer';
@@ -203,8 +204,10 @@ function PeopleList({ kind, entries }: { kind: Kind; entries: DirectoryEntry[] }
 }
 
 function PersonRow({ entry, route, kind, starred, onStar }: { entry: DirectoryEntry; route: string; kind: Kind; starred: boolean; onStar: () => void }) {
+  const [ref, seen] = useSeen<HTMLLIElement>();
+  const photo = usePersonPhoto(kind, entry.id, seen);
   return (
-    <li className="group/row relative border-b border-border">
+    <li ref={ref} className="group/row relative border-b border-border">
       <button
         type="button"
         onClick={onStar}
@@ -219,7 +222,7 @@ function PersonRow({ entry, route, kind, starred, onStar }: { entry: DirectoryEn
         <Star className={cn('size-4', starred && 'fill-current')} />
       </button>
       <Link to={route} className="group flex items-center gap-3 py-2.5 pr-4 pl-4 transition-colors hover:bg-surface-2/70">
-        <Avatar name={entry.name} size={32} />
+        <Avatar name={entry.name} src={photo} size={36} />
         <div className="min-w-0 flex-1 pr-7">
           <div className="truncate text-[13.5px] font-medium text-fg">{entry.name}</div>
           {entry.code && (
@@ -244,7 +247,7 @@ function PeopleSkeleton() {
       <Card className="grid sm:grid-cols-2 xl:grid-cols-3">
         {Array.from({ length: 12 }, (_, i) => (
           <div key={i} className="flex items-center gap-3 px-4 py-3">
-            <Skeleton className="size-8 rounded-full" />
+            <Skeleton className="size-9 rounded-full" />
             <div className="flex-1 space-y-1.5">
               <Skeleton className="h-3.5 w-32" />
               <Skeleton className="h-3 w-12" />

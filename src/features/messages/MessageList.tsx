@@ -139,7 +139,7 @@ function Row({ row, active, read: wasRead, pinned, onOpen }: { row: MessageRow; 
           className={cn('absolute top-1/2 left-1 size-1.5 -translate-y-1/2 rounded-full bg-accent transition-opacity', unread ? 'opacity-100' : 'opacity-0')}
           aria-hidden
         />
-        <PersonAvatar name={name} size={36} className="mt-0.5" />
+        <PersonAvatar name={name} size={36} className="mt-0.5" zoom={false} />
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
             <span

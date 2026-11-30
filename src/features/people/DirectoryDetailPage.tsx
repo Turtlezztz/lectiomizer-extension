@@ -18,6 +18,7 @@ import { DayStrip } from '@/features/schedule/DayStrip';
 import { cardIdOf, schedulePath, type DirectoryEntry, type DirectoryKind } from './directory';
 import { nowStatus, useProfile } from './person';
 import { useFavorites } from './favorites';
+import { photoKey, usePhotoIndex } from './photos';
 
 const META: Record<DirectoryKind, { list: string; listLabel: string; noun: string }> = {
   elev: { list: '/students', listLabel: 'Elever', noun: 'eleven' },
@@ -40,6 +41,8 @@ export default function DirectoryDetailPage({ kind }: { kind: DirectoryKind }) {
   const entry = useCachedEntry(kind, id);
   const cardId = cardIdOf(kind, id);
   const profile = useProfile(cardId);
+  // Shown at once when the lists already loaded it; the card's photo replaces it.
+  const listPhoto = usePhotoIndex(false).data?.get(photoKey(kind, id));
   const base = schedulePath(kind, id);
   const name = entry?.name || profile.data?.name || (kind === 'lokale' ? 'Lokale' : '');
   const code = entry?.code || '';
@@ -91,7 +94,7 @@ export default function DirectoryDetailPage({ kind }: { kind: DirectoryKind }) {
               <DoorOpen className="size-7" />
             </span>
           ) : (
-            <Avatar name={name || '?'} src={profile.data?.photo} size={64} />
+            <Avatar name={name || '?'} src={profile.data?.photo ?? listPhoto} size={72} />
           )}
           <div className="min-w-0 flex-1">
             <div className="mb-1 text-[12.5px] font-medium text-fg-subtle">{kind === 'elev' ? 'Elev' : kind === 'laerer' ? 'Lærer' : 'Lokale'}</div>

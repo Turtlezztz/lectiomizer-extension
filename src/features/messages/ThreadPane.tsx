@@ -466,7 +466,7 @@ function ThreadView({
               <div key={item.key} className={cn('group/run flex items-end gap-2', item.own && 'justify-end')}>
                 {!item.own && (
                   <PersonLink person={item.messages[0].sender} className="mb-0.5 shrink-0 rounded-full">
-                    <PersonAvatar id={item.messages[0].sender.id} name={item.messages[0].sender.name} size={28} />
+                    <PersonAvatar id={item.messages[0].sender.id} name={item.messages[0].sender.name} size={28} zoom={false} />
                   </PersonLink>
                 )}
                 <div className={cn('flex min-w-0 max-w-[min(85%,560px)] flex-col gap-1', item.own ? 'items-end' : 'items-start', item.messages.some((m) => m.attachments.length > 0) && 'w-full')}>
