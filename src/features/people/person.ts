@@ -69,7 +69,12 @@ export function findEntry(entries: DirectoryEntry[], p: { name: string; code: st
   if (!p.name) return undefined;
   const name = fold(p.name);
   const named = entries.filter((e) => fold(e.name) === name);
-  if (named.length <= 1) return named[0];
+  if (!named.length) {
+    // Lists shorten students' names ("Malte Fru (L3d)"): accept the one in that class it can only be.
+    const start = entries.filter((e) => fold(e.name).startsWith(name) && (!cls || fold(e.code) === cls));
+    return cls && start.length === 1 ? start[0] : undefined;
+  }
+  if (named.length === 1) return named[0];
   return named.find((e) => fold(e.code) === code || fold(e.code) === cls) ?? named[0];
 }
 

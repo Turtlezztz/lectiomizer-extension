@@ -146,7 +146,8 @@ function Row({ row, active, read: wasRead, pinned, onOpen }: { row: MessageRow; 
               className={cn('min-w-0 flex-1 truncate text-[13.5px]', unread ? 'font-semibold text-fg' : 'font-medium text-fg')}
               title={row.senderTitle || row.sender}
             >
-              <Person person={{ name, full: row.senderTitle || row.sender }}>{name}</Person>
+              {/* The list shortens students' names ("Malte Fru (L3d)"); only the title has the whole name to look them up by. */}
+              <Person person={row.senderTitle ? { full: row.senderTitle } : { name, full: row.sender }}>{name}</Person>
             </span>
             <span className={cn('shrink-0 text-[12px] tabular-nums', unread ? 'font-medium text-accent-soft-fg' : 'text-fg-subtle')}>{row.changed}</span>
           </span>
