@@ -100,6 +100,15 @@ nogle fordele:
 
 - **Hurtigere.** Du venter ikke på en hel Lectio-side ved hvert klik. Data caches og genbruges mellem sider, så
   appen kan vise det, den allerede ved, med det samme og opdatere bagefter.
+- **Samme design på alle sider.** Hver side er bygget med de samme komponenter, så knapper, lister, farver og
+  mørkt tema ser ens ud og opfører sig ens overalt. Når et lag tegner Lectios sider om, bliver resultatet kun så
+  ensartet som de sider, der er lavet om: resten (de ➖ i tabellen ovenfor) vises som Lectios egen side i en ny
+  ramme, så designet skifter, alt efter hvor du klikker hen.
+- **Færre visuelle fejl.** Et lag oven på Lectio skal skjule og omstyle Lectios egen HTML, og den er fuld af
+  tabeller, faste bredder og inline-styles, der ikke var lavet til det. I BetterLectio ser man derfor tekst, der
+  bliver skåret af eller løber ud over kanten, og elementer, der overlapper. Lectiomizer tegner aldrig Lectios
+  HTML. Den viser kun sine egne komponenter, som er bygget til at ombryde lang tekst og tilpasse sig skærmen, så
+  layoutet holder, uanset hvordan Lectio har bygget siden.
 - **Data fra flere sider på én gang.** Overblikket, lektiesiden og `⌘K`-søgningen samler skema, opgaver, beskeder og
   lektier, som Lectio har spredt ud over mange sider.
 - **Virker uden en åben fane.** De samme parsere bruges af notifikationerne, Google Kalender, Assistenten og
