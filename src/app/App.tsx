@@ -31,6 +31,7 @@ const QuestionnaireResultsPage = lazy(() => import('@/features/questionnaires/Qu
 const RoomsPage = lazy(() => import('@/features/rooms/RoomsPage'));
 const TeamsPage = lazy(() => import('@/features/teams/TeamsPage'));
 const TeamPage = lazy(() => import('@/features/teams/TeamPage'));
+const GroupsPage = lazy(() => import('@/features/groups/GroupsPage'));
 const StudyPlanPage = lazy(() => import('@/features/studyplan/StudyPlanPage'));
 const PhasePage = lazy(() => import('@/features/studyplan/PhasePage'));
 const DescriptionsPage = lazy(() => import('@/features/descriptions/DescriptionsPage'));
@@ -91,6 +92,8 @@ const router = createHashRouter([
       { path: 'teachers/:id', element: lazyRoute(() => <DirectoryDetailPage kind="laerer" />) },
       { path: 'teams', element: lazyRoute(TeamsPage) },
       { path: 'teams/:id', element: lazyRoute(TeamPage) },
+      { path: 'groups', element: lazyRoute(GroupsPage) },
+      { path: 'groups/:id', element: lazyRoute(() => <TeamPage kind="gruppe" />) },
       { path: 'rooms', element: lazyRoute(RoomsPage) },
       { path: 'rooms/:id', element: lazyRoute(() => <DirectoryDetailPage kind="lokale" />) },
       { path: 'chat', element: lazyRoute(ChatPage) },

@@ -14,6 +14,7 @@ import { readHoldsAndGroups, readProfilePage } from '@/lib/lectio/readers/studen
 import { useSettings } from '@/lib/settings';
 import { readUser } from '@/app/UserBadge';
 import { teamRoute } from '@/features/teams/teams';
+import { groupRoute } from '@/features/groups/groups';
 import { StudentCardView } from '@/features/studentcard/StudentCardView';
 import { SpsView } from '@/features/sps/SpsView';
 import { cn } from '@/lib/cn';
@@ -235,13 +236,13 @@ function GroupsTab() {
   }
   return (
     <div className="space-y-4">
-      <HoldList title="Hold" description="Dine fag og hold" icon={<Layers />} items={teams} />
-      <HoldList title="Grupper" description="Årgange, klasser, klubber og andre grupper" icon={<Users />} items={groups} />
+      <HoldList title="Hold" description="Dine fag og hold" icon={<Layers />} items={teams} route={teamRoute} />
+      <HoldList title="Grupper" description="Årgange, klasser, klubber og andre grupper" icon={<Users />} items={groups} route={groupRoute} />
     </div>
   );
 }
 
-function HoldList({ title, description, icon, items }: { title: string; description: string; icon: ReactNode; items: HoldRef[] }) {
+function HoldList({ title, description, icon, items, route }: { title: string; description: string; icon: ReactNode; items: HoldRef[]; route: (id: string) => string }) {
   if (!items.length) return null;
   return (
     <Card>
@@ -251,7 +252,7 @@ function HoldList({ title, description, icon, items }: { title: string; descript
           {items.map((h) => (
             <li key={h.id}>
               <Link
-                to={teamRoute(h.id)}
+                to={route(h.id)}
                 className="flex h-11 items-center gap-3 rounded-lg border border-border bg-surface px-3 text-[13.5px] font-medium text-fg transition-colors hover:border-border-strong hover:bg-surface-2"
               >
                 <span className="truncate">{h.name}</span>

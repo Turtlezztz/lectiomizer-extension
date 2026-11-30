@@ -33,6 +33,12 @@ function cachedItems(client: ReturnType<typeof useQueryClient>, go: (to: string)
       }
       continue;
     }
+    if (query.queryKey[0] === 'lectio-groups' && Array.isArray(query.state.data)) {
+      for (const g of query.state.data as Array<{ id: string; name: string }>) {
+        out.push({ id: `gruppe${g.id}`, label: g.name, group: 'Grupper', run: () => go(`/groups/${encodeURIComponent(g.id)}`) });
+      }
+      continue;
+    }
     const data = (query.state.data as any)?.data;
     if (!data) continue;
     for (const a of Array.isArray(data.assignments) ? data.assignments : []) {

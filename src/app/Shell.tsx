@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useIsFetching } from '@tanstack/react-query';
 import {
-  BookCopy, BookOpen, CalendarDays, ChevronDown, FileText, HandHelping, IdCard, ListTree, UserRound, ClipboardList, ListChecks, DoorOpen, ExternalLink, GraduationCap, House, Layers, Mail, Presentation, Users, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sparkles, Sun, SunMoon, UserX, X,
+  BookCopy, BookOpen, CalendarDays, ChevronDown, FileText, HandHelping, IdCard, ListTree, UserRound, ClipboardList, ListChecks, DoorOpen, ExternalLink, GraduationCap, House, Layers, Mail, Presentation, Users, UsersRound, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sparkles, Sun, SunMoon, UserX, X,
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useSettings } from '@/lib/settings';
@@ -44,11 +44,12 @@ export const NAV_PROFILE = [
   { to: '/profile/sps', label: 'SPS', icon: HandHelping },
 ] as const;
 
-/** The school's directories: people, teams and rooms, each with their own schedule. */
+/** The school's directories: people, teams, groups and rooms, each with their own schedule. */
 export const NAV_SCHOOL = [
   { to: '/students', label: 'Elever', icon: Users },
   { to: '/teachers', label: 'Lærere', icon: Presentation },
   { to: '/teams', label: 'Hold', icon: Layers },
+  { to: '/groups', label: 'Grupper', icon: UsersRound },
   { to: '/rooms', label: 'Lokaler', icon: DoorOpen },
 ] as const;
 

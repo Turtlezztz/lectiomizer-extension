@@ -35,6 +35,8 @@ export interface TeamMember {
 
 export interface TeamMembers {
   title: string;
+  /** The holdelement is a group (Lectio titles it "Gruppen …"). */
+  isGroup: boolean;
   teachers: TeamMember[];
   students: TeamMember[];
 }
@@ -92,8 +94,8 @@ export function useTeams() {
   });
 }
 
-export function useTeamMembers(id: string) {
-  return useLectioPage(teamMembersPath(id), readTeamMembers as (doc: Document) => TeamMembers, { staleTime: 60 * 60_000 });
+export function useTeamMembers(id: string, path = teamMembersPath(id)) {
+  return useLectioPage(path, readTeamMembers as (doc: Document) => TeamMembers, { staleTime: 60 * 60_000 });
 }
 
 /** Every word must match. */

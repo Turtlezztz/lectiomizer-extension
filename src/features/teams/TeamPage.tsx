@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router';
 import { Popover } from 'radix-ui';
 import { ArrowLeft, ExternalLink, GraduationCap, Layers, Link2, Pencil, Presentation, Users } from 'lucide-react';
 import { Page } from '@/components/ui/page';
@@ -20,18 +20,23 @@ import { WeekSchedule } from '@/features/schedule/SchedulePage';
 import { useDarkClass } from '@/features/schedule/hooks';
 import { compareText } from '@/features/people/directory';
 import { teamMembersPath, teamSchedulePath, useTeamMembers, type Team, type TeamMember } from './teams';
+import { groupMembersPath, groupRoute, type Group } from '@/features/groups/groups';
 import { StudyView } from './StudyView';
 
 type Tab = 'skema' | 'deltagere' | 'laesning';
 const TABS: Tab[] = ['skema', 'deltagere', 'laesning'];
 
-export default function TeamPage() {
+/** A hold, or with kind="gruppe" a group: both are holdelements with the same pages. */
+export default function TeamPage({ kind = 'hold' }: { kind?: 'hold' | 'gruppe' }) {
   useDarkClass();
   const { id = '' } = useParams();
   const school = useSchoolId();
-  const back = useBack('/teams');
+  const isGroup = kind === 'gruppe';
+  const listRoute = isGroup ? '/groups' : '/teams';
+  const back = useBack(listRoute);
   const [params, setParams] = useSearchParams();
-  const tab: Tab = TABS.find((t) => t !== 'skema' && t === params.get('vis')) ?? 'skema';
+  // Eksamenslæsning follows a subject's studieplan, which groups don't have.
+  const tab: Tab = TABS.find((t) => t !== 'skema' && t === params.get('vis') && !(isGroup && t === 'laesning')) ?? 'skema';
   const setTab = (t: Tab) =>
     setParams(
       (p) => {
@@ -44,26 +49,36 @@ export default function TeamPage() {
     );
 
   // The list is usually cached already; it gives the subject without an extra request.
-  const team = useQueryClient().getQueryData<Team[]>(['lectio-teams', school])?.find((t) => t.id === id);
-  const members = useTeamMembers(id);
-  const name = team?.name || members.data?.data.title || '';
+  const client = useQueryClient();
+  const team = isGroup ? undefined : client.getQueryData<Team[]>(['lectio-teams', school])?.find((t) => t.id === id);
+  const group = isGroup ? client.getQueryData<Group[]>(['lectio-groups', school])?.find((g) => g.id === id) : undefined;
+  const membersPath = isGroup ? groupMembersPath(id) : teamMembersPath(id);
+  const members = useTeamMembers(id, membersPath);
+  const name = team?.name || group?.name || members.data?.data.title || '';
   const color = subjectColor(name);
-  const label = useSubjectLabel()(name);
-  const links = useSubjectLinks(name);
+  const subjectLabel = useSubjectLabel()(name);
+  const subjectLinks = useSubjectLinks(name);
+  // Subject names, colours and links belong to holds; a group is shown as Lectio names it.
+  const label = isGroup ? name : subjectLabel;
+  const links = isGroup ? [] : subjectLinks;
   const base = teamSchedulePath(id);
   const teachers = members.data?.data.teachers ?? [];
   const students = members.data?.data.students ?? [];
+
+  const location = useLocation();
+  // Lectio links groups like holds (type=holdelement); show them on the group page.
+  if (!isGroup && members.data?.data.isGroup) return <Navigate replace to={groupRoute(id) + location.search} state={location.state} />;
 
   return (
     <Page wide>
       <div className="mb-4 flex items-center justify-between gap-3">
         <Button variant="ghost" size="sm" asChild className="-ml-2.5 text-fg-muted">
-          <Link to="/teams" onClick={back}>
-            <ArrowLeft /> {canGoBack() ? 'Tilbage' : 'Hold'}
+          <Link to={listRoute} onClick={back}>
+            <ArrowLeft /> {canGoBack() ? 'Tilbage' : isGroup ? 'Grupper' : 'Hold'}
           </Link>
         </Button>
         <Button variant="ghost" size="sm" asChild>
-          <a href={pageUrl(school, tab === 'deltagere' ? teamMembersPath(id) : base)} target="_blank" rel="noreferrer">
+          <a href={pageUrl(school, tab === 'deltagere' ? membersPath : base)} target="_blank" rel="noreferrer">
             <ExternalLink /> Åbn i Lectio
           </a>
         </Button>
@@ -71,17 +86,23 @@ export default function TeamPage() {
 
       <Card className="mb-6 overflow-hidden">
         <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center">
-          <span className="flex size-16 shrink-0 items-center justify-center rounded-2xl" style={{ background: color.bg, color: color.fg }}>
-            <Layers className="size-7" />
-          </span>
+          {isGroup ? (
+            <span className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-surface-2 text-fg-muted">
+              <Users className="size-7" />
+            </span>
+          ) : (
+            <span className="flex size-16 shrink-0 items-center justify-center rounded-2xl" style={{ background: color.bg, color: color.fg }}>
+              <Layers className="size-7" />
+            </span>
+          )}
           <div className="min-w-0 flex-1">
             <div className="mb-1 text-[12.5px] font-medium text-fg-subtle">
-              Hold{label !== name ? ` · ${name}` : team?.subject ? ` · ${team.subject}` : ''}
+              {isGroup ? 'Gruppe' : `Hold${label !== name ? ` · ${name}` : team?.subject ? ` · ${team.subject}` : ''}`}
             </div>
             {name ? (
               <div className="flex min-w-0 items-center gap-1.5">
                 <h1 className="truncate text-[26px] leading-tight font-semibold tracking-[-0.025em] text-fg">{label}</h1>
-                <CustomizeButton hold={name} />
+                {!isGroup && <CustomizeButton hold={name} />}
               </div>
             ) : (
               <Skeleton className="h-8 w-56" />
@@ -128,7 +149,7 @@ export default function TeamPage() {
           options={[
             { value: 'skema', label: 'Skema' },
             { value: 'deltagere', label: 'Lærere og elever', count: members.data ? teachers.length + students.length : undefined },
-            { value: 'laesning', label: <><span className="sm:hidden">Læsning</span><span className="hidden sm:inline">Eksamenslæsning</span></> },
+            ...(isGroup ? [] : [{ value: 'laesning' as const, label: <><span className="sm:hidden">Læsning</span><span className="hidden sm:inline">Eksamenslæsning</span></> }]),
           ]}
         />
       </div>
@@ -136,16 +157,16 @@ export default function TeamPage() {
       {tab === 'laesning' ? (
         <StudyView teamId={id} name={label || name} lectioHref={pageUrl(school, base)} />
       ) : tab === 'skema' ? (
-        <WeekSchedule base={base} eyebrow={`Skema for ${name || 'holdet'}`} emptyText={(week) => `Holdet har ingen moduler i uge ${week}.`} />
+        <WeekSchedule base={base} eyebrow={`Skema for ${name || (isGroup ? 'gruppen' : 'holdet')}`} emptyText={(week) => `${isGroup ? 'Gruppen' : 'Holdet'} har ingen moduler i uge ${week}.`} />
       ) : members.isPending ? (
         <MembersSkeleton />
       ) : members.error ? (
         <Card>
-          <ErrorState error={members.error} onRetry={() => members.refetch()} href={pageUrl(school, teamMembersPath(id))} />
+          <ErrorState error={members.error} onRetry={() => members.refetch()} href={pageUrl(school, membersPath)} />
         </Card>
       ) : !teachers.length && !students.length ? (
         <Card>
-          <EmptyState icon={<Users />} title="Ingen deltagere" description="Lectio viste ingen lærere eller elever på holdet." />
+          <EmptyState icon={<Users />} title="Ingen deltagere" description={`Lectio viste ingen lærere eller elever på ${isGroup ? 'gruppen' : 'holdet'}.`} />
         </Card>
       ) : (
         <div className="space-y-5">

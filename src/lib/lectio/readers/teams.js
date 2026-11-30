@@ -55,12 +55,20 @@ export function readTeamList(doc) {
   return Array.from(out.values());
 }
 
-/** "Holdet L1a1 MA - Skema - Lectio - TEC" → "L1a1 MA". */
+/** "Holdet L1a1 MA - Skema - Lectio - TEC" → "L1a1 MA" (groups: "Gruppen L Skakklubben - …"). */
 export function readTeamTitle(doc) {
   const heading = text(doc.querySelector('#s_m_HeaderContent_MainTitle, [id$="MainTitle"]'));
-  const source = heading || doc.title || '';
-  const m = source.match(/^\s*Holdet\s+(.+?)\s+-\s+/);
+  // The page's own section ("Skema", "Lærere og elever") is the last " - " part;
+  // names can hold " - " themselves ("L Festudvalget - elever").
+  const source = (heading || (doc.title || '').replace(/\s+-\s+Lectio\b[\s\S]*$/, '')).trim();
+  const m = source.match(/^(?:Holdet|Gruppen)\s+(.+)\s+-\s+[^-]+$/);
   return m ? m[1].trim() : '';
+}
+
+/** Groups are holdelements too; Lectio titles their pages "Gruppen …" instead of "Holdet …". */
+export function isGroupPage(doc) {
+  const heading = text(doc.querySelector('#s_m_HeaderContent_MainTitle, [id$="MainTitle"]'));
+  return /^\s*Gruppen\s/.test(heading || doc.title || '');
 }
 
 function personLink(row) {
@@ -118,5 +126,5 @@ export function readTeamMembers(doc) {
       (link.kind === 'laerer' ? teachers : students).push(member);
     }
   }
-  return { title: readTeamTitle(doc), teachers, students };
+  return { title: readTeamTitle(doc), isGroup: isGroupPage(doc), teachers, students };
 }

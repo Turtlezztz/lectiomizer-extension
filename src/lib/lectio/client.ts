@@ -157,6 +157,14 @@ export function getPage(url: string): Promise<Document> {
   return load(url);
 }
 
+/** A Lectio response that isn't a page (e.g. the JSON behind its search boxes). */
+export async function getText(url: string): Promise<string> {
+  const res = await transport.request(url);
+  if (res.status >= 400) throw new LectioHttpError(res.status);
+  if (/\/login\w*\.aspx$/i.test(new URL(res.url).pathname)) throw new NotLoggedInError();
+  return res.html;
+}
+
 // ---------------------------------------------------------------- postbacks
 
 export interface PostbackTarget {
