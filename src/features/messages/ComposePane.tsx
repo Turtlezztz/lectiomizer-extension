@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, Loader2, Send, X } from 'lucide-react';
+import { ChevronLeft, FilePen, Loader2, Send, X } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLectioAction } from '@/lib/lectio/query';
 import { personName } from '@/lib/lectio/readers/thread.js';
@@ -10,20 +10,20 @@ import { cn } from '@/lib/cn';
 import { fieldName, keyOf, read, recipientSources, useCompose, useDirectory } from './data';
 import { fold, searchDirectory, withSignature } from './model';
 import { useDraft } from './drafts';
-import { composeDraftId, insertTemplate, isEmptyDraft, type Draft } from './local';
+import { composeDraftId, insertTemplate, isEmptyDraft, isSavedDraftId, savedDraftId, type Draft, type DraftRecipient } from './local';
 import { TemplateMenu } from './Templates';
 import { useSettings } from '@/lib/settings';
 import { InlineError, PersonAvatar, errorText } from './parts';
 import type { Compose, MessagesData, Recipient } from './types';
 import type { Loaded } from '@/lib/lectio/query';
 
-function Header({ onBack, onClose, busy }: { onBack: () => void; onClose: () => void; busy?: boolean }) {
+function Header({ title, onBack, onClose, busy }: { title: string; onBack: () => void; onClose: () => void; busy?: boolean }) {
   return (
     <header className="flex items-center gap-2 border-b border-border px-2 py-2.5 sm:px-4">
       <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Tilbage til beskeder" onClick={onBack}>
         <ChevronLeft />
       </Button>
-      <h2 className="flex-1 pl-1 text-[15px] font-semibold tracking-[-0.01em] text-fg">Ny besked</h2>
+      <h2 className="flex-1 pl-1 text-[15px] font-semibold tracking-[-0.01em] text-fg">{title}</h2>
       {busy && <Loader2 className="size-4 animate-spin text-fg-subtle" aria-label="Arbejder" />}
       <Button variant="ghost" size="icon-sm" className="max-lg:hidden" aria-label="Luk ny besked" title="Luk" onClick={onClose}>
         <X />
@@ -34,22 +34,28 @@ function Header({ onBack, onClose, busy }: { onBack: () => void; onClose: () => 
 
 export function ComposePane({
   to,
+  draft,
   listUrl,
   lectioHref,
   onBack,
   onSent,
+  onDraftSaved,
 }: {
   to: string | null;
+  /** A stored draft to open (?kladde=), instead of this composer's own autosaved one. */
+  draft?: string | null;
   listUrl: string;
   lectioHref: string;
   onBack: () => void;
   onSent: () => void;
+  onDraftSaved: () => void;
 }) {
+  const draftId = draft || composeDraftId(to);
   const q = useCompose(true, to, listUrl);
   const compose = q.data?.data.compose;
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <Header onBack={onBack} onClose={onBack} busy={q.isFetching && !q.isPending} />
+      <Header title={isSavedDraftId(draftId) ? 'Kladde' : 'Ny besked'} onBack={onBack} onClose={onBack} busy={q.isFetching && !q.isPending} />
       {q.isPending ? (
         <div className="space-y-4 px-5 py-5" aria-busy="true" aria-label="Indlæser">
           <Skeleton className="h-9 w-full rounded-lg" />
@@ -59,7 +65,7 @@ export function ComposePane({
       ) : q.error ? (
         <ErrorState className="flex-1" error={q.error} onRetry={() => q.refetch()} href={lectioHref} />
       ) : compose && q.data ? (
-        <ComposeForm loaded={q.data} compose={compose} draftId={composeDraftId(to)} onSent={onSent} />
+        <ComposeForm loaded={q.data} compose={compose} draftId={draftId} onSent={onSent} onClose={onBack} onDraftSaved={onDraftSaved} />
       ) : (
         <div className="flex flex-1 items-center justify-center text-[13px] text-fg-muted">Beskeden er sendt.</div>
       )}
@@ -67,7 +73,21 @@ export function ComposePane({
   );
 }
 
-function ComposeForm({ loaded, compose, draftId, onSent }: { loaded: Loaded<MessagesData>; compose: Compose; draftId: string; onSent: () => void }) {
+function ComposeForm({
+  loaded,
+  compose,
+  draftId,
+  onSent,
+  onClose,
+  onDraftSaved,
+}: {
+  loaded: Loaded<MessagesData>;
+  compose: Compose;
+  draftId: string;
+  onSent: () => void;
+  onClose: () => void;
+  onDraftSaved: () => void;
+}) {
   const client = useQueryClient();
   const action = useLectioAction(loaded, read);
   const { settings } = useSettings();
@@ -113,6 +133,9 @@ function ComposeForm({ loaded, compose, draftId, onSent }: { loaded: Loaded<Mess
   const drafts = useDraft(draftId);
   const restoredOnce = useRef(false);
   const [restored, setRestored] = useState<Draft | null>(null);
+  // The draft's recipients still to be added to Lectio's form again, one postback at a time.
+  const [requeue, setRequeue] = useState<DraftRecipient[]>([]);
+  const isPresent = (d: DraftRecipient) => recipients.some((r) => (r.id && r.id === d.key) || fold(r.full) === fold(d.title));
   useEffect(() => {
     if (restoredOnce.current || !drafts.loaded) return;
     restoredOnce.current = true;
@@ -121,22 +144,54 @@ function ComposeForm({ loaded, compose, draftId, onSent }: { loaded: Loaded<Mess
       setSubject(d.subject || '');
       setBody(d.body);
       setRestored(d);
+      setRequeue((d.recipients || []).filter((x) => x.key && x.title));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drafts.loaded]);
-  const recipientNames = recipients.map((r) => r.name).join('\n');
+  // Recipients the student removed on purpose; everyone else from the draft stays in it,
+  // also while they are being added again or when Lectio would not add them.
+  const [dropped, setDropped] = useState<string[]>([]);
+  const leftover = (restored?.recipients || []).filter((d) => !isPresent(d) && !dropped.includes(fold(d.title)));
+  const leftoverNames = restored?.recipients
+    ? leftover.map((d) => personName(d.title))
+    : (restored?.to || []).filter((name) => !recipients.some((r) => r.name === name) && !dropped.includes(fold(name)));
+  const draftRecipients: DraftRecipient[] = [...recipients.filter((r) => r.id).map((r) => ({ key: r.id, title: r.full })), ...leftover];
+  const draftNames = [...recipients.map((r) => r.name), ...leftoverNames];
+  const current = (): Omit<Draft, 'at'> => ({
+    subject,
+    body,
+    to: draftNames,
+    recipients: draftRecipients,
+  });
+  const draftKey = JSON.stringify(draftRecipients) + draftNames.join('\n');
   useEffect(() => {
     if (!restoredOnce.current) return;
-    drafts.save({ subject, body, to: recipientNames ? recipientNames.split('\n') : [] });
+    drafts.save(current());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [subject, body, recipientNames, drafts.loaded]);
-  const missingFromDraft = restored?.to?.filter((name) => !recipients.some((r) => r.name === name)) ?? [];
+  }, [subject, body, draftKey, drafts.loaded]);
+  const missingFromDraft = requeue.length || pending?.type === 'add' ? [] : leftoverNames;
+  const savedDraft = isSavedDraftId(draftId);
   const discardDraft = () => {
+    setRequeue([]);
     drafts.discard();
+    if (savedDraft) return onClose();
     setRestored(null);
     setSubject('');
     setBody('');
     bodyRef.current?.focus();
+  };
+  const [savingDraft, setSavingDraft] = useState(false);
+  const saveDraft = () => {
+    if (isEmptyDraft({ subject, body })) {
+      setError('Skriv et emne eller en besked for at gemme en kladde.');
+      return;
+    }
+    setSavingDraft(true);
+    drafts
+      .keepAs(savedDraft ? draftId : savedDraftId(), current())
+      .then(() => mounted.current && onDraftSaved())
+      .catch((e) => mounted.current && setError(errorText(e)))
+      .finally(() => mounted.current && setSavingDraft(false));
   };
   const insert = (text: string) => {
     const el = bodyRef.current;
@@ -185,10 +240,19 @@ function ComposeForm({ loaded, compose, draftId, onSent }: { loaded: Loaded<Mess
     );
   };
 
+  useEffect(() => {
+    if (busy || !requeue.length) return;
+    const [next, ...rest] = requeue;
+    setRequeue(rest);
+    if (!isPresent(next)) add({ key: next.key, title: next.title, kind: '', search: '' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requeue, busy]);
+
   const remove = (index: number) => {
     const r = compose.recipients[index];
     if (busy || !r?.remove) return;
     setError('');
+    setDropped((d) => [...d, fold(r.full), fold(r.name)]);
     setPending({ type: 'remove', index });
     action.mutate(
       { element: r.remove, fields: keep() },
@@ -215,7 +279,10 @@ function ComposeForm({ loaded, compose, draftId, onSent }: { loaded: Loaded<Mess
     }
     setError('');
     setPending({ type: 'send' });
-    const fields: Record<string, string> = { ...keep(), [fieldName(compose.body)]: withSignature(body, settings.messageSignature) };
+    const fields: Record<string, string> = {
+      ...keep(),
+      [fieldName(compose.body)]: withSignature(body, settings.messageSignature),
+    };
     if (noReply && compose.noReply) fields[fieldName(compose.noReply.input)] = 'on';
     // mutateAsync: the draft is dropped even if the pane closed while sending.
     const discard = drafts.discard;
@@ -433,11 +500,21 @@ function ComposeForm({ loaded, compose, draftId, onSent }: { loaded: Loaded<Mess
         {restored && (
           <p role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-fg-muted">
             <span>
-              Din kladde er gendannet.
+              {savedDraft ? 'Kladden gemmes, mens du skriver.' : 'Din kladde er gendannet.'}
+              {requeue.length > 0 && ' Tilføjer modtagerne igen …'}
               {missingFromDraft.length > 0 && ` Vælg modtagerne igen: ${missingFromDraft.join(', ')}.`}
             </span>
+            {missingFromDraft.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setDropped((d) => [...d, ...missingFromDraft.map(fold), ...leftover.map((x) => fold(x.title))])}
+                className="font-medium text-fg underline-offset-2 hover:underline"
+              >
+                Fjern dem
+              </button>
+            )}
             <button type="button" onClick={discardDraft} className="font-medium text-fg underline-offset-2 hover:underline">
-              Kassér kladden
+              {savedDraft ? 'Slet kladden' : 'Kassér kladden'}
             </button>
           </p>
         )}
@@ -452,6 +529,15 @@ function ComposeForm({ loaded, compose, draftId, onSent }: { loaded: Loaded<Mess
           <span className="flex-1" />
           <span className="hidden text-[11.5px] text-fg-subtle sm:inline">⌘/Ctrl + Enter sender</span>
           <TemplateMenu body={body} onInsert={insert} disabled={sending} />
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={saveDraft}
+            disabled={sending || savingDraft}
+            title="Gem beskeden under Kladder og send den senere. Kladden gemmes kun i denne browser."
+          >
+            {savingDraft ? <Loader2 className="animate-spin" /> : <FilePen />} Gem kladde
+          </Button>
           <Button type="submit" variant="primary" disabled={busy}>
             {sending ? <Loader2 className="animate-spin" /> : <Send />} {sending ? 'Sender …' : 'Send'}
           </Button>

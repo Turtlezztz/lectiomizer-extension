@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DRAFT_MAX_AGE, addTemplate, canPin, composeDraftId, insertTemplate, isEmptyDraft, pinnedFirst, putDraft, removeTemplate, replyDraftId, threadIdFromUrl, threadText, togglePin,
+  DRAFT_MAX_AGE, addTemplate, canPin, composeDraftId, composeDrafts, isSavedDraftId, savedDraftId, insertTemplate, isEmptyDraft, pinnedFirst, putDraft, removeTemplate, replyDraftId, threadIdFromUrl, threadText, togglePin,
 } from '@/features/messages/local';
 import { rowMatches } from '@/features/messages/model';
 import type { MessageRow } from '@/features/messages/types';
@@ -27,6 +27,23 @@ describe('message drafts', () => {
   it('drops drafts older than a month', () => {
     const old = { 'reply:old': { body: 'gammel', at: 0 } };
     expect(putDraft(old, 'reply:new', { body: 'ny' }, DRAFT_MAX_AGE + 1)).toEqual({ 'reply:new': { body: 'ny', at: DRAFT_MAX_AGE + 1 } });
+  });
+
+  it('keeps saved drafts past a month', () => {
+    const saved = savedDraftId(0);
+    expect(isSavedDraftId(saved)).toBe(true);
+    const all = putDraft({ [saved]: { body: 'gemt', at: 0 } }, 'reply:new', { body: 'ny' }, DRAFT_MAX_AGE + 1);
+    expect(all[saved]).toEqual({ body: 'gemt', at: 0 });
+  });
+
+  it('lists saved and unsent new messages, newest first', () => {
+    const all = {
+      'saved:a': { subject: 'Gammel', body: '', at: 1 },
+      'new:': { body: 'I gang', at: 3 },
+      'reply:1': { body: 'Svar', at: 4 },
+      'saved:b': { subject: 'Ny', body: 'x', at: 2 },
+    };
+    expect(composeDrafts(all).map((d) => d.id)).toEqual(['new:', 'saved:b', 'saved:a']);
   });
 
   it('knows an empty draft', () => {

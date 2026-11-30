@@ -14,6 +14,20 @@ import { NEW_ID, composePath, listPath, threadPath } from './model';
 import { FolderRail, MessageList } from './MessageList';
 import { ThreadPane } from './ThreadPane';
 import { ComposePane } from './ComposePane';
+import { DraftList } from './DraftList';
+import { DRAFTS_FOLDER } from './local';
+import type { Folder } from './types';
+
+const DRAFTS_ENTRY: Folder = {
+  id: DRAFTS_FOLDER,
+  depth: 0,
+  label: 'Kladder',
+  title: 'Beskeder, du ikke har sendt endnu (gemt i denne browser)',
+  source: null,
+  toggle: null,
+  open: false,
+  current: false,
+};
 
 export default function MessagesPage() {
   const { id = null } = useParams();
@@ -23,8 +37,11 @@ export default function MessagesPage() {
   const school = useSchoolId();
   const folder = params.get('mappe');
   const to = params.get('til');
-  const list = useMessageList(folder);
-  const listUrl = pageUrl(school, listPath(folder));
+  const kladde = params.get('kladde');
+  const inDrafts = folder === DRAFTS_FOLDER;
+  const lectioFolder = inDrafts ? null : folder;
+  const list = useMessageList(lectioFolder);
+  const listUrl = pageUrl(school, listPath(lectioFolder));
   const data = list.data?.data;
 
   // Threads opened in this session show as read until Lectio's list is fetched again.
@@ -33,44 +50,50 @@ export default function MessagesPage() {
     if (id && id !== NEW_ID) setReadIds((s) => (s.has(id) ? s : new Set(s).add(id)));
   }, [id]);
 
-  const sent = (location.state as { sent?: boolean } | null)?.sent;
+  const { sent, draftSaved } = (location.state as { sent?: boolean; draftSaved?: boolean } | null) ?? {};
   const keep = folder ? `?mappe=${encodeURIComponent(folder)}` : '';
   const goList = (state?: object) => navigate(`/messages${keep}`, { state });
   const open = (threadId: string) => navigate(`/messages/${encodeURIComponent(threadId)}${keep}`);
   const compose = (recipient?: string) =>
     navigate(`/messages/${NEW_ID}${recipient ? `?til=${encodeURIComponent(recipient)}${folder ? `&mappe=${encodeURIComponent(folder)}` : ''}` : keep}`);
+  const openDraft = (draftId: string) => navigate(`/messages/${NEW_ID}?kladde=${encodeURIComponent(draftId)}&mappe=${DRAFTS_FOLDER}`);
   const selectFolder = (next: string) => {
     const p = new URLSearchParams(params);
     p.set('mappe', next);
     p.delete('til');
+    p.delete('kladde');
     setParams(p);
-    if (id && id !== NEW_ID) navigate(`/messages?${p}`);
+    if (id) navigate(`/messages?${p}`);
   };
 
-  const folders = data?.folders || [];
+  const lectioFolders = data?.folders || [];
+  const folders = lectioFolders.length ? [...lectioFolders, DRAFTS_ENTRY] : lectioFolders;
   const current = folder ?? folders.find((f) => f.current)?.id ?? folders.find((f) => f.label === data?.folder)?.id ?? null;
-  const folderLabel = (folder && folders.find((f) => f.id === folder)?.label) || data?.folder || folders.find((f) => f.id === current)?.label || 'Beskeder';
+  const folderLabel = inDrafts
+    ? DRAFTS_ENTRY.label
+    : (folder && folders.find((f) => f.id === folder)?.label) || data?.folder || folders.find((f) => f.id === current)?.label || 'Beskeder';
   const detail = !!id;
   const composing = id === NEW_ID;
 
-  const notice = sent ? (
-    <p role="status" className="flex items-center gap-2 rounded-lg bg-success-soft px-3 py-2 text-[13px] text-success-soft-fg animate-in">
-      <CheckCircle2 className="size-4 shrink-0" />
-      <span className="flex-1">Beskeden er sendt.</span>
-      <button
-        type="button"
-        aria-label="Luk"
-        onClick={() =>
-          navigate(location.pathname + location.search, {
-            replace: true,
-            state: null,
-          })
-        }
-      >
-        <X className="size-3.5" />
-      </button>
-    </p>
-  ) : undefined;
+  const notice =
+    sent || draftSaved ? (
+      <p role="status" className="flex items-center gap-2 rounded-lg bg-success-soft px-3 py-2 text-[13px] text-success-soft-fg animate-in">
+        <CheckCircle2 className="size-4 shrink-0" />
+        <span className="flex-1">{sent ? 'Beskeden er sendt.' : 'Kladden er gemt. Du finder den her under Kladder.'}</span>
+        <button
+          type="button"
+          aria-label="Luk"
+          onClick={() =>
+            navigate(location.pathname + location.search, {
+              replace: true,
+              state: null,
+            })
+          }
+        >
+          <X className="size-3.5" />
+        </button>
+      </p>
+    ) : undefined;
 
   return (
     <div className="flex h-[calc(100dvh-3.5rem)] min-h-0 overflow-hidden md:h-dvh">
@@ -82,29 +105,46 @@ export default function MessagesPage() {
           detail ? 'hidden lg:flex' : 'flex flex-1 lg:flex-none',
         )}
       >
-        <MessageList
-          query={list}
-          folders={folders}
-          currentFolder={current}
-          folderLabel={folderLabel}
-          activeId={composing ? null : id}
-          readIds={readIds}
-          notice={notice}
-          onOpen={open}
-          onFolder={selectFolder}
-          onCompose={() => compose()}
-          lectioHref={listUrl}
-        />
+        {inDrafts ? (
+          <DraftList
+            folders={folders}
+            activeId={composing ? kladde : null}
+            notice={notice}
+            onOpen={openDraft}
+            onFolder={selectFolder}
+            onCompose={() => compose()}
+          />
+        ) : (
+          <MessageList
+            query={list}
+            folders={folders}
+            currentFolder={current}
+            folderLabel={folderLabel}
+            activeId={composing ? null : id}
+            readIds={readIds}
+            notice={notice}
+            onOpen={open}
+            onFolder={selectFolder}
+            onCompose={() => compose()}
+            lectioHref={listUrl}
+          />
+        )}
       </section>
       <section aria-label={composing ? 'Ny besked' : 'Tråd'} className={cn('min-h-0 min-w-0 flex-1 flex-col bg-bg', detail ? 'flex' : 'hidden lg:flex')}>
         {composing ? (
           <ComposePane
-            key={to || ''}
+            key={`${to || ''}|${kladde || ''}`}
             to={to}
+            draft={kladde}
             listUrl={listUrl}
             lectioHref={pageUrl(school, composePath(to))}
             onBack={() => goList()}
             onSent={() => goList({ sent: true })}
+            onDraftSaved={() =>
+              navigate(`/messages?mappe=${DRAFTS_FOLDER}`, {
+                state: { draftSaved: true },
+              })
+            }
           />
         ) : id ? (
           <ThreadPane
@@ -123,8 +163,8 @@ export default function MessagesPage() {
           <EmptyState
             className="flex-1"
             icon={<MessagesSquare />}
-            title="Vælg en tråd"
-            description="Vælg en besked i listen for at læse den, eller skriv en ny."
+            title={inDrafts ? 'Vælg en kladde' : 'Vælg en tråd'}
+            description={inDrafts ? 'Vælg en kladde i listen for at skrive videre på den.' : 'Vælg en besked i listen for at læse den, eller skriv en ny.'}
             action={
               <Button size="sm" onClick={() => compose()}>
                 <SquarePen /> Ny besked

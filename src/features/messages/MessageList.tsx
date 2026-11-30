@@ -4,6 +4,7 @@ import {
   Check,
   ChevronDown,
   EyeOff,
+  FilePen,
   Flag,
   Folder as FolderIcon,
   Inbox,
@@ -27,7 +28,7 @@ import { EmptyState, ErrorState } from '@/components/ui/states';
 import { cn } from '@/lib/cn';
 import { fieldName, read } from './data';
 import { rowMatches, threadIdOf } from './model';
-import { PINS, pinnedFirst, threadIdFromUrl, threadText } from './local';
+import { DRAFTS_FOLDER, PINS, pinnedFirst, threadIdFromUrl, threadText } from './local';
 import { useStudentStore } from './store';
 import { InlineError, Menu, MenuContent, MenuItem, MenuTrigger, MenuSeparator, PersonAvatar, errorText } from './parts';
 import type { Folder, MessageRow, MessagesData } from './types';
@@ -40,6 +41,7 @@ const FOLDER_ICONS: Record<string, typeof Inbox> = {
   '-10': User,
   '-80': Send,
   '-20': Users,
+  [DRAFTS_FOLDER]: FilePen,
 };
 export const folderIcon = (f: Folder) => FOLDER_ICONS[f.id] || FolderIcon;
 
@@ -90,7 +92,17 @@ export function FolderRail({
 }
 
 /** The folder switcher above the list (narrower screens). */
-function FolderMenu({ folders, current, label, onSelect }: { folders: Folder[]; current: string | null; label: string; onSelect: (id: string) => void }) {
+export function FolderMenu({
+  folders,
+  current,
+  label,
+  onSelect,
+}: {
+  folders: Folder[];
+  current: string | null;
+  label: string;
+  onSelect: (id: string) => void;
+}) {
   return (
     <Menu>
       <MenuTrigger asChild>

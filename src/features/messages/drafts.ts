@@ -5,7 +5,8 @@ import { DRAFTS, putDraft, type Draft, type Drafts } from './local';
 import { updateStored, useStudentStore } from './store';
 
 /** Remove a draft without a mounted composer (a send that finished after the pane closed). */
-export const dropDraft = (key: string | null, id: string) => (key ? updateStored<Drafts>(key, {}, (all) => putDraft(all, id, null)).then(() => {}) : Promise.resolve());
+export const dropDraft = (key: string | null, id: string) =>
+  key ? updateStored<Drafts>(key, {}, (all) => putDraft(all, id, null)).then(() => {}) : Promise.resolve();
 
 export function useDraft(id: string) {
   const store = useStudentStore<Drafts>(DRAFTS, {});
@@ -48,6 +49,23 @@ export function useDraft(id: string) {
     return dropDraft(key, id);
   }, [key, id]);
 
+  /**
+   * Store the draft now under `target` (a saved draft) and remove it from this
+   * composer's own slot when that is a different one. Nothing pending is written after.
+   */
+  const keepAs = useCallback(
+    (target: string, draft: Omit<Draft, 'at'>) => {
+      clearTimeout(timer.current);
+      pending.current = undefined;
+      if (!key) return Promise.reject(new Error('Kladden kunne ikke gemmes endnu.'));
+      return updateStored<Drafts>(key, {}, (all) => {
+        const next = putDraft(all, target, draft);
+        return target === id ? next : putDraft(next, id, null);
+      }).then(() => {});
+    },
+    [key, id],
+  );
+
   return {
     /** True once stored drafts have been read. */
     loaded: store.ready,
@@ -56,5 +74,6 @@ export function useDraft(id: string) {
     key,
     save,
     discard,
+    keepAs,
   };
 }
