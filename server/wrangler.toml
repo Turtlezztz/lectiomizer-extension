@@ -6,6 +6,16 @@ compatibility_date = "2026-11-01"
 workers_dev = false
 routes = [{ pattern = "lectiomizer.turtlezz.dk", custom_domain = true }]
 
+# Same as the dashboard (Settings → Variables and Secrets). `wrangler deploy` replaces the
+# dashboard's plain variables with these, so keep both in sync. Secrets are not touched.
+# ALLOWED_ORIGINS: the Web Store id, the unpacked Chrome builds of .output/chrome-mv3-dev and
+# .output/chrome-mv3 on the maintainer's machine, and every Firefox/Safari install.
+# The per-IP limits are high because a whole school often shares one IP.
+[vars]
+ALLOWED_ORIGINS = "chrome-extension://bcjodfpidkofibnfmdobgdmgdelekhdc,chrome-extension://fdpngbahckpgmhlmojfkapomahkpogbk,chrome-extension://lfamnhifplfgohhaabfcpnkmpclolpph,moz-extension://*,safari-web-extension://*"
+RATE_PER_MINUTE = "600"
+VOTES_PER_HOUR = "300"
+
 # No request logs or traces (see PRIVACY.md).
 [observability]
 enabled = false
