@@ -31,9 +31,12 @@ export interface Settings {
   startPage?: 'home' | 'schedule' | 'assignments' | 'homework' | 'messages';
   /** First-run walkthrough: 'pending' from picking a school until it is finished or skipped. */
   tour?: 'pending' | 'done';
-  /** Anonymous 👍/👎 on teachers (src/lib/votes.ts). Off by default: it talks to Lectiomizer's server. */
+  /** Anonymous 👍/👎 on teachers (src/lib/votes.ts). On unless turned off (see teacherVotesOn); still needs the host permission. */
   teacherVotes?: boolean;
 }
+
+/** Teacher ratings are on unless the student turned them off. */
+export const teacherVotesOn = (settings: Pick<Settings, 'teacherVotes'>) => settings.teacherVotes !== false;
 
 // Outside the extension (dev harness) the fixtures belong to a demo school.
 const DEFAULTS: Settings = { school: isExtension ? null : { id: '123', name: 'Demo Gymnasium' }, theme: 'system', sidebarCollapsed: false, subjectColors: {}, messageSignature: true };

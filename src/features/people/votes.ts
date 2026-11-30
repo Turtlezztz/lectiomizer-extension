@@ -1,19 +1,31 @@
 // The signed-in student's 👍/👎 on a teacher (src/lib/votes.ts). Only runs
-// when teacher ratings are turned on; network errors leave the buttons out.
+// when teacher ratings are on (the default) and the browser has granted the
+// host permission; network errors leave the buttons out.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useSettings } from '@/lib/settings';
+import { teacherVotesOn, useSettings } from '@/lib/settings';
 import { isExtension } from '@/lib/storage';
 import { useAccount, useSchoolId } from '@/lib/lectio/query';
-import { applyVote, castVote, fetchTally, validIds, type Tally, type VoteValue } from '@/lib/votes';
+import { applyVote, castVote, fetchTally, hasVotesPermissions, requestVotesPermissions, validIds, type Tally, type VoteValue } from '@/lib/votes';
+
+export const VOTES_PERMISSION_KEY = ['teacher-votes-permission'];
 
 export function useTeacherVotes(teacherId: string) {
   const { settings } = useSettings();
   const school = useSchoolId();
   const account = useAccount();
   const ids = { schoolId: school, teacherId, studentId: account.data?.data.elevId ?? '' };
-  const enabled = isExtension && !!settings.teacherVotes && validIds(ids);
-  const key = ['teacher-votes', school, teacherId, ids.studentId];
+  const on = isExtension && teacherVotesOn(settings) && validIds(ids);
   const client = useQueryClient();
+  const permission = useQuery({ queryKey: VOTES_PERMISSION_KEY, enabled: on, queryFn: hasVotesPermissions, staleTime: Infinity });
+  const enabled = on && permission.data === true;
+  /** On, but the browser hasn't granted the permission yet: ask in a click. */
+  const needsPermission = on && permission.data === false;
+  const grant = async () => {
+    const granted = await requestVotesPermissions();
+    client.setQueryData(VOTES_PERMISSION_KEY, granted);
+    return granted;
+  };
+  const key = ['teacher-votes', school, teacherId, ids.studentId];
 
   const tally = useQuery<Tally>({
     queryKey: key,
@@ -38,5 +50,5 @@ export function useTeacherVotes(teacherId: string) {
     onSuccess: (next) => client.setQueryData(key, next),
   });
 
-  return { enabled, tally, vote };
+  return { enabled, needsPermission, grant, tally, vote };
 }

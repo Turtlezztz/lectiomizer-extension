@@ -9,7 +9,7 @@ import { Select } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
 import { Badge } from '@/components/ui/badge';
-import { useSettings } from '@/lib/settings';
+import { teacherVotesOn, useSettings } from '@/lib/settings';
 import { schoolRoot } from '@/lib/lectio/paths';
 import { extApi, isExtension } from '@/lib/storage';
 import { fmtTime, relativeDay } from '@/lib/format';
@@ -21,6 +21,7 @@ import { connectChatGPT, useChatAccount, useStored } from '@/features/chat/hooks
 import { clearPhotoCache, photoCacheStats } from '@/lib/photo-cache';
 import { clearSavedPages, savedPageCount } from '@/lib/lectio/offline';
 import { requestVotesPermissions } from '@/lib/votes';
+import { VOTES_PERMISSION_KEY } from '@/features/people/votes';
 import { SubjectColorSettings } from './SubjectColors';
 import { Row } from './Row';
 import { AppearanceSettings } from './AppearanceSettings';
@@ -227,20 +228,25 @@ function CalendarSettings() {
   );
 }
 
-/** Anonymous 👍/👎 on teachers. Off by default; turning it on asks for the server's host. */
+/** Anonymous 👍/👎 on teachers. On by default; turning it on here also asks for the server's host. */
 function TeacherVotesSettings() {
   const { settings, update } = useSettings();
+  const client = useQueryClient();
   const [error, setError] = useState('');
   const toggle = async (teacherVotes: boolean) => {
     setError('');
     // In the click: the extension needs permission to reach the server.
-    if (teacherVotes && !(await requestVotesPermissions())) return setError('Lectiomizer skal have lov til at kontakte sin server for at vise og gemme bedømmelser.');
+    if (teacherVotes) {
+      const granted = await requestVotesPermissions();
+      client.setQueryData(VOTES_PERMISSION_KEY, granted);
+      if (!granted) return setError('Lectiomizer skal have lov til at kontakte sin server for at vise og gemme bedømmelser.');
+    }
     update({ teacherVotes });
   };
   return (
     <Section icon={<ThumbsUp />} title="Lærerbedømmelser" description="Giv dine lærere 👍 eller 👎 på deres side. Du har én stemme per lærer og kan altid ændre eller fjerne den.">
-      <Row label="Bedøm lærere" hint={settings.teacherVotes ? 'Slået til. Du ser og giver bedømmelser på lærernes sider.' : 'Slået fra, indtil du slår det til.'}>
-        <Switch label="Bedøm lærere" checked={!!settings.teacherVotes} onChange={toggle} />
+      <Row label="Bedøm lærere" hint={teacherVotesOn(settings) ? 'Slået til. Du ser og giver bedømmelser på lærernes sider.' : 'Slået fra. Du ser ingen bedømmelser.'}>
+        <Switch label="Bedøm lærere" checked={teacherVotesOn(settings)} onChange={toggle} />
       </Row>
       <div className="flex items-start gap-2 bg-surface-2/60 px-5 py-3 text-[12.5px] leading-relaxed text-fg-muted">
         <ShieldCheck className="mt-[3px] size-3.5 shrink-0" />

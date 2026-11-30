@@ -1,7 +1,7 @@
 // Client for the teacher-ratings server (server/). Only the student's own
 // school id, the teacher's laererid and the student's elevid are sent; the
-// server hashes them at once. Off until the student turns it on in
-// Indstillinger, which also asks for the host permission.
+// server hashes them at once. On by default, but nothing is sent until the
+// browser has granted the host permission, which is asked for in a click.
 import { extApi, isExtension } from './storage';
 import { VOTES_API, VOTES_ORIGINS } from './votes-host';
 
@@ -65,6 +65,20 @@ async function call(method: 'PUT' | 'POST', path: string, body: object): Promise
 export const fetchTally = (ids: VoteIds) => call('POST', '/v1/tally', ids);
 /** 0 removes the vote. Answers with the new tally. */
 export const castVote = (ids: VoteIds, value: VoteValue) => call('PUT', '/v1/vote', { ...ids, value });
+
+/** Whether the browser lets the extension reach the server (and, in Firefox, send the elev-id). */
+export async function hasVotesPermissions(): Promise<boolean> {
+  if (!isExtension) return true;
+  try {
+    return await extApi.permissions.contains({ origins: VOTES_ORIGINS, data_collection: VOTES_DATA });
+  } catch {
+    try {
+      return await extApi.permissions.contains({ origins: VOTES_ORIGINS });
+    } catch {
+      return false;
+    }
+  }
+}
 
 /** Host permission (and Firefox data consent). Must run in a click handler. */
 export async function requestVotesPermissions(): Promise<boolean> {

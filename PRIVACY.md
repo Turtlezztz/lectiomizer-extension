@@ -8,9 +8,9 @@ videre.
 
 ## Kort fortalt
 
-- **Vi modtager ingen data om dig.** Den eneste undtagelse er lærerbedømmelser, hvis du selv slår dem til.
+- **Vi modtager ingen data om dig.** Den eneste undtagelse er lærerbedømmelser, når du har givet browseren lov til dem.
   Så modtager vores server tre id-numre, som den straks laver om til koder, og gemmer kun koderne og din
-  stemme (se [Lærerbedømmelser](#lærerbedømmelser-valgfrit)). Vi kan ikke se, hvad du laver i udvidelsen.
+  stemme (se [Lærerbedømmelser](#lærerbedømmelser)). Vi kan ikke se, hvad du laver i udvidelsen.
 - **Ingen analyse, sporing eller reklamer.** Der er ingen statistik, crash-rapportering eller
   tredjepartssporing.
 - **Alt gemmes lokalt i din browser.** Data forlader kun din computer, hvis du selv slår en funktion til, der
@@ -106,11 +106,12 @@ din egen computer (`127.0.0.1`). Den kan kun bruges med den parringsnøgle, du f
 samme skrivebeskyttede Lectio-værktøjer som Assistenten. Hvad der derefter sker med dataene, afhænger af den
 MCP-klient, du selv har tilsluttet (fx Claude eller Cursor), og af dens vilkår.
 
-### Lærerbedømmelser (valgfrit)
+### Lærerbedømmelser
 
-Du kan give dine lærere 👍 eller 👎 på deres side i Lectiomizer. Funktionen er slået fra, indtil du slår den til
-under **Indstillinger → Lærerbedømmelser**. Browseren beder dig så om tilladelse til at kontakte Lectiomizers
-server. Du har højst én stemme per lærer og kan altid ændre eller fjerne den ved at trykke på knappen igen.
+Du kan give dine lærere 👍 eller 👎 på deres side i Lectiomizer. Funktionen er slået til fra start, men der sendes
+intet, før du trykker **Vis bedømmelser** på en lærers side (eller slår den til under **Indstillinger →
+Lærerbedømmelser**), og browseren beder dig om tilladelse til at kontakte Lectiomizers server. Du kan slå
+funktionen fra under **Indstillinger → Lærerbedømmelser**. Du har højst én stemme per lærer og kan altid ændre eller fjerne den ved at trykke på knappen igen.
 
 **Hvad der sendes:** Når du åbner en lærers side eller stemmer, sendes din skoles nummer, lærerens Lectio-id
 (`laererid`), dit eget elev-id (`elevid`) og eventuelt din stemme (op, ned eller fjern) over en krypteret
@@ -168,17 +169,17 @@ liggende, indtil du fjerner dem. Det gør du ved at slå funktionen til igen og 
 | `googleapis.com` | Google Kalender (kun når du har forbundet) |
 | `openai.com` (valgfri) | Assistenten. Der spørges først, når du slår den til |
 | `127.0.0.1` (valgfri) | MCP-serveren. Der spørges først, når du slår den til |
-| `lectiomizer.turtlezz.dk` (valgfri) | Lærerbedømmelser. Der spørges først, når du slår dem til |
+| `lectiomizer.turtlezz.dk` (valgfri) | Lærerbedømmelser. Der spørges først, når du trykker **Vis bedømmelser** |
 | `offscreen` (kun Chrome) | Køre baggrundsopgaver, som Chrome ellers ikke tillader |
 
 I Firefox erklærer udvidelsen, at den sender *webstedsindhold* (dit skema til Google Kalender). Samtykke til
 *personlig kommunikation* (Assistenten) og *personligt identificerende oplysninger* (dit elev-id til
-lærerbedømmelser) bliver først spurgt om, når du slår funktionen til.
+lærerbedømmelser) bliver først spurgt om, når du tager funktionen i brug.
 
 ## Børn og unge
 
 Lectiomizer er lavet til gymnasieelever, og nogle brugere kan være under 18 år. Vi indsamler ingen data om
-dig, bortset fra de koder og stemmer, der gemmes, hvis du slår lærerbedømmelser til. Hvis du forbinder Google
+dig, bortset fra de koder og stemmer, der gemmes, når du bruger lærerbedømmelser. Hvis du forbinder Google
 eller ChatGPT, gælder de tjenesters egne aldersgrænser og vilkår.
 
 ## Dine rettigheder

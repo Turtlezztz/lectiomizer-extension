@@ -9,10 +9,23 @@ export const formatScore = (score: number) => (score > 0 ? `+${score}` : score <
 /**
  * 👍 score 👎 on a teacher's page and in their card. The score is 👍 minus 👎
  * and can be negative. The student's own vote is marked; pressing it again
- * removes it. Renders nothing while turned off or when the server can't be reached.
+ * removes it. Until the browser has granted access to the server it shows a
+ * button that asks for it. Renders nothing while turned off or when the server
+ * can't be reached.
  */
 export function TeacherVotes({ teacherId, className }: { teacherId: string; className?: string }) {
-  const { enabled, tally, vote } = useTeacherVotes(teacherId);
+  const { enabled, needsPermission, grant, tally, vote } = useTeacherVotes(teacherId);
+  if (needsPermission)
+    return (
+      <button
+        type="button"
+        onClick={() => void grant()}
+        title="Lectiomizer beder browseren om lov til at kontakte sin server"
+        className={cn('inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 text-[12.5px] text-fg-muted transition-colors hover:border-border-strong hover:text-fg [&_svg]:size-3.5', className)}
+      >
+        <ThumbsUp /> Vis bedømmelser
+      </button>
+    );
   if (!enabled || !tally.data) return null;
   const data = tally.data;
 
