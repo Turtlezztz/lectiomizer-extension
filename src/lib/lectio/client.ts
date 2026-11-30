@@ -86,6 +86,13 @@ export const setTransport = (t: Transport) => {
 };
 export const isFixtureMode = () => transport === fixtureTransport;
 
+// Inline script text of parsed pages, kept off the DOM: Lectio sometimes answers a
+// postback with a script that asks the next step (e.g. confirm() then post again).
+const scriptTexts = new WeakMap<Document, string[]>();
+
+/** The inline <script> sources a parsed Lectio page carried (never run). */
+export const inlineScripts = (doc: Document): string[] => scriptTexts.get(doc) ?? [];
+
 /** Parse HTML so links resolve and `doc.URL` is the real Lectio address (readers rely on both). */
 export function parseDocument(html: string, url: string): Document {
   const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -98,6 +105,7 @@ export function parseDocument(html: string, url: string): Document {
   } catch {
     /* jsdom: location is not redefinable; readers fall back to doc.URL */
   }
+  scriptTexts.set(doc, Array.from(doc.querySelectorAll('script:not([src])'), (el) => el.textContent || ''));
   // Never let Lectio's markup load scripts or trackers into our page.
   doc.querySelectorAll('script, link[rel="stylesheet"], style').forEach((el) => el.remove());
   return doc;

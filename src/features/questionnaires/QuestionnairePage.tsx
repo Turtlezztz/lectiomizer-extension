@@ -15,7 +15,7 @@ import { RichText } from '@/components/RichText';
 import { getPage, postback, postbackTarget } from '@/lib/lectio/client';
 import { useLectioPage, useSchoolId, type Loaded } from '@/lib/lectio/query';
 import { PATHS, pageUrl, questionnairePath } from '@/lib/lectio/paths';
-import { isAnswerPage, readQuestionnaire, readQuestionnaires } from '@/lib/lectio/readers/questionnaire.js';
+import { isAnswerPage, readQuestionnaire, readQuestionnaires, submitConfirmation } from '@/lib/lectio/readers/questionnaire.js';
 import { useBack } from '@/lib/nav';
 import { fmtDate, fmtTime } from '@/lib/format';
 import { cn } from '@/lib/cn';
@@ -76,6 +76,10 @@ function Questionnaire({ loaded, url, deadline }: { loaded: Loaded<Questionnaire
       const { fields, omit } = answerFields(data.questions, answers);
       let doc = await postback(loaded.doc, { target: target.target, argument: target.argument, fields, omit });
       if (mode === 'submit') {
+        // Unanswered questions: Lectio asks to confirm with a second postback.
+        // The student already confirmed in submit() below, so send it.
+        const confirm = isAnswerPage(doc) ? submitConfirmation(doc) : null;
+        if (confirm) doc = await postback(doc, { target: confirm.target, argument: confirm.argument, fields, omit });
         // Still an answerable page: Lectio did not take the answer.
         if (isAnswerPage(doc) && read(doc).actions) throw new Error('Lectio tog ikke imod besvarelsen. Tjek dine svar, eller åbn spørgeskemaet i Lectio.');
         return { mode, next: null as Loaded<QuestionnaireData> | null };

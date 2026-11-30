@@ -6,6 +6,7 @@
 // Answering posts the page back with "Gem" (a draft only the student sees) or
 // "Indsend" (final: the owner sees it and it can no longer be changed).
 import { text } from '../page-data.js';
+import { inlineScripts } from '../client';
 import { ReaderError, parseLectioDate, readRows } from './util.js';
 
 const idOf = href => {
@@ -131,6 +132,20 @@ export function readQuestionnaire(doc) {
     // Without Lectio's buttons the questionnaire can only be read (already sent, closed, or a template).
     actions: submit || save ? { submit, save } : null,
   };
+}
+
+/**
+ * "Indsend" with unanswered questions does not send: Lectio answers with the
+ * same page plus a script that asks "Ikke alle spørgsmål er besvarede …" and,
+ * on OK, posts back again with the argument "xxconfirmed_". Returns that
+ * second postback (and the question) when the page asks, else null.
+ */
+export function submitConfirmation(doc) {
+  for (const source of inlineScripts(doc)) {
+    const m = source.match(/confirm\(\s*'((?:[^'\\]|\\.)*)'\s*\)\s*\)\s*\{[\s\S]*?WebForm_PostBackOptions\(\s*["']([^"']*answercompletebt)["']\s*,\s*["']([^"']*)["']/);
+    if (m) return { message: m[1].replace(/\\n/g, '\n').replace(/\\(.)/g, '$1'), target: m[2], argument: m[3] };
+  }
+  return null;
 }
 
 /** True for a fetched page that is a Spørgeskema answer page. */

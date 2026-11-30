@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseDocument, postbackTarget, serializeForm } from '@/lib/lectio/client';
 import { appRoute } from '@/lib/lectio/paths';
-import { isAnswerPage, readQuestionnaire, readQuestionnaires, splitHeading } from '@/lib/lectio/readers/questionnaire.js';
+import { isAnswerPage, readQuestionnaire, readQuestionnaires, splitHeading, submitConfirmation } from '@/lib/lectio/readers/questionnaire.js';
 import { answerFields, answersOf, isScale, progress, sameAnswers, type QuestionnaireData, type QuestionnairesData } from '@/features/questionnaires/model';
 import { questionnaireAnswerPage, questionnaireListPage } from '../scripts/questionnaire-fixture.mjs';
 
@@ -92,6 +92,39 @@ describe('answer fields', () => {
   it('recognises numeric scales', () => {
     expect(isScale(['1', '2', '3', '10'].map((label) => ({ label })))).toBe(true);
     expect(isScale(['500 kr.', '1000 kr.'].map((label) => ({ label })))).toBe(false);
+  });
+});
+
+describe('submitConfirmation', () => {
+  // What Lectio sends back after the first "Indsend": the same page plus a confirm() that posts again.
+  const page = (message: string) =>
+    parseDocument(
+      `<html><body><form id="aspnetForm"></form><script type="text/javascript">
+//<![CDATA[
+$(() => {
+\tif (confirm('${message}')) {
+\t\tsetTimeout(function() {
+\t\t\tWebForm_DoPostBackWithOptions(new WebForm_PostBackOptions("m$Content$answercompletebt", "xxconfirmed_", true, "", "", false, true));
+\t\t\treturn false;
+\t\t}, 0);
+\t}
+});
+//]]>
+</script></body></html>`,
+      `${ROOT}spoergeskema_besvar.aspx?id=4001`,
+    );
+  it('finds the confirming postback when everything is answered', () => {
+    expect(submitConfirmation(page('Er du sikker på, at du vil sende dette svar?'))).toEqual({
+      message: 'Er du sikker på, at du vil sende dette svar?', target: 'm$Content$answercompletebt', argument: 'xxconfirmed_',
+    });
+  });
+  it('finds it when questions are unanswered', () => {
+    expect(submitConfirmation(page('Ikke alle spørgsmål er besvarede.\\nEr du sikker på, at du vil sende dette svar?'))).toMatchObject({
+      message: 'Ikke alle spørgsmål er besvarede.\nEr du sikker på, at du vil sende dette svar?', argument: 'xxconfirmed_',
+    });
+  });
+  it('is null on a page that does not ask', () => {
+    expect(submitConfirmation(answerDoc())).toBeNull();
   });
 });
 
