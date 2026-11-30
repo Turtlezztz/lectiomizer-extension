@@ -1,0 +1,61 @@
+import { ThumbsDown, ThumbsUp } from 'lucide-react';
+import { cn } from '@/lib/cn';
+import type { VoteValue } from '@/lib/votes';
+import { useTeacherVotes } from './votes';
+
+/** "+3", "0", "−2" (a real minus sign). */
+export const formatScore = (score: number) => (score > 0 ? `+${score}` : score < 0 ? `−${-score}` : '0');
+
+/**
+ * 👍 score 👎 on a teacher's page and in their card. The score is 👍 minus 👎
+ * and can be negative. The student's own vote is marked; pressing it again
+ * removes it. Renders nothing while turned off or when the server can't be reached.
+ */
+export function TeacherVotes({ teacherId, className }: { teacherId: string; className?: string }) {
+  const { enabled, tally, vote } = useTeacherVotes(teacherId);
+  if (!enabled || !tally.data) return null;
+  const data = tally.data;
+
+  if ('optedOut' in data) return <p className={cn('text-[12.5px] text-fg-subtle', className)}>Læreren har fravalgt bedømmelser</p>;
+
+  const option = (value: 1 | -1) => {
+    const chosen = data.myVote === value;
+    const Icon = value === 1 ? ThumbsUp : ThumbsDown;
+    const label = value === 1 ? 'Godt' : 'Ikke godt';
+    return (
+      <button
+        type="button"
+        aria-pressed={chosen}
+        aria-label={chosen ? `${label} (din stemme). Tryk for at fjerne den` : `Stem ${label.toLowerCase()}`}
+        title={chosen ? 'Fjern din stemme' : `Stem ${label.toLowerCase()}`}
+        disabled={vote.isPending}
+        onClick={() => vote.mutate((chosen ? 0 : value) as VoteValue)}
+        className={cn(
+          'inline-flex size-7 items-center justify-center rounded-md border transition-colors disabled:opacity-60 [&_svg]:size-3.5',
+          chosen
+            ? value === 1
+              ? 'border-success/40 bg-success-soft text-success'
+              : 'border-danger/40 bg-danger-soft text-danger'
+            : 'border-border bg-surface text-fg-muted hover:border-border-strong hover:text-fg',
+        )}
+      >
+        <Icon className={cn(chosen && 'fill-current')} />
+      </button>
+    );
+  };
+
+  return (
+    <div className={cn('flex items-center gap-1.5', className)} role="group" aria-label="Bedømmelse af læreren">
+      {option(1)}
+      <span
+        className={cn('min-w-8 text-center text-[13.5px] font-semibold tabular-nums', data.score > 0 ? 'text-success' : data.score < 0 ? 'text-danger' : 'text-fg-muted')}
+        title="👍 minus 👎"
+        aria-live="polite"
+      >
+        <span className="sr-only">Samlet: </span>
+        {formatScore(data.score)}
+      </span>
+      {option(-1)}
+    </div>
+  );
+}

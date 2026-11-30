@@ -1,0 +1,112 @@
+// The Cloudflare Worker: PUT /v1/vote and POST /v1/tally, nothing else.
+// No request logging, no analytics. Raw ids are hashed at once and never
+// stored or logged; client IPs only reach the in-memory rate limiter.
+import { BURST_VOTES, bump, migrate, setVote, tally, type D1Database } from './db.ts';
+import { safeEqual, teacherKey, voterKey } from './keys.ts';
+import { clientHash, RateLimiter } from './rate-limit.ts';
+import { parseIds, parseVote, type Ids } from './validate.ts';
+
+export interface Env {
+  DB: D1Database;
+  /** Secret: the HMAC key for every hash. At least 32 characters. Never change it. */
+  PEPPER: string;
+  /** Secret: the speed-bump key built into the extension (WXT_VOTES_KEY). Not real authentication. */
+  CLIENT_KEY: string;
+  /** Optional: comma-separated origins, `*` at the end as a wildcard. */
+  ALLOWED_ORIGINS?: string;
+  RATE_PER_MINUTE?: string;
+  VOTES_PER_HOUR?: string;
+}
+
+export const DEFAULT_ORIGINS = ['chrome-extension://bcjodfpidkofibnfmdobgdmgdelekhdc', 'moz-extension://*', 'safari-web-extension://*'];
+export const KEY_HEADER = 'X-Lectiomizer-Key';
+const MAX_BODY = 512;
+
+/** Exact origins, or a prefix ending in * (moz-extension://* — Firefox ids are random per install). */
+export const originAllowed = (origin: string, allowed: string[]) => allowed.some((a) => (a.endsWith('*') ? origin.startsWith(a.slice(0, -1)) : origin === a));
+
+const int = (value: string | undefined, fallback: number) => {
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 ? n : fallback;
+};
+
+export function createWorker() {
+  let calls: RateLimiter | null = null;
+  let votes: RateLimiter | null = null;
+  let migrated: Promise<void> | null = null;
+
+  return {
+    async fetch(request: Request, env: Env): Promise<Response> {
+      const allowed = env.ALLOWED_ORIGINS ? env.ALLOWED_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean) : DEFAULT_ORIGINS;
+      const origin = request.headers.get('Origin');
+      const cors: Record<string, string> =
+        origin && originAllowed(origin, allowed)
+          ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'PUT, POST', 'Access-Control-Allow-Headers': `Content-Type, ${KEY_HEADER}`, 'Access-Control-Max-Age': '86400', Vary: 'Origin' }
+          : {};
+      const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors } });
+
+      if (!env.DB || !env.PEPPER || env.PEPPER.length < 32 || !env.CLIENT_KEY) return json({ error: 'not_configured' }, 503);
+      // Only the extension may call. A page from any other origin is turned away
+      // (requests without an Origin, e.g. curl, can't be told apart).
+      if (origin && !originAllowed(origin, allowed)) return json({ error: 'origin' }, 403);
+      if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+
+      const url = new URL(request.url);
+      const route = `${request.method} ${url.pathname}`;
+      if (route !== 'PUT /v1/vote' && route !== 'POST /v1/tally') return json({ error: 'not_found' }, 404);
+      // A speed bump against casual scripts, not authentication: the key ships inside the extension.
+      if (!safeEqual(request.headers.get(KEY_HEADER) ?? '', env.CLIENT_KEY)) return json({ error: 'key' }, 401);
+
+      calls ??= new RateLimiter(int(env.RATE_PER_MINUTE, 60), 60_000);
+      votes ??= new RateLimiter(int(env.VOTES_PER_HOUR, 20), 60 * 60_000);
+      const client = await clientHash(request.headers.get('CF-Connecting-IP') ?? 'unknown');
+      if (!calls.hit(client)) return json({ error: 'rate_limited' }, 429);
+
+      if (Number(request.headers.get('Content-Length') ?? 0) > MAX_BODY) return json({ error: 'too_large' }, 413);
+      const text = await request.text();
+      if (text.length > MAX_BODY) return json({ error: 'too_large' }, 413);
+      let body: unknown;
+      try {
+        body = JSON.parse(text);
+      } catch {
+        return json({ error: 'invalid' }, 400);
+      }
+
+      try {
+        migrated ??= migrate(env.DB).catch((error) => {
+          migrated = null;
+          throw error;
+        });
+        await migrated;
+        const keysOf = async (ids: Ids) => {
+          const tKey = await teacherKey(env.PEPPER, ids.schoolId, ids.teacherId);
+          return { tKey, vKey: await voterKey(env.PEPPER, ids.schoolId, ids.studentId, tKey) };
+        };
+
+        if (route === 'POST /v1/tally') {
+          const input = parseIds(body);
+          if (!input) return json({ error: 'invalid' }, 400);
+          const { tKey, vKey } = await keysOf(input);
+          return json(await tally(env.DB, tKey, vKey));
+        }
+
+        const input = parseVote(body);
+        if (!input) return json({ error: 'invalid' }, 400);
+        if (!votes.hit(client)) return json({ error: 'rate_limited' }, 429);
+        const { tKey, vKey } = await keysOf(input);
+        const current = await tally(env.DB, tKey, vKey);
+        if ('optedOut' in current) return json({ optedOut: true }, 403);
+        // Burst limit per teacher: many votes on one teacher in a short time looks like ballot stuffing.
+        if ((await bump(env.DB, tKey)) > BURST_VOTES) return json({ error: 'busy' }, 429);
+        if (!(await setVote(env.DB, tKey, vKey, input.value))) return json({ optedOut: true }, 403);
+        return json(await tally(env.DB, tKey, vKey));
+      } catch (error) {
+        // Never log the request or the error's message (it could quote input), only its kind.
+        console.error(`Fejl: ${(error as Error)?.name ?? 'ukendt'}`);
+        return json({ error: 'server' }, 500);
+      }
+    },
+  };
+}
+
+export default createWorker();

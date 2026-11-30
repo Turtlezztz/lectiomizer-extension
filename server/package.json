@@ -1,0 +1,24 @@
+{
+  "name": "lectiomizer-votes",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Anonyme op/ned-stemmer på lærere til Lectiomizer (Cloudflare Worker + D1). Gemmer kun HMAC-hashes og ±1.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "esbuild src/worker.ts --bundle --format=esm --platform=neutral --target=es2022 --outfile=dist/worker.js",
+    "deploy": "npm run build && npx wrangler deploy",
+    "optout": "node --env-file-if-exists=.env src/optout.ts",
+    "optout:undo": "node --env-file-if-exists=.env src/optout.ts --undo",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

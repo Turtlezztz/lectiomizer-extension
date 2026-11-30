@@ -17,6 +17,7 @@ import { DayStrip } from '@/features/schedule/DayStrip';
 import { holdsOf, nowStatus, parseRef, usePerson, type PersonRef } from './person';
 import { schedulePath } from './directory';
 import { CardPopover } from './CardPopover';
+import { TeacherVotes } from './TeacherVotes';
 import { HoldLink } from '@/features/groups/HoldLink';
 
 /**
@@ -115,6 +116,7 @@ function PersonCard({ person, onNavigate }: { person: PersonRef; onNavigate: () 
             )}
             {initials && <Badge tone="outline">Initialer {initials}</Badge>}
           </div>
+          {p.target?.kind === 'laerer' && <TeacherVotes teacherId={p.target.id} className="mt-2" />}
           {extra.length > 0 && (
             <dl className="mt-2 space-y-0.5 text-[12px]">
               {extra.map((d) => (

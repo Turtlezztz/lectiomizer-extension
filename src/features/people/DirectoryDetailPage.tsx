@@ -19,6 +19,7 @@ import { cardIdOf, schedulePath, type DirectoryEntry, type DirectoryKind } from 
 import { nowStatus, useProfile } from './person';
 import { useFavorites } from './favorites';
 import { photoKey, usePhotoIndex } from './photos';
+import { TeacherVotes } from './TeacherVotes';
 
 const META: Record<DirectoryKind, { list: string; listLabel: string; noun: string }> = {
   elev: { list: '/students', listLabel: 'Elever', noun: 'eleven' },
@@ -116,6 +117,7 @@ export default function DirectoryDetailPage({ kind }: { kind: DirectoryKind }) {
                 </Badge>
               ))}
             </div>
+            {kind === 'laerer' && <TeacherVotes teacherId={id} className="mt-3" />}
           </div>
           <NowPanel base={base} kind={kind} />
         </div>

@@ -10,3 +10,7 @@ artifacts/
 # Captured Lectio pages (may hold personal data) – never commit
 fixtures/
 .DS_Store
+# The teacher-ratings server's database
+server/data/
+server/dist/
+server/.wrangler/

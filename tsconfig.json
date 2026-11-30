@@ -15,6 +15,7 @@
   },
   "exclude": [
     "legacy",
+    "server",
     ".output",
     "node_modules",
     "fixtures"

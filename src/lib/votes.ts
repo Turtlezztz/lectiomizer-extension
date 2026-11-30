@@ -1,0 +1,82 @@
+// Client for the teacher-ratings server (server/). Only the student's own
+// school id, the teacher's laererid and the student's elevid are sent; the
+// server hashes them at once. Off until the student turns it on in
+// Indstillinger, which also asks for the host permission.
+import { extApi, isExtension } from './storage';
+import { VOTES_API, VOTES_ORIGINS } from './votes-host';
+
+export { VOTES_ORIGINS };
+/** Firefox's built-in data consent: the elev-id is an identifying number. */
+export const VOTES_DATA = ['personallyIdentifyingInfo'];
+/**
+ * Sent as X-Lectiomizer-Key. Built in from WXT_VOTES_KEY (.env, not in git). It ships inside the
+ * extension, so it's only a speed bump against casual scripts, not authentication.
+ */
+const CLIENT_KEY: string = (import.meta.env.WXT_VOTES_KEY || '').trim();
+
+export type VoteValue = -1 | 0 | 1;
+/** score = 👍 minus 👎 (can be negative). myVote is the student's own vote. */
+export type Tally = { optedOut: true } | { score: number; myVote: VoteValue };
+
+export interface VoteIds {
+  schoolId: string;
+  teacherId: string;
+  studentId: string;
+}
+
+const isVote = (v: unknown): v is VoteValue => v === -1 || v === 0 || v === 1;
+
+/** The server's answer as a Tally, or null when it isn't one. */
+export function parseTally(json: unknown): Tally | null {
+  if (!json || typeof json !== 'object') return null;
+  const o = json as Record<string, unknown>;
+  if (o.optedOut === true) return { optedOut: true };
+  if (!isVote(o.myVote)) return null;
+  if (Number.isInteger(o.score)) return { score: o.score as number, myVote: o.myVote };
+  return null;
+}
+
+/** The tally as it will look once `value` is the student's vote (for showing the click at once). */
+export function applyVote(tally: Tally, value: VoteValue): Tally {
+  if ('optedOut' in tally) return tally;
+  return { score: tally.score - tally.myVote + value, myVote: value };
+}
+
+const ID = /^\d{1,15}$/;
+export const validIds = (ids: Partial<VoteIds>): ids is VoteIds => /^\d{1,6}$/.test(ids.schoolId ?? '') && ID.test(ids.teacherId ?? '') && ID.test(ids.studentId ?? '');
+
+async function call(method: 'PUT' | 'POST', path: string, body: object): Promise<Tally> {
+  const response = await fetch(VOTES_API + path, {
+    method,
+    headers: { 'Content-Type': 'application/json', 'X-Lectiomizer-Key': CLIENT_KEY },
+    body: JSON.stringify(body),
+    credentials: 'omit',
+    cache: 'no-store',
+    referrerPolicy: 'no-referrer',
+    signal: AbortSignal.timeout(10_000),
+  });
+  // 403 with { optedOut: true } is an answer too (a vote on a teacher who opted out).
+  const tally = parseTally(await response.json().catch(() => null));
+  if (!tally || (!response.ok && !('optedOut' in tally))) throw new Error(`Bedømmelser: ${response.status}`);
+  return tally;
+}
+
+/** POST, so the ids never end up in a URL. */
+export const fetchTally = (ids: VoteIds) => call('POST', '/v1/tally', ids);
+/** 0 removes the vote. Answers with the new tally. */
+export const castVote = (ids: VoteIds, value: VoteValue) => call('PUT', '/v1/vote', { ...ids, value });
+
+/** Host permission (and Firefox data consent). Must run in a click handler. */
+export async function requestVotesPermissions(): Promise<boolean> {
+  if (!isExtension) return true;
+  try {
+    return await extApi.permissions.request({ origins: VOTES_ORIGINS, data_collection: VOTES_DATA });
+  } catch {
+    // Chrome, and Firefox without built-in data consent, don't know data_collection.
+    try {
+      return await extApi.permissions.request({ origins: VOTES_ORIGINS });
+    } catch {
+      return false;
+    }
+  }
+}

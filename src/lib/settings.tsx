@@ -31,6 +31,8 @@ export interface Settings {
   startPage?: 'home' | 'schedule' | 'assignments' | 'homework' | 'messages';
   /** First-run walkthrough: 'pending' from picking a school until it is finished or skipped. */
   tour?: 'pending' | 'done';
+  /** Anonymous 👍/👎 on teachers (src/lib/votes.ts). Off by default: it talks to Lectiomizer's server. */
+  teacherVotes?: boolean;
 }
 
 // Outside the extension (dev harness) the fixtures belong to a demo school.

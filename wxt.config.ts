@@ -1,13 +1,14 @@
 import { defineConfig } from 'wxt';
 import tailwindcss from '@tailwindcss/vite';
+import { VOTES_ORIGINS } from './src/lib/votes-host';
 
-const OPTIONAL_HOSTS = ['https://auth.openai.com/*', 'https://api.openai.com/*', 'http://127.0.0.1/*'];
+const OPTIONAL_HOSTS = ['https://auth.openai.com/*', 'https://api.openai.com/*', 'http://127.0.0.1/*', ...VOTES_ORIGINS];
 
 export default defineConfig({
   srcDir: 'src',
   modules: ['@wxt-dev/module-react'],
   // The sources zip for Mozilla's review: never captured Lectio pages (personal data) or scratch files.
-  zip: { excludeSources: ['fixtures/**', 'scripts/tmp-*', '.idea/**', '.claude/**', '.impeccable/**', '.env*'] },
+  zip: { excludeSources: ['fixtures/**', 'scripts/tmp-*', '.idea/**', '.claude/**', '.impeccable/**', '.env*', 'server/**'] },
   vite: () => ({ plugins: [tailwindcss()] }),
   hooks: {
     // The toolbar popup (entrypoints/popup) is attached at runtime by the background
@@ -29,7 +30,8 @@ export default defineConfig({
       'https://oauth2.googleapis.com/*',
     ],
     // Asked for when the student turns them on: the Assistent (Sign in with
-    // ChatGPT + Responses API) and the MCP bridge to a local MCP server.
+    // ChatGPT + Responses API), the MCP bridge to a local MCP server and the
+    // teacher-ratings server (server/).
     ...(manifestVersion === 2 ? { optional_permissions: OPTIONAL_HOSTS as any } : { optional_host_permissions: OPTIONAL_HOSTS }),
     action: { default_title: 'Åbn Lectiomizer' },
     ...(browser === 'firefox'
@@ -41,8 +43,9 @@ export default defineConfig({
               // Copies installed from a GitHub release update themselves (see scripts/release.mjs).
               update_url: 'https://github.com/Turtlezztz/lectiomizer-extension/releases/latest/download/updates.json',
               // websiteContent (the schedule, sent to Google Calendar) is asked for at install:
-              // the runtime prompt for it failed in Firefox. The Assistent's is still asked on use.
-              data_collection_permissions: { required: ['websiteContent'], optional: ['personalCommunications'] },
+              // the runtime prompt for it failed in Firefox. The Assistent's (personalCommunications)
+              // and teacher ratings' (personallyIdentifyingInfo: the elev-id) are asked on use.
+              data_collection_permissions: { required: ['websiteContent'], optional: ['personalCommunications', 'personallyIdentifyingInfo'] },
             },
           },
         }

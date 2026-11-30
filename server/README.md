@@ -1,0 +1,154 @@
+# Lectiomizer-stemmer (server)
+
+En lille server til **lærerbedømmelser** i Lectiomizer: elever kan give en lærer 👍 eller 👎, højst én stemme
+per lærer, som de kan ændre eller fjerne. Serveren gemmer kun HMAC-hashes, ±1 og en dato. Den gemmer aldrig
+navne, rå id'er eller IP-adresser.
+
+- En Cloudflare Worker med D1 (Cloudflares SQLite). Ingen afhængigheder i selve Workeren.
+- To endpoints: `PUT /v1/vote` og `POST /v1/tally` på `https://lectiomizer.turtlezz.dk`. Der er ikke andre.
+
+## Udvikling
+
+```sh
+cd server
+npm install
+npm test            # vitest, med node:sqlite i stedet for D1
+npm run typecheck
+npm run build       # samler Workeren i én fil: dist/worker.js
+```
+
+Kræver Node ≥ 22.18 til tests og opt-out-scriptet.
+
+## Hemmeligheder
+
+| Navn | Hvor | Betydning |
+| --- | --- | --- |
+| `PEPPER` | Worker-secret + `server/.env` | Nøglen til alle hashes, mindst 32 tegn. Opt-out-scriptet skal bruge samme værdi. |
+| `CLIENT_KEY` | Worker-secret + `server/.env` | Fartbump: udvidelsen sender den i `X-Lectiomizer-Key`. Samme værdi som `WXT_VOTES_KEY` i udvidelsens `.env`. |
+
+Workeren svarer `503 {"error":"not_configured"}`, indtil `PEPPER`, `CLIENT_KEY` og D1-bindingen `DB` er sat.
+Begge `.env`-filer er i `.gitignore`. Gem også værdierne i en password manager.
+
+**Skift aldrig `PEPPER`**, når serveren først kører. Alle stemmer og fravalg er gemt under hashes af den, så en ny
+nøgle gør dem forældreløse, og fravalgte lærere kan igen bedømmes.
+
+`CLIENT_KEY` er **ikke** en rigtig hemmelighed. Den ligger i den udgivne udvidelse, og alle kan pakke den ud.
+Den stopper kun tilfældige scripts. Skal den skiftes, så sæt en ny i både Workeren og `.env` og udgiv en ny
+version af udvidelsen. Gamle versioner holder op med at kunne stemme.
+
+Valgfrie Worker-variabler: `ALLOWED_ORIGINS` (kommasepareret, `*` til sidst er jokertegn), `RATE_PER_MINUTE`
+(60) og `VOTES_PER_HOUR` (20).
+
+## Sådan virker det
+
+```
+teacherKey = HMAC-SHA256(PEPPER, "teacher:" + schoolId + ":" + laererid)
+voterKey   = HMAC-SHA256(PEPPER, "voter:" + schoolId + ":" + elevid + ":" + teacherKey)
+```
+
+Udvidelsen sender `schoolId`, `teacherId` (Lectios `laererid`) og `studentId` (elevens `elevid`) over HTTPS.
+Workeren hasher dem med det samme og glemmer de rå værdier. `voterKey` er per lærer, så den samme elevs stemmer
+på forskellige lærere ikke kan kædes sammen i databasen.
+
+| Tabel | Kolonner |
+| --- | --- |
+| `votes` | `teacher_key`, `voter_key`, `value` (−1 eller 1), `updated_at` (kun dato), PK `(teacher_key, voter_key)` |
+| `optouts` | `teacher_key`, `created_at` (kun dato) |
+| `bursts` | `teacher_key`, `window` (nummeret på det aktuelle 15-minutters vindue), `count` |
+
+Tabellerne oprettes automatisk ved første kald. `bursts` er tællere til burst-grænsen. Rækker fra tidligere
+vinduer slettes ved hver ny stemme, så de kun lever ca. 15 minutter.
+
+### API
+
+Begge tager JSON med id'er som strenge af cifre og headeren `X-Lectiomizer-Key`. Id'erne står i body, aldrig i
+URL'en.
+
+- `PUT /v1/vote` `{schoolId, teacherId, studentId, value: 1 | -1 | 0}`. `0` sletter stemmen. Svarer med
+  optællingen som nedenfor, eller `403 {optedOut: true}` for en lærer, der har fravalgt bedømmelser.
+- `POST /v1/tally` `{schoolId, teacherId, studentId}` svarer med én af:
+  - `{score, myVote}`: `score` er antal 👍 minus antal 👎 (kan være negativt), `myVote` er ens egen stemme
+    (−1, 0 eller 1), så udvidelsen kan markere den
+  - `{optedOut: true}` for en lærer, der har fravalgt
+
+Fejl: `400` ugyldigt input, `401` forkert nøgle, `403` forkert origin, `413` for stor body (> 512 bytes),
+`429` rate limit (`rate_limited`) eller burst-grænse (`busy`), `503` ikke sat op.
+
+### Grænser
+
+- Per IP: 60 kald per minut og 20 stemmer per time. Tællerne ligger kun i Workerens hukommelse og er hashet med
+  et tilfældigt salt. IP'er skrives aldrig til D1. Hver Cloudflare-isolate har sine egne tællere, så grænsen er
+  kun omtrentlig.
+- Per lærer: højst 100 stemmeændringer per 15 minutter (`BURST_VOTES` i `src/db.ts`). Tælles i D1 under
+  lærerens hash, så den holder på tværs af isolates.
+
+## Deploy
+
+Via dashboardet (sådan blev den sat op):
+
+1. `npm run build` og indsæt `dist/worker.js` som Workerens kode (Workers & Pages → `lectiomizer-votes` → Edit code).
+2. Binding: D1-databasen `lectiomizer-votes` som `DB` (oprettet med EU-jurisdiktion).
+3. Secrets: `PEPPER` og `CLIENT_KEY` fra `server/.env`.
+4. Observability: Workers Logs og Traces slået fra. `workers.dev` og Preview URLs slået fra.
+5. Custom domain: `lectiomizer.turtlezz.dk`.
+
+Eller med wrangler: indsæt D1-databasens id i `wrangler.toml`, kør `npx wrangler login`,
+`npx wrangler secret put PEPPER`, `npx wrangler secret put CLIENT_KEY` og `npm run deploy`.
+
+Bemærk: Cloudflare ser IP-adresser, når forespørgsler passerer dets net, ligesom enhver vært eller proxy. Vi
+logger dem ikke.
+
+## Fravalg (opt-out) fra lærere
+
+Lærere fravælger ved at skrive til **ov@turtlezz.dk** med deres skole og navn. Der er bevidst intet endpoint til
+det. Driftsansvarlig gør sådan:
+
+1. **Find skolens id.** Det er tallet i lærerens Lectio-adresser: `https://www.lectio.dk/lectio/<skole-id>/…`
+   (fx `123`).
+2. **Find lærerens `laererid`.** Åbn lærerens skema i Lectio (Skema → Find skema → Lærere → læreren). Adressen
+   ender på `SkemaNy.aspx?laererid=<laererid>`. I Lectiomizer er det tallet sidst i adressen på lærerens side.
+   Tjek navnet på siden, så det er den rigtige lærer.
+3. **Kør scriptet på din egen computer** i `server/`. Det læser `PEPPER` fra `server/.env`:
+
+   ```sh
+    npm run optout -- <skole-id> <laererid>
+   ```
+
+   Det skriver tre SQL-linjer, som kun indeholder lærerens hash, aldrig id'erne. Indsæt dem i Cloudflare →
+   Storage & Databases → D1 → `lectiomizer-votes` → Console og kør dem. De spærrer først for nye stemmer og
+   sletter derefter lærerens stemmer, så resultatet er rigtigt, selv hvis linjerne køres én ad gangen. Med
+   `--remote` kører scriptet dem selv med wrangler (kræver `npx wrangler login`).
+   Start kommandoen med et mellemrum (som ovenfor), så id'erne ikke havner i shell-historikken (kræver
+   `HISTCONTROL=ignorespace` i bash; zsh: `setopt HIST_IGNORE_SPACE`).
+4. **Svar læreren**, fx: "Du er nu fravalgt. Alle stemmer om dig er slettet, og der kan ikke afgives nye. Elever
+   med Lectiomizer ser i stedet 'Læreren har fravalgt bedømmelser'."
+5. **Slet mailen** (eller gem den kun så længe, du skal kunne dokumentere fravalget).
+
+Håndtér henvendelsen **inden for 30 dage**. Det er GDPR's frist for at svare på en anmodning (art. 12, stk. 3).
+Gør det helst med det samme.
+
+Hvis en lærer senere vil bedømmes igen:
+
+```sh
+ npm run optout:undo -- <skole-id> <laererid>
+```
+
+Kør den udskrevne SQL i D1-konsollen (eller tilføj `--remote`). Det fjerner kun spærringen. De slettede stemmer
+kommer ikke igen.
+
+## Kendte begrænsninger
+
+- **Serveren kan ikke verificere, at en stemme kommer fra en rigtig elev.** Den ser kun tre tal. Elev-id'er står
+  i Lectio for alle på skolen, så nogen kan stemme i en andens navn eller finde på id'er og stemme mange gange.
+  Rate limiting per IP gør det kun langsommere.
+  `CLIENT_KEY` ændrer ikke på det. Den ligger i den udgivne udvidelse.
+- Mange elever på samme skolenetværk deler ofte én offentlig IP. `VOTES_PER_HOUR=20` kan derfor ramme ærlige
+  elever. Hæv grænsen, hvis det sker.
+- Burst-grænsen (100 per 15 minutter per lærer) er høj nok til, at flere klasser kan stemme på samme tid, men
+  stopper derfor også kun store angreb. Afviste stemmer fortrydes stille i udvidelsen.
+- Rate limits per IP er per Cloudflare-isolate og derfor kun omtrentlige.
+- Hashene er pseudonymer, ikke fuld anonymisering. Uden `PEPPER` kan ingen regne baglæns. Med både
+  databasen og `PEPPER` kunne man prøve alle `laererid`/`elevid` på en skole igennem og finde, hvem der har
+  stemt hvad. Beskyt nøglen derefter.
+- Tallet vises altid, også ved meget få stemmer. Med én eller to stemmer kan andre måske gætte, hvem de kommer
+  fra, og den, der ser tallet ændre sig, kan se, *at* nogen har stemt lige nu.

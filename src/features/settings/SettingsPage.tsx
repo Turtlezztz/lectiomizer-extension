@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Bell, CalendarDays, HardDrive, Trash2, Check, CheckCircle2, CirclePause, Copy, ExternalLink, KeyRound, Loader2, MessageSquare, LogOut, Monitor, Moon, Palette, Plug, RefreshCw, School, Sparkles, Sun, TriangleAlert } from 'lucide-react';
+import { Bell, CalendarDays, HardDrive, Trash2, Check, CheckCircle2, CirclePause, Copy, ExternalLink, KeyRound, Loader2, MessageSquare, LogOut, Monitor, Moon, Palette, Plug, RefreshCw, School, Sparkles, Sun, ThumbsUp, TriangleAlert } from 'lucide-react';
 import { Page, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,7 @@ import { BRIDGE_DEFAULTS, BRIDGE_KEY, BRIDGE_ORIGINS, BRIDGE_STATUS_KEY, DEFAULT
 import { connectChatGPT, useChatAccount, useStored } from '@/features/chat/hooks';
 import { clearPhotoCache, photoCacheStats } from '@/lib/photo-cache';
 import { clearSavedPages, savedPageCount } from '@/lib/lectio/offline';
+import { requestVotesPermissions } from '@/lib/votes';
 import { SubjectColorSettings } from './SubjectColors';
 import { Row } from './Row';
 import { AppearanceSettings } from './AppearanceSettings';
@@ -226,6 +227,32 @@ function CalendarSettings() {
   );
 }
 
+/** Anonymous 👍/👎 on teachers. Off by default; turning it on asks for the server's host. */
+function TeacherVotesSettings() {
+  const { settings, update } = useSettings();
+  const [error, setError] = useState('');
+  const toggle = async (teacherVotes: boolean) => {
+    setError('');
+    // In the click: the extension needs permission to reach the server.
+    if (teacherVotes && !(await requestVotesPermissions())) return setError('Lectiomizer skal have lov til at kontakte sin server for at vise og gemme bedømmelser.');
+    update({ teacherVotes });
+  };
+  return (
+    <Section icon={<ThumbsUp />} title="Lærerbedømmelser" description="Giv dine lærere 👍 eller 👎 på deres side. Du har én stemme per lærer og kan altid ændre eller fjerne den.">
+      <Row label="Bedøm lærere" hint="Slået fra, indtil du slår det til.">
+        <Switch label="Bedøm lærere" checked={!!settings.teacherVotes} onChange={toggle} />
+      </Row>
+      <div className="px-5 pb-4 text-[12.5px] text-fg-muted">
+        Når du åbner en lærers side eller stemmer, sender Lectiomizer din skoles nummer, lærerens Lectio-id og dit eget elev-id til
+        Lectiomizers server. Serveren laver dem straks om til koder, der ikke kan læses tilbage, og gemmer kun koderne og din stemme. Den gemmer aldrig
+        navne, id'er eller din IP-adresse, og andre kan kun se ét samlet tal (👍 minus 👎), ikke hvem der har stemt hvad. Lærere kan
+        fravælge bedømmelser.
+      </div>
+      {error && <div className="bg-danger-soft px-5 py-3 text-[13px] text-danger-soft-fg">{error}</div>}
+    </Section>
+  );
+}
+
 function AssistantSettings() {
   const account = useChatAccount();
   const [busy, setBusy] = useState(false);
@@ -408,6 +435,7 @@ export default function SettingsPage() {
             <Switch label="Sendt med Lectiomizer" checked={settings.messageSignature} onChange={(messageSignature) => update({ messageSignature })} />
           </Row>
         </Section>
+        <TeacherVotesSettings />
         {/* The technical integrations last, so everyday settings stay at the top. */}
         <AssistantSettings />
         <McpSettings />

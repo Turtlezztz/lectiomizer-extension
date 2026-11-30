@@ -1,0 +1,16 @@
+# Only needed to deploy with wrangler (`npm run deploy`) instead of the dashboard.
+# Secrets are set with `npx wrangler secret put PEPPER` and `... CLIENT_KEY`, never here.
+name = "lectiomizer-votes"
+main = "src/worker.ts"
+compatibility_date = "2026-11-01"
+workers_dev = false
+routes = [{ pattern = "lectiomizer.turtlezz.dk", custom_domain = true }]
+
+# No request logs or traces (see PRIVACY.md).
+[observability]
+enabled = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lectiomizer-votes"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
