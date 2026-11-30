@@ -45,8 +45,8 @@ export function applyVote(tally: Tally, value: VoteValue): Tally {
 const ID = /^\d{1,15}$/;
 export const validIds = (ids: Partial<VoteIds>): ids is VoteIds => /^\d{1,6}$/.test(ids.schoolId ?? '') && ID.test(ids.teacherId ?? '') && ID.test(ids.studentId ?? '');
 
-async function call(method: 'PUT' | 'POST', path: string, body: object): Promise<Tally> {
-  const response = await fetch(VOTES_API + path, {
+const request = (method: 'PUT' | 'POST', path: string, body: object) =>
+  fetch(VOTES_API + path, {
     method,
     headers: { 'Content-Type': 'application/json', 'X-Lectiomizer-Key': CLIENT_KEY },
     body: JSON.stringify(body),
@@ -55,6 +55,9 @@ async function call(method: 'PUT' | 'POST', path: string, body: object): Promise
     referrerPolicy: 'no-referrer',
     signal: AbortSignal.timeout(10_000),
   });
+
+async function call(method: 'PUT' | 'POST', path: string, body: object): Promise<Tally> {
+  const response = await request(method, path, body);
   // 403 with { optedOut: true } is an answer too (a vote on a teacher who opted out).
   const tally = parseTally(await response.json().catch(() => null));
   if (!tally || (!response.ok && !('optedOut' in tally))) throw new Error(`Bedømmelser: ${response.status}`);
@@ -63,6 +66,22 @@ async function call(method: 'PUT' | 'POST', path: string, body: object): Promise
 
 /** POST, so the ids never end up in a URL. */
 export const fetchTally = (ids: VoteIds) => call('POST', '/v1/tally', ids);
+/** Most teachers per fetchTallies call (the server's limit). */
+export const TALLIES_PER_CALL = 48;
+
+/** Several teachers' tallies in one call (the teacher list), keyed by teacher id. Malformed answers are left out. */
+export async function fetchTallies(ids: Omit<VoteIds, 'teacherId'>, teacherIds: string[]): Promise<Record<string, Tally>> {
+  const response = await request('POST', '/v1/tallies', { ...ids, teacherIds });
+  const json = (await response.json().catch(() => null)) as { tallies?: Record<string, unknown> } | null;
+  if (!response.ok || !json?.tallies || typeof json.tallies !== 'object') throw new Error(`Bedømmelser: ${response.status}`);
+  const out: Record<string, Tally> = {};
+  for (const id of teacherIds) {
+    const tally = parseTally(json.tallies[id]);
+    if (tally) out[id] = tally;
+  }
+  return out;
+}
+
 /** 0 removes the vote. Answers with the new tally. */
 export const castVote = (ids: VoteIds, value: VoteValue) => call('PUT', '/v1/vote', { ...ids, value });
 

@@ -129,6 +129,36 @@ describe('POST /v1/tally', () => {
   });
 });
 
+describe('POST /v1/tallies', () => {
+  const many = (env: Env, studentId: string, teacherIds: string[]) => env.call('POST', '/v1/tallies', { schoolId: '681', studentId, teacherIds });
+
+  it('answers every teacher\'s tally in one call, the same as /v1/tally', async () => {
+    const env = setup();
+    await env.vote('1', 1, '111');
+    await env.vote('2', 1, '111');
+    await env.vote('1', -1, '222');
+    await optOut(env, '333');
+    const res = await many(env, '1', ['111', '222', '333', '444']);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      tallies: { '111': { score: 2, myVote: 1 }, '222': { score: -1, myVote: -1 }, '333': { optedOut: true }, '444': { score: 0, myVote: 0 } },
+    });
+    for (const t of ['111', '222', '333', '444']) expect((await (await many(env, '2', [t])).json()).tallies[t]).toEqual(await (await env.tally('2', t)).json());
+  });
+
+  it('takes up to 48 distinct teachers and rejects malformed input', async () => {
+    const env = setup();
+    const ids = Array.from({ length: 48 }, (_, i) => String(100000000000000 + i));
+    expect((await many(env, '1', ids)).status).toBe(200);
+    expect((await many(env, '1', [...ids, '1'])).status).toBe(400);
+    expect((await many(env, '1', [])).status).toBe(400);
+    expect((await many(env, '1', ['1', '1'])).status).toBe(400);
+    expect((await many(env, '1', ['1x'])).status).toBe(400);
+    expect((await many(env, 'abc', ['1'])).status).toBe(400);
+    expect((await env.call('POST', '/v1/tallies', { schoolId: '681', studentId: '1', teacherIds: ['1'], name: 'Hans' })).status).toBe(400);
+  });
+});
+
 describe('access', () => {
   const ids = { schoolId: '681', teacherId: '1', studentId: '1' };
 

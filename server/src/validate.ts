@@ -31,3 +31,19 @@ export function parseVote(body: unknown): (Ids & { value: VoteValue }) | null {
   if (value !== 1 && value !== -1 && value !== 0) return null;
   return { ...ids, value };
 }
+
+/** Most teachers per POST /v1/tallies. Keeps every query under D1's 100 bound parameters. */
+export const MAX_TEACHERS = 48;
+
+/** The school, the student and up to MAX_TEACHERS distinct teacher ids, or null. Extra keys are rejected. */
+export function parseMany(body: unknown): { schoolId: string; studentId: string; teacherIds: string[] } | null {
+  if (!isObject(body)) return null;
+  if (Object.keys(body).some((k) => k !== 'schoolId' && k !== 'studentId' && k !== 'teacherIds')) return null;
+  const { schoolId, studentId, teacherIds } = body;
+  if (typeof schoolId !== 'string' || !SCHOOL_ID.test(schoolId)) return null;
+  if (typeof studentId !== 'string' || !PERSON_ID.test(studentId)) return null;
+  if (!Array.isArray(teacherIds) || !teacherIds.length || teacherIds.length > MAX_TEACHERS) return null;
+  if (!teacherIds.every((id) => typeof id === 'string' && PERSON_ID.test(id))) return null;
+  if (new Set(teacherIds).size !== teacherIds.length) return null;
+  return { schoolId, studentId, teacherIds };
+}

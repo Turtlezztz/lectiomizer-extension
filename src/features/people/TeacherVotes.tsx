@@ -12,10 +12,13 @@ export const formatScore = (score: number) => (score > 0 ? `+${score}` : score <
  * removes it. Until the browser has granted access to the server it shows a
  * button that asks for it. Renders nothing while turned off or when the server
  * can't be reached.
+ *
+ * compact is a row in the teacher list: smaller, it only shows what
+ * useTeacherTallies fetched, and the list itself asks for the permission.
  */
-export function TeacherVotes({ teacherId, className }: { teacherId: string; className?: string }) {
-  const { enabled, needsPermission, grant, tally, vote } = useTeacherVotes(teacherId);
-  if (needsPermission)
+export function TeacherVotes({ teacherId, className, compact }: { teacherId: string; className?: string; compact?: boolean }) {
+  const { enabled, needsPermission, grant, tally, vote } = useTeacherVotes(teacherId, { fetch: !compact });
+  if (needsPermission && !compact)
     return (
       <button
         type="button"
@@ -29,7 +32,7 @@ export function TeacherVotes({ teacherId, className }: { teacherId: string; clas
   if (!enabled || !tally.data) return null;
   const data = tally.data;
 
-  if ('optedOut' in data) return <p className={cn('text-[12.5px] text-fg-subtle', className)}>Læreren har fravalgt bedømmelser</p>;
+  if ('optedOut' in data) return compact ? null : <p className={cn('text-[12.5px] text-fg-subtle', className)}>Læreren har fravalgt bedømmelser</p>;
 
   const option = (value: 1 | -1) => {
     const chosen = data.myVote === value;
@@ -44,7 +47,8 @@ export function TeacherVotes({ teacherId, className }: { teacherId: string; clas
         disabled={vote.isPending}
         onClick={() => vote.mutate((chosen ? 0 : value) as VoteValue)}
         className={cn(
-          'inline-flex size-7 items-center justify-center rounded-md border transition-colors disabled:opacity-60 [&_svg]:size-3.5',
+          'inline-flex items-center justify-center rounded-md border transition-colors disabled:opacity-60',
+          compact ? 'size-6 [&_svg]:size-3' : 'size-7 [&_svg]:size-3.5',
           chosen
             ? value === 1
               ? 'border-success/40 bg-success-soft text-success'
@@ -58,10 +62,10 @@ export function TeacherVotes({ teacherId, className }: { teacherId: string; clas
   };
 
   return (
-    <div className={cn('flex items-center gap-1.5', className)} role="group" aria-label="Bedømmelse af læreren">
+    <div className={cn('flex items-center', compact ? 'gap-1' : 'gap-1.5', className)} role="group" aria-label="Bedømmelse af læreren">
       {option(1)}
       <span
-        className={cn('min-w-8 text-center text-[13.5px] font-semibold tabular-nums', data.score > 0 ? 'text-success' : data.score < 0 ? 'text-danger' : 'text-fg-muted')}
+        className={cn('text-center font-semibold tabular-nums', compact ? 'min-w-6 text-[12.5px]' : 'min-w-8 text-[13.5px]', data.score > 0 ? 'text-success' : data.score < 0 ? 'text-danger' : 'text-fg-muted')}
         title="👍 minus 👎"
         aria-live="polite"
       >

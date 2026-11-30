@@ -56,6 +56,26 @@ export async function tally(db: D1Database, teacherKey: string, voterKey: string
 }
 
 /**
+ * tally() for several teachers in one batch: pairs of [teacherKey, voterKey], at
+ * most 48 (D1 allows 100 bound parameters per query). Answers in the same order.
+ */
+export async function tallies(db: D1Database, pairs: Array<[teacherKey: string, voterKey: string]>): Promise<Tally[]> {
+  const keys = pairs.map(([t]) => t);
+  const list = keys.map((_, i) => `?${i + 1}`).join(', ');
+  const [opted, sums, mine] = await db.batch<Record<string, string | number>>([
+    db.prepare(`SELECT teacher_key FROM optouts WHERE teacher_key IN (${list})`).bind(...keys),
+    db.prepare(`SELECT teacher_key, SUM(value) AS score FROM votes WHERE teacher_key IN (${list}) GROUP BY teacher_key`).bind(...keys),
+    db
+      .prepare(`SELECT teacher_key, value FROM votes WHERE (teacher_key, voter_key) IN (VALUES ${pairs.map((_, i) => `(?${2 * i + 1}, ?${2 * i + 2})`).join(', ')})`)
+      .bind(...pairs.flat()),
+  ]);
+  const optedOut = new Set((opted?.results ?? []).map((r) => r.teacher_key));
+  const score = new Map((sums?.results ?? []).map((r) => [r.teacher_key, Number(r.score)]));
+  const own = new Map((mine?.results ?? []).map((r) => [r.teacher_key, Number(r.value) as VoteValue]));
+  return keys.map((t) => (optedOut.has(t) ? { optedOut: true } : { score: score.get(t) ?? 0, myVote: own.get(t) ?? 0 }));
+}
+
+/**
  * Counts one vote change on the teacher and returns how many there have been in
  * the current 15-minute window. Older windows are deleted on every call, so a
  * row never outlives the window by more than one vote anywhere.

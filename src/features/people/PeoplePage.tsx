@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { ChevronRight, ExternalLink, Presentation, Search, SearchX, Star, Users, X } from 'lucide-react';
+import { ChevronRight, ExternalLink, Presentation, Search, SearchX, Star, ThumbsUp, Users, X } from 'lucide-react';
 import { Page, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { Avatar } from '@/components/ui/avatar';
@@ -15,6 +15,8 @@ import { compareText, directoryPath, searchEntries, sortEntries, useDirectory, t
 import { favoritesFirst, useFavorites } from './favorites';
 import { usePersonPhoto, useSeen } from './photos';
 import { cn } from '@/lib/cn';
+import { TeacherVotes } from './TeacherVotes';
+import { useTeacherTallies } from './votes';
 
 type Kind = 'elev' | 'laerer';
 
@@ -106,8 +108,23 @@ function PeopleList({ kind, entries }: { kind: Kind; entries: DirectoryEntry[] }
     return out;
   }, [visible, limit, kind, sort]);
 
+  // 👍/👎 for the teachers on screen (favourites + the shown page): a few calls in all, not one per teacher.
+  const shownTeacherIds = useMemo(
+    () => (kind === 'laerer' ? Array.from(new Set([...starred, ...sections.flatMap((s) => s.items)].map((e) => e.id))).sort() : []),
+    [kind, starred, sections],
+  );
+  const votes = useTeacherTallies(shownTeacherIds);
+
   return (
     <div className="space-y-4">
+      {votes.needsPermission && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-border bg-surface-2/60 px-4 py-2.5 text-[13px] text-fg-muted">
+          <span className="min-w-0 flex-1">Giv dine lærere 👍 eller 👎 direkte fra listen.</span>
+          <Button size="sm" variant="secondary" onClick={() => void votes.grant()}>
+            <ThumbsUp /> Vis bedømmelser
+          </Button>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-52 flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle" />
@@ -206,8 +223,10 @@ function PeopleList({ kind, entries }: { kind: Kind; entries: DirectoryEntry[] }
 function PersonRow({ entry, route, kind, starred, onStar }: { entry: DirectoryEntry; route: string; kind: Kind; starred: boolean; onStar: () => void }) {
   const [ref, seen] = useSeen<HTMLLIElement>();
   const photo = usePersonPhoto(kind, entry.id, seen);
+  const teacher = kind === 'laerer';
   return (
     <li ref={ref} className="group/row relative border-b border-border">
+      {teacher && <TeacherVotes teacherId={entry.id} compact className="absolute top-1/2 right-3 z-10 -translate-y-1/2" />}
       <button
         type="button"
         onClick={onStar}
@@ -215,7 +234,9 @@ function PersonRow({ entry, route, kind, starred, onStar }: { entry: DirectoryEn
         aria-label={starred ? `Fjern ${entry.name} fra favoritter` : `Føj ${entry.name} til favoritter`}
         title={starred ? 'Fjern fra favoritter' : 'Føj til favoritter'}
         className={cn(
-          'absolute top-1/2 right-9 z-10 flex size-7 -translate-y-1/2 items-center justify-center rounded-md transition-opacity hover:bg-surface-3 focus-visible:opacity-100',
+          'absolute top-1/2 z-10 flex size-7 -translate-y-1/2 items-center justify-center rounded-md transition-opacity hover:bg-surface-3 focus-visible:opacity-100',
+          // Teachers: left of the 👍/👎, which take the chevron's place.
+          teacher ? 'right-[6.25rem]' : 'right-9',
           starred ? 'text-warning opacity-100' : 'text-fg-subtle opacity-0 group-hover/row:opacity-100',
         )}
       >
@@ -223,7 +244,7 @@ function PersonRow({ entry, route, kind, starred, onStar }: { entry: DirectoryEn
       </button>
       <Link to={route} className="group flex items-center gap-3 py-2.5 pr-4 pl-4 transition-colors hover:bg-surface-2/70">
         <Avatar name={entry.name} src={photo} size={36} />
-        <div className="min-w-0 flex-1 pr-7">
+        <div className={cn('min-w-0 flex-1', teacher ? 'pr-28' : 'pr-7')}>
           <div className="truncate text-[13.5px] font-medium text-fg">{entry.name}</div>
           {entry.code && (
             <div className="truncate text-[12px] text-fg-subtle tabular-nums">
@@ -231,7 +252,7 @@ function PersonRow({ entry, route, kind, starred, onStar }: { entry: DirectoryEn
             </div>
           )}
         </div>
-        <ChevronRight className="size-4 shrink-0 text-fg-subtle opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" />
+        {!teacher && <ChevronRight className="size-4 shrink-0 text-fg-subtle opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" />}
       </Link>
     </li>
   );

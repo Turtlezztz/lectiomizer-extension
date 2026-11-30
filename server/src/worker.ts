@@ -1,10 +1,10 @@
-// The Cloudflare Worker: PUT /v1/vote and POST /v1/tally, nothing else.
+// The Cloudflare Worker: PUT /v1/vote, POST /v1/tally and POST /v1/tallies, nothing else.
 // No request logging, no analytics. Raw ids are hashed at once and never
 // stored or logged; client IPs only reach the in-memory rate limiter.
-import { BURST_VOTES, bump, migrate, setVote, tally, type D1Database } from './db.ts';
+import { BURST_VOTES, bump, migrate, setVote, tallies, tally, type D1Database } from './db.ts';
 import { safeEqual, teacherKey, voterKey } from './keys.ts';
 import { clientHash, RateLimiter } from './rate-limit.ts';
-import { parseIds, parseVote, type Ids } from './validate.ts';
+import { parseIds, parseMany, parseVote, type Ids } from './validate.ts';
 
 export interface Env {
   DB: D1Database;
@@ -21,6 +21,8 @@ export interface Env {
 export const DEFAULT_ORIGINS = ['chrome-extension://bcjodfpidkofibnfmdobgdmgdelekhdc', 'moz-extension://*', 'safari-web-extension://*'];
 export const KEY_HEADER = 'X-Lectiomizer-Key';
 const MAX_BODY = 512;
+/** POST /v1/tallies carries up to 48 teacher ids. */
+const MAX_MANY_BODY = 1024;
 
 /** Exact origins, or a prefix ending in * (moz-extension://* — Firefox ids are random per install). */
 export const originAllowed = (origin: string, allowed: string[]) => allowed.some((a) => (a.endsWith('*') ? origin.startsWith(a.slice(0, -1)) : origin === a));
@@ -53,7 +55,7 @@ export function createWorker() {
 
       const url = new URL(request.url);
       const route = `${request.method} ${url.pathname}`;
-      if (route !== 'PUT /v1/vote' && route !== 'POST /v1/tally') return json({ error: 'not_found' }, 404);
+      if (route !== 'PUT /v1/vote' && route !== 'POST /v1/tally' && route !== 'POST /v1/tallies') return json({ error: 'not_found' }, 404);
       // A speed bump against casual scripts, not authentication: the key ships inside the extension.
       if (!safeEqual(request.headers.get(KEY_HEADER) ?? '', env.CLIENT_KEY)) return json({ error: 'key' }, 401);
 
@@ -62,9 +64,10 @@ export function createWorker() {
       const client = await clientHash(request.headers.get('CF-Connecting-IP') ?? 'unknown');
       if (!calls.hit(client)) return json({ error: 'rate_limited' }, 429);
 
-      if (Number(request.headers.get('Content-Length') ?? 0) > MAX_BODY) return json({ error: 'too_large' }, 413);
+      const maxBody = route === 'POST /v1/tallies' ? MAX_MANY_BODY : MAX_BODY;
+      if (Number(request.headers.get('Content-Length') ?? 0) > maxBody) return json({ error: 'too_large' }, 413);
       const text = await request.text();
-      if (text.length > MAX_BODY) return json({ error: 'too_large' }, 413);
+      if (text.length > maxBody) return json({ error: 'too_large' }, 413);
       let body: unknown;
       try {
         body = JSON.parse(text);
@@ -82,6 +85,18 @@ export function createWorker() {
           const tKey = await teacherKey(env.PEPPER, ids.schoolId, ids.teacherId);
           return { tKey, vKey: await voterKey(env.PEPPER, ids.schoolId, ids.studentId, tKey) };
         };
+
+        if (route === 'POST /v1/tallies') {
+          // The teacher list: every teacher's tally in one call, keyed by teacher id.
+          const input = parseMany(body);
+          if (!input) return json({ error: 'invalid' }, 400);
+          const pairs = await Promise.all(input.teacherIds.map(async (teacherId) => {
+            const { tKey, vKey } = await keysOf({ schoolId: input.schoolId, teacherId, studentId: input.studentId });
+            return [tKey, vKey] as [string, string];
+          }));
+          const answers = await tallies(env.DB, pairs);
+          return json({ tallies: Object.fromEntries(input.teacherIds.map((id, i) => [id, answers[i]])) });
+        }
 
         if (route === 'POST /v1/tally') {
           const input = parseIds(body);
