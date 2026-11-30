@@ -41,3 +41,17 @@ export function readGroups(json) {
   }
   return Array.from(out.values());
 }
+
+/** The holds (HE<holdelementid>) in the same search data: [{ id, name }], own afdeling first. */
+export function readHolds(json) {
+  const data = typeof json === 'string' ? JSON.parse(json) : json;
+  const items = (Array.isArray(data?.items) ? data.items : []).filter(i => Array.isArray(i) && /^HE\d+$/.test(String(i[1])));
+  const out = new Map();
+  for (const i of [...items.filter(i => String(i[3]) === '11'), ...items.filter(i => String(i[3]) !== '11')]) {
+    const id = String(i[1]).slice(2);
+    const name = String(i[0] || '').replace(/\s+/g, ' ').trim();
+    if (!name || out.has(id)) continue;
+    out.set(id, { id, name });
+  }
+  return Array.from(out.values());
+}

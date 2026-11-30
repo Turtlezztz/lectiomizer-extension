@@ -17,6 +17,7 @@ import { DayStrip } from '@/features/schedule/DayStrip';
 import { holdsOf, nowStatus, parseRef, usePerson, type PersonRef } from './person';
 import { schedulePath } from './directory';
 import { CardPopover } from './CardPopover';
+import { HoldLink } from '@/features/groups/HoldLink';
 
 /**
  * A clickable name (or avatar). Safe inside links and buttons: the click opens
@@ -143,7 +144,7 @@ function PersonCard({ person, onNavigate }: { person: PersonRef; onNavigate: () 
         {holds.length > 0 && (
           <section>
             <h4 className="mb-1.5 text-[12px] font-medium text-fg-subtle">Hold</h4>
-            <HoldChips holds={holds} />
+            <HoldChips holds={holds} onNavigate={onNavigate} />
           </section>
         )}
       </div>
@@ -209,7 +210,7 @@ function NowBox({ week, now, onNavigate }: { week: ReturnType<typeof usePerson>[
 
 const MAX_HOLDS = 14;
 
-function HoldChips({ holds }: { holds: string[] }) {
+function HoldChips({ holds, onNavigate }: { holds: string[]; onNavigate?: () => void }) {
   const [all, setAll] = useState(false);
   const shown = all ? holds : holds.slice(0, MAX_HOLDS);
   return (
@@ -217,9 +218,11 @@ function HoldChips({ holds }: { holds: string[] }) {
       {shown.map((h) => {
         const c = subjectColor(h);
         return (
-          <li key={h} className="inline-flex h-[22px] items-center gap-1.5 rounded-full px-2 text-[11.5px] font-medium" style={{ background: c.bg, color: c.fg }}>
-            <span aria-hidden className="size-1.5 rounded-full" style={{ background: c.bar }} />
-            {h}
+          <li key={h}>
+            <HoldLink name={h} onNavigate={onNavigate} className="inline-flex h-[22px] items-center gap-1.5 rounded-full px-2 text-[11.5px] font-medium" linkClassName="hover:brightness-95" style={{ background: c.bg, color: c.fg }}>
+              <span aria-hidden className="size-1.5 rounded-full" style={{ background: c.bar }} />
+              {h}
+            </HoldLink>
           </li>
         );
       })}

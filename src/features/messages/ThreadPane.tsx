@@ -38,6 +38,7 @@ import { AttachmentView } from './AttachmentView';
 import { embedsIn } from '@/components/embeds';
 import { EmbedView } from '@/components/LinkEmbeds';
 import { Person as PersonLink } from '@/features/people/PersonPopover';
+import { HoldLink } from '@/features/groups/HoldLink';
 
 const MENU_ICONS: Record<string, typeof Pencil> = {
   edit: Pencil,
@@ -133,13 +134,7 @@ function PeopleRow({
       <dt className="w-14 shrink-0 pt-1 text-fg-subtle">{label}</dt>
       <dd className="flex min-w-0 flex-1 flex-wrap gap-1.5">
         {groups.map((g) => (
-          <span key={g.full} className="flex items-center gap-1.5 rounded-full bg-surface-2 py-0.5 pr-2.5 pl-0.5 text-fg" title={g.full}>
-            <span aria-hidden className="inline-flex size-[22px] items-center justify-center rounded-full bg-surface-3 text-fg-muted">
-              <Users className="size-3" />
-            </span>
-            {g.name}
-            {g.kind && <span className="text-fg-subtle">{g.kind.toLowerCase()}</span>}
-          </span>
+          <GroupChip key={g.full} group={g} />
         ))}
         {people.map((p) => (
           <span key={personKey(p)} className="flex items-center gap-1.5 rounded-full bg-surface-2 py-0.5 pr-2.5 pl-0.5 text-fg" title={p.full}>
@@ -150,6 +145,25 @@ function PeopleRow({
         ))}
       </dd>
     </div>
+  );
+}
+
+/** A team, class or group the thread went to; a link to its schedule when Lectio's search data knows it. */
+function GroupChip({ group }: { group: RecipientGroup }) {
+  return (
+    <HoldLink
+      name={group.full.replace(/^(Gruppen|Holdet|Klassen)\s+/, '')}
+      kind={group.kind}
+      title={group.full}
+      className="flex items-center gap-1.5 rounded-full bg-surface-2 py-0.5 pr-2.5 pl-0.5 text-fg"
+      linkClassName="transition-colors hover:bg-surface-3"
+    >
+      <span aria-hidden className="inline-flex size-[22px] items-center justify-center rounded-full bg-surface-3 text-fg-muted">
+        <Users className="size-3" />
+      </span>
+      {group.name}
+      {group.kind && <span className="text-fg-subtle">{group.kind.toLowerCase()}</span>}
+    </HoldLink>
   );
 }
 

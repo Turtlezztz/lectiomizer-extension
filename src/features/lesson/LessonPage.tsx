@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { HoldLink, HoldLinks } from '@/features/groups/HoldLink';
 import {
   ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Clock, ExternalLink, FileText, Layers, Link2, MapPin, Paperclip, StickyNote, Users, UserRound,
 } from 'lucide-react';
@@ -123,7 +124,7 @@ function LessonContent({ loaded, href }: { loaded: Loaded<ActivityData>; href: s
           <div className="min-w-0 flex-1">
             <div className="mb-1.5 flex flex-wrap items-center gap-2">
               {lesson?.holds.map((h) => (
-                <span key={h} className="inline-flex h-5 items-center rounded-full px-2 text-[11.5px] font-semibold text-fg" style={{ background: `color-mix(in oklch, ${color.bar} 20%, transparent)` }}>{h}</span>
+                <HoldLink key={h} name={h} className="inline-flex h-5 items-center rounded-full px-2 text-[11.5px] font-semibold text-fg" linkClassName="hover:brightness-95" style={{ background: `color-mix(in oklch, ${color.bar} 20%, transparent)` }} />
               ))}
               {lesson?.status === 'cancelled' && <Badge tone="danger">Aflyst</Badge>}
               {lesson?.status === 'changed' && <Badge tone="warning">Ændret</Badge>}
@@ -135,7 +136,7 @@ function LessonContent({ loaded, href }: { loaded: Loaded<ActivityData>; href: s
               )}
               {lesson?.room && <Meta icon={<MapPin />} label="Lokale"><Rooms rooms={lesson.room} day={dateFromShort(lesson.date, new Date())} /></Meta>}
               {!!lesson?.teachers.length && <Meta icon={<UserRound />} label="Lærere"><People names={lesson.teachers} kind="laerer" /></Meta>}
-              {!!lesson?.holds.length && <Meta icon={<Users />} label="Hold">{lesson.holds.join(', ')}</Meta>}
+              {!!lesson?.holds.length && <Meta icon={<Users />} label="Hold"><HoldLinks names={lesson.holds} /></Meta>}
             </dl>
           </div>
           <Button size="sm" variant="secondary" asChild className="self-start">

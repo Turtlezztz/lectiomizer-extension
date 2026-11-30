@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { parseDocument } from '@/lib/lectio/client';
-import { groupKind, readGroups, readGroupSourceUrl } from '@/lib/lectio/readers/groups.js';
+import { groupKind, readGroups, readGroupSourceUrl, readHolds } from '@/lib/lectio/readers/groups.js';
 import { isGroupPage, readTeamTitle } from '@/lib/lectio/readers/teams.js';
-import { groupGroups, searchGroups, type Group } from '@/features/groups/groups';
+import { groupGroups, holdRouteFor, searchGroups, type Group } from '@/features/groups/groups';
 
 const L = 'https://www.lectio.dk/lectio/123/';
 
@@ -81,5 +81,29 @@ describe('searchGroups / groupGroups', () => {
       ['other', ['3']],
       ['class', ['2', '1']],
     ]);
+  });
+});
+
+describe('readHolds and holdRouteFor', () => {
+  const json = {
+    items: [
+      ['L1a1 MA', 'HE1', '', '11', ' fhe', null, true],
+      ['B1a1 MA', 'HE2', '', '21', ' fhe', null, true],
+      ['Alle L3d-elever', 'GE10', '', '11', 'groupbuiltin fhe', null, true],
+      ['Alle 3. HTX-elever (Lyn)', 'GE11', '', '11', 'groupbuiltin fhe', null, true],
+    ],
+  };
+  it('reads holds', () => {
+    expect(readHolds(json)).toEqual([{ id: '1', name: 'L1a1 MA' }, { id: '2', name: 'B1a1 MA' }]);
+  });
+  const index = {
+    groups: new Map([['alle l3d-elever', '10'], ['alle 3. htx-elever (lyn)', '11']]),
+    holds: new Map([['l1a1 ma', '1']]),
+  };
+  it('links message recipients by name', () => {
+    expect(holdRouteFor(index, 'Gruppe', 'Alle 3. HTX-elever (Lyn)')).toBe('/groups/11');
+    expect(holdRouteFor(index, 'Hold', 'L1a1 MA')).toBe('/teams/1');
+    expect(holdRouteFor(index, 'Klasse', 'L3d')).toBe('/groups/10');
+    expect(holdRouteFor(index, 'Gruppe', 'Ukendt')).toBeNull();
   });
 });
