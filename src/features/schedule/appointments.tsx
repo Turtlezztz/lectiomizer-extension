@@ -2,7 +2,7 @@
 // their schedule, seen by no one else. They open in a dialog over the schedule,
 // addressed by ?aftale=<aftaleid> (or ?aftale=ny), and are saved and deleted
 // through Lectio's own privat_aftale.aspx form.
-import { createContext, useContext, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { useMutation, useQueryClient, type Query } from '@tanstack/react-query';
 import { Dialog } from 'radix-ui';
@@ -58,9 +58,13 @@ export function defaultStart(day: Date | null, now = new Date()): string {
 
 // ------------------------------------------------------------------ opening
 
+type LoadedForm = { doc: Document; offline?: unknown };
+
 interface Opener {
   /** Opens an existing appointment, or a new one starting at `start`. */
   open: (target: { id: string } | { start: string }) => void;
+  /** Closes the dialog and deletes in the background; the appointment is hidden meanwhile. */
+  remove: (loaded: LoadedForm, id: string, title: string) => void;
 }
 const OpenerContext = createContext<Opener | null>(null);
 export const useAppointmentOpener = () => useContext(OpenerContext);
@@ -78,8 +82,27 @@ export function useAppointmentHref(lesson: Lesson): string | null {
   return `/schedule?${params}`;
 }
 
+// Appointments being deleted: hidden from the schedule until Lectio has answered.
+let deleting: ReadonlySet<string> = new Set();
+const deletingListeners = new Set<() => void>();
+function markDeleting(id: string, on: boolean) {
+  const next = new Set(deleting);
+  if (on) next.add(id);
+  else next.delete(id);
+  deleting = next;
+  for (const listener of deletingListeners) listener();
+}
+const subscribeDeleting = (listener: () => void) => {
+  deletingListeners.add(listener);
+  return () => deletingListeners.delete(listener);
+};
+/** Ids (aftaleid) of private appointments being deleted right now. */
+export const useDeletingAppointments = () => useSyncExternalStore(subscribeDeleting, () => deleting, () => deleting);
+
 /** The dialog for ?aftale=…, plus a context so blocks and buttons can open it. */
 export function AppointmentProvider({ children }: { children: ReactNode }) {
+  const client = useQueryClient();
+  const [failure, setFailure] = useState<string | null>(null);
   const [params, setParams] = useSearchParams();
   const current = params.get(PARAM);
   const [draftStart, setDraftStart] = useState<string | null>(null);
@@ -102,13 +125,30 @@ export function AppointmentProvider({ children }: { children: ReactNode }) {
           setParam(NEW);
         }
       },
+      remove: (loaded, id, title) => {
+        setFailure(null);
+        markDeleting(id, true);
+        setParam(null);
+        submit(loaded, { target: APPOINTMENT_DELETE, argument: 'Delete' }, 'Lectio slettede den ikke.')
+          .then(() => client.invalidateQueries({ predicate: showsSchedule }))
+          .catch((error: Error) => setFailure(`“${title || 'Aftalen'}” blev ikke slettet. ${error.message}`))
+          .finally(() => markDeleting(id, false));
+      },
     }),
-    [setParams],
+    [setParams, client],
   );
   return (
     <OpenerContext.Provider value={opener}>
       {children}
       {current && <AppointmentDialog key={current} id={current === NEW ? null : current} draftStart={draftStart} onClose={() => setParam(null)} />}
+      {failure && (
+        <div role="alert" className="fixed bottom-4 left-1/2 z-50 flex w-[min(440px,calc(100vw-32px))] -translate-x-1/2 items-start gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-[13px] text-danger-soft-fg shadow-pop animate-pop">
+          <span className="flex-1">{failure}</span>
+          <button type="button" onClick={() => setFailure(null)} aria-label="Luk" className="rounded p-0.5 text-fg-subtle hover:bg-surface-2 hover:text-fg">
+            <X className="size-3.5" />
+          </button>
+        </div>
+      )}
     </OpenerContext.Provider>
   );
 }
@@ -122,15 +162,18 @@ const showsSchedule = (q: Query) => {
   return kind === 'lectio' && typeof url === 'string' && /\/(skemany|forside|privat_aftale)\.aspx/i.test(url);
 };
 
-function useAppointmentActions(loaded: { doc: Document; offline?: unknown } | undefined) {
+/** Posts the appointment form back to Lectio; throws with Lectio's own errors when it shows the form again. */
+async function submit(loaded: LoadedForm | undefined, options: Parameters<typeof postback>[1], failed = 'Lectio gemte ikke aftalen. Tjek felterne og prøv igen.') {
+  if (!loaded) throw new Error('Aftalen er ikke hentet endnu');
+  if (loaded.offline) throw new Error('Lectio kan ikke nås lige nu. Prøv igen, når du er online.');
+  const doc = await postback(loaded.doc, options);
+  // Lectio sends a saved form on to the schedule; a form it shows again was not saved.
+  if (isAppointmentPage(doc)) throw new Error(appointmentErrors(doc).join(' ') || failed);
+}
+
+function useAppointmentSave(loaded: LoadedForm | undefined) {
   const client = useQueryClient();
-  const run = async (options: Parameters<typeof postback>[1]) => {
-    if (!loaded) throw new Error('Aftalen er ikke hentet endnu');
-    if (loaded.offline) throw new Error('Lectio kan ikke nås lige nu. Prøv igen, når du er online.');
-    const doc = await postback(loaded.doc, options);
-    // Lectio sends a saved form on to the schedule; a form it shows again was not saved.
-    if (isAppointmentPage(doc)) throw new Error(appointmentErrors(doc).join(' ') || 'Lectio gemte ikke aftalen. Tjek felterne og prøv igen.');
-  };
+  const run = (options: Parameters<typeof postback>[1]) => submit(loaded, options);
   const done = () => client.invalidateQueries({ predicate: showsSchedule });
   const save = useMutation({
     mutationFn: (value: { title: string; start: string; end: string; comment: string }) => {
@@ -150,8 +193,7 @@ function useAppointmentActions(loaded: { doc: Document; offline?: unknown } | un
     },
     onSuccess: done,
   });
-  const remove = useMutation({ mutationFn: () => run({ target: APPOINTMENT_DELETE, argument: 'Delete' }), onSuccess: done });
-  return { save, remove };
+  return save;
 }
 
 // ------------------------------------------------------------------ dialog
@@ -164,9 +206,10 @@ function AppointmentDialog({ id, draftStart, onClose }: { id: string | null; dra
   // Always a fresh form: Lectio's viewstate must match what is saved.
   const page = useLectioPage(path, read, { staleTime: 0, gcTime: 0, refetchOnWindowFocus: false });
   const loaded = page.data;
-  const { save, remove } = useAppointmentActions(loaded);
-  const busy = save.isPending || remove.isPending;
-  const error = (save.error || remove.error) as Error | null;
+  const save = useAppointmentSave(loaded);
+  const opener = useAppointmentOpener();
+  const busy = save.isPending;
+  const error = save.error as Error | null;
   const [confirming, setConfirming] = useState(false);
 
   const [title, setTitle] = useState('');
@@ -305,8 +348,8 @@ function AppointmentDialog({ id, draftStart, onClose }: { id: string | null; dra
                 {!isNew && loaded?.data.canDelete && (
                   confirming ? (
                     <span className="flex items-center gap-1.5">
-                      <Button size="sm" variant="danger" disabled={busy} onClick={() => remove.mutate(undefined, { onSuccess: onClose })}>
-                        {remove.isPending ? <Loader2 className="animate-spin" /> : <Trash2 />} Slet aftalen
+                      <Button size="sm" variant="danger" disabled={busy} onClick={() => loaded && id && opener?.remove(loaded, id, title)}>
+                        <Trash2 /> Slet aftalen
                       </Button>
                       <Button size="sm" variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>
                         Fortryd

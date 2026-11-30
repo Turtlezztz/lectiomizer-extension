@@ -13,8 +13,8 @@ import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { Skeleton } from '@/components/ui/skeleton';
-import { toLessons, dominant, modulesOnly, type Lesson, type RawLesson } from './lessons';
-import { AppointmentProvider, defaultStart, useAppointmentOpener } from './appointments';
+import { toLessons, dominant, modulesOnly, appointmentId, type Lesson, type RawLesson } from './lessons';
+import { AppointmentProvider, defaultStart, useAppointmentOpener, useDeletingAppointments } from './appointments';
 import { WeekGrid, WeekGridSkeleton, type Day } from './WeekGrid';
 import { HiddenNotesBadge, useDayNotesMode, type DayNote } from './day-notes';
 import { AgendaSkeleton, DayAgenda, DayPicker } from './DayAgenda';
@@ -81,7 +81,9 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
   const path = weekPath(base, requested);
   const { data, isPending, error, refetch } = useLectioPage(path, read);
 
-  const allLessons = useMemo(() => toLessons(data?.data), [data]);
+  // Private appointments being deleted in the background are gone already.
+  const deleting = useDeletingAppointments();
+  const allLessons = useMemo(() => toLessons(data?.data).filter((l) => !deleting.has(appointmentId(l) ?? '')), [data, deleting]);
   const notesByDay = useMemo(() => {
     const map = new Map<string, DayNote[]>();
     if (data?.doc) for (const n of readDayNotes(data.doc) as DayNote[]) map.set(n.date, [...(map.get(n.date) || []), n]);
