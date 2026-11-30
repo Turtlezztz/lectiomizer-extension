@@ -90,6 +90,12 @@ function cardPosition(rect: DOMRect | null, cardH: number): React.CSSProperties 
   const vh = window.innerHeight;
   const w = Math.min(CARD_W, vw - 32);
   if (!rect) return { width: w, left: (vw - w) / 2, top: Math.max(16, (vh - cardH) / 2) };
+  // Phones: a centred card above or below the spotlight, so it doesn't jump sideways between steps.
+  if (vw < CARD_W + 2 * GAP + 32 * 2) {
+    const below = rect.bottom + PAD + GAP;
+    const top = below + cardH + 16 <= vh ? below : Math.max(16, rect.top - PAD - GAP - cardH);
+    return { width: w, left: (vw - w) / 2, top };
+  }
   const clampX = (x: number) => Math.min(Math.max(16, x), vw - w - 16);
   const clampY = (y: number) => Math.min(Math.max(16, y), vh - cardH - 16);
   if (rect.right + GAP + w + 16 <= vw) return { width: w, left: rect.right + PAD + GAP, top: clampY(rect.top + rect.height / 2 - cardH / 2) };
@@ -184,7 +190,7 @@ export function Tour({ paletteOpen, openPalette }: { paletteOpen: boolean; openP
       title: 'Overblikket',
       body: (
         <>
-          Her ser du dagens moduler, hvad der sker nu, kommende afleveringer og nye beskeder. Tryk <b>Tilpas</b> øverst til højre for at flytte rundt på kortene eller skjule dem.
+          Her ser du dagens moduler, hvad der sker nu, kommende afleveringer og nye beskeder. Tryk <b>Tilpas</b> for at flytte rundt på kortene eller skjule dem.
         </>
       ),
     },
@@ -193,11 +199,13 @@ export function Tour({ paletteOpen, openPalette }: { paletteOpen: boolean; openP
       target: 'search',
       title: triedSearch ? 'Sådan!' : 'Prøv at søge',
       body: triedSearch ? (
-        <>Søgningen finder sider, elever, lærere, hold og lokaler. Den er der altid – lige meget hvor du er.</>
-      ) : (
+        <>Søgningen finder sider, elever, lærere, hold og lokaler. Den er altid lige ved hånden, uanset hvilken side du er på.</>
+      ) : desktop ? (
         <>
           Tryk <Kbd>{MOD}</Kbd> + <Kbd>K</Kbd> eller klik på feltet for at finde en side, en lærer, et hold eller et lokale. Luk søgningen igen med <Kbd>Esc</Kbd>.
         </>
+      ) : (
+        <>Tryk på forstørrelsesglasset for at finde en side, en lærer, et hold eller et lokale.</>
       ),
     },
     {
@@ -298,17 +306,20 @@ export function Tour({ paletteOpen, openPalette }: { paletteOpen: boolean; openP
     if (cardRef.current) setCardH(cardRef.current.offsetHeight);
   });
   useEffect(() => {
-    cardRef.current?.querySelector<HTMLElement>('[data-tour-next]')?.focus({ preventScroll: true });
+    // The card itself, not its button: Enter/→ still step on, and the button doesn't wear a focus ring on every step.
+    cardRef.current?.focus({ preventScroll: true });
   }, [index, ready]);
 
   if (!active || !ready || paletteOpen) return null;
 
-  const spot = rect && {
-    left: rect.left - PAD,
-    top: rect.top - PAD,
-    width: rect.width + PAD * 2,
-    height: rect.height + PAD * 2,
-  };
+  // Kept 2px inside the viewport, so the outline isn't cut off at the screen edge (phone header buttons).
+  const spot = rect && (() => {
+    const left = Math.max(2, rect.left - PAD);
+    const top = Math.max(2, rect.top - PAD);
+    const right = Math.min(window.innerWidth - 2, rect.right + PAD);
+    const bottom = Math.min(window.innerHeight - 2, rect.bottom + PAD);
+    return { left, top, width: right - left, height: bottom - top };
+  })();
   const interactive = step.id === 'search' && !triedSearch;
 
   return (
@@ -341,10 +352,11 @@ export function Tour({ paletteOpen, openPalette }: { paletteOpen: boolean; openP
       <div
         ref={cardRef}
         data-tour-card
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="tour-title"
-        className="absolute rounded-2xl border border-border bg-surface p-5 shadow-pop transition-[top,left] duration-300 ease-out animate-pop"
+        className="absolute rounded-2xl border border-border bg-surface p-5 shadow-pop outline-none transition-[top,left] duration-300 ease-out animate-pop"
         style={cardPosition(rect, cardH)}
         key={step.id}
       >
@@ -352,25 +364,28 @@ export function Tour({ paletteOpen, openPalette }: { paletteOpen: boolean; openP
           <X className="size-4" />
         </button>
         <h2 id="tour-title" className="pr-6 text-[16px] font-semibold tracking-[-0.01em]">{step.title}</h2>
-        <div className="mt-1.5 text-[13.5px] leading-relaxed text-fg-muted">{step.body}</div>
-        <div className="mt-5 flex items-center gap-2">
+        <div className="mt-1.5 text-[13.5px] leading-relaxed text-pretty text-fg-muted">{step.body}</div>
+        {/* The buttons wrap onto their own line when dots + both buttons don't fit (phones, first step). */}
+        <div className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-3">
           <div className="flex flex-1 gap-1" aria-label={`Trin ${index + 1} af ${steps.length}`}>
             {steps.map((s, i) => (
-              <span key={s.id} className={cn('h-1.5 rounded-full transition-all', i === index ? 'w-4 bg-accent' : i < index ? 'w-1.5 bg-accent/50' : 'w-1.5 bg-border-strong')} />
+              <span key={s.id} className={cn('h-1.5 shrink-0 rounded-full transition-all', i === index ? 'w-4 bg-accent' : i < index ? 'w-1.5 bg-accent/50' : 'w-1.5 bg-border-strong')} />
             ))}
           </div>
-          {index === 0 ? (
-            <Button variant="ghost" size="sm" onClick={finish}>Spring over</Button>
-          ) : (
-            <Button variant="ghost" size="sm" onClick={back} aria-label="Tilbage"><ArrowLeft /></Button>
-          )}
-          {interactive ? (
-            <Button variant="ghost" size="sm" data-tour-next onClick={next}>Senere</Button>
-          ) : (
-            <Button variant="primary" size="sm" data-tour-next onClick={next}>
-              {index === 0 ? 'Vis mig rundt' : last ? 'Kom i gang' : 'Næste'} {!last && <ArrowRight />}
-            </Button>
-          )}
+          <div className="ml-auto flex items-center gap-2">
+            {index === 0 ? (
+              <Button variant="ghost" size="sm" onClick={finish}>Spring over</Button>
+            ) : (
+              <Button variant="ghost" size="sm" onClick={back} aria-label="Tilbage"><ArrowLeft /></Button>
+            )}
+            {interactive ? (
+              <Button variant="ghost" size="sm" data-tour-next onClick={next}>Senere</Button>
+            ) : (
+              <Button variant="primary" size="sm" data-tour-next onClick={next}>
+                {index === 0 ? 'Vis mig rundt' : last ? 'Kom i gang' : 'Næste'} {!last && <ArrowRight />}
+              </Button>
+            )}
+          </div>
         </div>
       </div>
     </div>
