@@ -84,9 +84,9 @@ export function pinnedFirst<T extends { id: string }>(rows: T[], pins: string[])
 
 // ------------------------------------------------------------ search in cached threads
 
-/** The thread id of a cached beskeder2.aspx?type=showthread&id=… page. */
+/** The thread id of a cached beskeder2.aspx?type=visbesked&id=… page (or the old type=showthread). */
 export function threadIdFromUrl(url: string): string | null {
-  return /[?&]type=showthread\b/i.test(url) ? (url.match(/[?&]id=([^&#]+)/)?.[1] ?? null) : null;
+  return /[?&]type=(?:visbesked|showthread)\b/i.test(url) ? (url.match(/[?&]id=([^&#]+)/)?.[1] ?? null) : null;
 }
 
 /** Everything searchable in an opened thread: its subject, people and message texts. */

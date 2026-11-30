@@ -62,7 +62,7 @@ const demoAccount: AccountState = {
       lesson: { id: 'absid:102', start: '2026-11-16T10:00', end: '2026-11-16T11:30', title: 'Prøve', holds: ['3a Ma'], rooms: ['B14'], teachers: ['tn'], href: 'https://www.lectio.dk/lectio/123/aktivitet/aktivitetforside2.aspx?absid=102' },
       before: { id: 'absid:102', start: '2026-11-16T10:00', end: '2026-11-16T11:30', title: 'Prøve', holds: ['3a Ma'], rooms: ['B21'], teachers: ['tn'] },
     },
-    { id: 'd2', kind: 'message', createdAt: t0 - 2 * h, read: false, item: { id: 'm1', title: 'Ekskursion fredag', href: 'https://www.lectio.dk/lectio/123/beskeder2.aspx?type=showthread&id=0', description: 'Lene Madsen' } },
+    { id: 'd2', kind: 'message', createdAt: t0 - 2 * h, read: false, item: { id: 'm1', title: 'Ekskursion fredag', href: 'https://www.lectio.dk/lectio/123/beskeder2.aspx?type=visbesked&id=0', description: 'Lene Madsen' } },
     {
       id: 'd3', kind: 'cancelled', createdAt: t0 - 5 * h, read: false,
       lesson: { id: 'absid:103', start: '2026-11-17T08:15', end: '2026-11-17T09:45', holds: ['3a En'], rooms: ['C03'], href: 'https://www.lectio.dk/lectio/123/aktivitet/aktivitetforside2.aspx?absid=103' },

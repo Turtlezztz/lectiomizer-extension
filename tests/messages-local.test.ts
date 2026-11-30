@@ -83,6 +83,7 @@ describe('pinned threads', () => {
 
 describe('searching cached threads', () => {
   it('finds the thread id of a cached thread page', () => {
+    expect(threadIdFromUrl('https://www.lectio.dk/lectio/123/beskeder2.aspx?type=visbesked&id=986')).toBe('986');
     expect(threadIdFromUrl('https://www.lectio.dk/lectio/123/beskeder2.aspx?type=showthread&id=987')).toBe('987');
     expect(threadIdFromUrl('https://www.lectio.dk/lectio/123/beskeder2.aspx?mappeid=-70')).toBeNull();
   });

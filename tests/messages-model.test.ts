@@ -29,7 +29,7 @@ describe('messages model', () => {
   it('builds Lectio paths', () => {
     expect(listPath(null)).toBe('beskeder2.aspx');
     expect(listPath('-40')).toBe('beskeder2.aspx?mappeid=-40');
-    expect(threadPath('12')).toBe('beskeder2.aspx?type=showthread&id=12');
+    expect(threadPath('12')).toBe('beskeder2.aspx?type=visbesked&id=12');
     expect(composePath('T1')).toBe('beskeder2.aspx?type=nybesked&sendids=T1');
   });
 

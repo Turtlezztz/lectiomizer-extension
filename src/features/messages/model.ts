@@ -22,7 +22,7 @@ export function threadIdOf(row: Pick<MessageRow, 'open'>, index: number): string
 }
 
 export const listPath = (folder?: string | null) => (folder ? `beskeder2.aspx?mappeid=${encodeURIComponent(folder)}` : 'beskeder2.aspx');
-export const threadPath = (id: string) => `beskeder2.aspx?type=showthread&id=${encodeURIComponent(id)}`;
+export const threadPath = (id: string) => `beskeder2.aspx?type=visbesked&id=${encodeURIComponent(id)}`;
 export const composePath = (to?: string | null) => `beskeder2.aspx?type=nybesked${to ? `&sendids=${encodeURIComponent(to)}` : ''}`;
 
 /** Lower case without accents, so "Bjørn" is found by "bjorn" and "José" by "jose". */

@@ -13,7 +13,7 @@ const norm = (raw: string) => {
 };
 const load = async (url: string) => {
   // scripts/gen-fixtures.mjs writes one open thread, under ?demo=traad.
-  const key = /type=showthread/i.test(url) ? '/lectio/123/beskeder2.aspx?demo=traad' : norm(url);
+  const key = /type=visbesked/i.test(url) ? '/lectio/123/beskeder2.aspx?demo=traad' : norm(url);
   const file = index[key] || Object.entries(index).find(([k]) => k.split('?')[0] === key.split('?')[0])?.[1];
   if (!file) throw new Error('no fixture ' + key);
   return parseDocument(readFileSync('fixtures/' + file, 'utf8'), url);
