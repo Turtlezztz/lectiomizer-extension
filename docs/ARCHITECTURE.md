@@ -42,6 +42,8 @@ src/
   features/teams/   Hold: every team (FindSkema.aspx?type=hold, one page per subject), its week schedule
                     (SkemaNy.aspx?type=holdelement) and teachers + students (subnav/members.aspx)
   features/rooms/   Lokaler: room list with live booked/free status from each room's week schedule
+  lib/takeover.ts   "Åbn Lectiomizer i stedet for Lectio" (off by default): a declarativeNetRequest session rule
+                    redirects Lectio's front door to app.html; tabs that have shown Lectio are excluded (background.ts)
   lib/nav.ts        useBack(fallback): "Tilbage" via in-app history, else a fallback route
   lib/agent/         the Assistent and the MCP bridge
     tool-specs.js   the read-only Lectio tools as plain data (names, descriptions, JSON Schema); shared with mcp/server.mjs

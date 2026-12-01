@@ -12,6 +12,7 @@ import { BRIDGE_KEY, loadBridge, startBridge, type BridgeRunner } from '@/lib/ag
 import { runToolHere } from '@/lib/agent/run-tool';
 import { getItem } from '@/lib/storage';
 import { POPUP_PATH, usesPopup } from './popup/model';
+import { isLectioUrl, isLoginPage, TAKEOVER_RULE_ID, takeoverRule } from '@/lib/takeover';
 
 const APP_PATH = '/app.html';
 const ALARM = 'lectio-check';
@@ -105,6 +106,41 @@ async function syncToolbarPopup() {
   }
 }
 
+// ---------------------------------------------------------------- "Åbn Lectiomizer i stedet for Lectio"
+// A declarativeNetRequest session rule redirects the front door to the app (src/lib/takeover.ts).
+// Tabs that have finished loading a Lectio page other than a login page, and the app's own
+// login tab, are excluded, so clicking around in Lectio stays there. The list is kept in
+// session storage, so it survives the background going to sleep.
+const SEEN_KEY = 'lectioSeenTabs';
+let seenTabs: Promise<Set<number>> | null = null;
+const seen = () =>
+  (seenTabs ??= browser.storage.session
+    .get(SEEN_KEY)
+    .then((r) => new Set<number>((r[SEEN_KEY] as number[] | undefined) ?? []))
+    .catch(() => new Set<number>()));
+async function setSeen(tabId: number, on: boolean) {
+  const tabs = await seen();
+  if (tabs.has(tabId) === on) return;
+  if (on) tabs.add(tabId);
+  else tabs.delete(tabId);
+  await browser.storage.session.set({ [SEEN_KEY]: [...tabs] }).catch(() => {});
+  await syncTakeoverRule();
+}
+
+/** One sync at a time, so a slow one can't overwrite a newer exclusion list. */
+let ruleSync: Promise<void> = Promise.resolve();
+function syncTakeoverRule() {
+  ruleSync = ruleSync.then(async () => {
+    const dnr = (browser as any).declarativeNetRequest;
+    if (!dnr) return;
+    const settings = await getItem<{ school?: { id: string } | null; openInsteadOfLectio?: boolean } | null>('settings', null);
+    const school = settings?.openInsteadOfLectio ? settings.school?.id : null;
+    const addRules = school ? [takeoverRule(school, [...(await seen())], APP_PATH)] : [];
+    await dnr.updateSessionRules({ removeRuleIds: [TAKEOVER_RULE_ID], addRules });
+  }).catch((e) => console.warn('Lectiomizer: kunne ikke opdatere omdirigeringen', e));
+  return ruleSync;
+}
+
 export default defineBackground(() => {
   browser.action?.onClicked.addListener(() => {
     openApp('', { check: true });
@@ -113,8 +149,12 @@ export default defineBackground(() => {
   // Toolbar popup (Indstillinger → Udseende). While a popup is attached, onClicked doesn't
   // fire; the popup's "Åbn Lectiomizer" and deep links come back here as 'open-app'.
   syncToolbarPopup();
+  syncTakeoverRule();
   browser.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && changes.settings) syncToolbarPopup();
+    if (area === 'local' && changes.settings) {
+      syncToolbarPopup();
+      syncTakeoverRule();
+    }
   });
   browser.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
     if (message?.type !== 'open-app' || sender.id !== browser.runtime.id || sender.tab?.url?.startsWith('http')) return;
@@ -162,7 +202,11 @@ export default defineBackground(() => {
     };
     switch (message?.type) {
       case 'open-login':
-        browser.tabs.create({ url: message.url }).then((tab) => tab.id != null && loginTabs.add(tab.id));
+        browser.tabs.create({ url: message.url }).then((tab) => {
+          if (tab.id == null) return;
+          loginTabs.add(tab.id);
+          setSeen(tab.id, true); // the login must land on Lectio's forside, which closes the tab
+        });
         return;
       case 'check-now':
         return reply(runCheck(read, { force: true }));
@@ -208,9 +252,20 @@ export default defineBackground(() => {
     browser.notifications.clear(id);
   });
 
+  // Lectio tabs already open when the extension is installed, updated or reloaded stay on Lectio.
+  // Only then: Chrome wakes the service worker for every tab event, and a query here on each wake
+  // would mark the very tab that is opening Lectio as seen before it can be taken over.
+  browser.runtime.onInstalled.addListener(() => {
+    browser.tabs
+      .query({ url: ['https://www.lectio.dk/*', 'https://lectio.dk/*'] })
+      .then((tabs) => Promise.all(tabs.map((t) => (t.id != null && t.status === 'complete' && t.url && !isLoginPage(t.url) ? setSeen(t.id, true) : undefined))))
+      .catch(() => {});
+  });
   // After login Lectio lands on the student's forside; that's our cue.
-  browser.tabs.onUpdated.addListener(async (tabId, info) => {
+  browser.tabs.onUpdated.addListener(async (tabId, info, tab) => {
     onTabUpdated(tabId, info).catch(() => {});
+    // A Lectio page (not a login page) has loaded: from now on this tab stays on Lectio.
+    if (info.status === 'complete' && tab?.url && isLectioUrl(tab.url) && !isLoginPage(tab.url)) setSeen(tabId, true).catch(() => {});
     if (!loginTabs.has(tabId) || !info.url) return;
     if (/^https:\/\/(www\.)?lectio\.dk\/lectio\/\d+\/forside\.aspx/i.test(info.url)) {
       loginTabs.delete(tabId);
@@ -221,6 +276,7 @@ export default defineBackground(() => {
   });
   browser.tabs.onRemoved.addListener((tabId) => {
     loginTabs.delete(tabId);
+    setSeen(tabId, false).catch(() => {});
     onTabRemoved(tabId).catch(() => {});
   });
 

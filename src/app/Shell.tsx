@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useSettings } from '@/lib/settings';
-import { schoolRoot } from '@/lib/lectio/paths';
+import { originalLectioUrl } from '@/lib/takeover';
 import { Button } from '@/components/ui/button';
 import { CommandPalette } from './CommandPalette';
 import { UserBadge } from './UserBadge';
@@ -172,7 +172,7 @@ function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavig
         </NavLink>
         {settings.school && (
           <a
-            href={schoolRoot(settings.school.id) + 'forside.aspx'}
+            href={originalLectioUrl(settings.school.id)}
             target="_blank"
             rel="noreferrer"
             title="Åbn den originale Lectio"

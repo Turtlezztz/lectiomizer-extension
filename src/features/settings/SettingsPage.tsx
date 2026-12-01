@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
 import { Badge } from '@/components/ui/badge';
 import { teacherVotesOn, useSettings } from '@/lib/settings';
-import { schoolRoot } from '@/lib/lectio/paths';
+import { originalLectioUrl } from '@/lib/takeover';
 import { extApi, isExtension } from '@/lib/storage';
 import { fmtTime, relativeDay } from '@/lib/format';
 import { send, useAccount, useCalendarStatus, usePrefs } from '@/lib/sync/hooks';
@@ -436,6 +436,9 @@ export default function SettingsPage() {
           <Row label="Vis overblik fra værktøjslinjen" hint="Knappen i værktøjslinjen viser næste modul og nyt. Slået fra åbner den appen direkte.">
             <Switch label="Vis overblik fra værktøjslinjen" checked={settings.toolbarPopup !== false} onChange={(toolbarPopup) => update({ toolbarPopup })} />
           </Row>
+          <Row label="Åbn Lectiomizer i stedet for Lectio" hint="Når du åbner Lectios forside, får du Lectiomizer. Klikker du rundt inde i Lectio, eller tilføjer ?lectiomizer=fra til adressen, ser du det originale Lectio.">
+            <Switch label="Åbn Lectiomizer i stedet for Lectio" checked={settings.openInsteadOfLectio === true} onChange={(openInsteadOfLectio) => update({ openInsteadOfLectio })} />
+          </Row>
           <SubjectColorSettings />
         </Section>
         <Section icon={<MessageSquare />} title="Beskeder">
@@ -452,7 +455,7 @@ export default function SettingsPage() {
           <Row label={settings.school?.name ?? 'Ingen skole'} hint="Lectiomizer bruger dit eget Lectio-login på denne skole.">
             {settings.school && (
               <Button variant="ghost" asChild>
-                <a href={schoolRoot(settings.school.id) + 'forside.aspx'} target="_blank" rel="noreferrer">
+                <a href={originalLectioUrl(settings.school.id)} target="_blank" rel="noreferrer">
                   <ExternalLink /> Åbn Lectio
                 </a>
               </Button>

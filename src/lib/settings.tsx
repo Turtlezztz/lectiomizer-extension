@@ -23,6 +23,8 @@ export interface Settings {
   messageSignature: boolean;
   /** The toolbar button shows the small popup (default) instead of opening the app directly. */
   toolbarPopup?: boolean;
+  /** Send tabs that open Lectio's front door to the app instead (src/lib/takeover.ts). Off unless turned on. */
+  openInsteadOfLectio?: boolean;
   /** Accent colour preset (default coral), applied as `data-accent` on <html>, see app.css. */
   accent?: 'coral' | 'blue' | 'green' | 'violet' | 'pink';
   /** Spacing density, applied as the `density-compact` class on <html>. */

@@ -21,7 +21,12 @@ export default defineConfig({
   manifest: ({ browser, manifestVersion }) => ({
     name: 'Lectiomizer',
     description: 'Et nyt, hurtigt Lectio – dit skema, opgaver, beskeder og karakterer samlet ét sted.',
-    permissions: ['storage', 'alarms', 'tabs', 'notifications', 'identity', ...(browser === 'firefox' ? [] : ['offscreen'])],
+    // declarativeNetRequestWithHostAccess: "Åbn Lectiomizer i stedet for Lectio" (src/lib/takeover.ts).
+    // No install warning; it only acts on hosts we already have (lectio.dk).
+    permissions: ['storage', 'alarms', 'tabs', 'notifications', 'identity', 'declarativeNetRequestWithHostAccess', ...(browser === 'firefox' ? [] : ['offscreen'])],
+    // The redirect's target must be web accessible; only Lectio may open it (MV2 can't limit this).
+    web_accessible_resources:
+      manifestVersion === 2 ? (['app.html'] as any) : [{ resources: ['app.html'], matches: ['https://www.lectio.dk/*', 'https://lectio.dk/*'] }],
     host_permissions: [
       'https://www.lectio.dk/*',
       'https://lectio.dk/*',
