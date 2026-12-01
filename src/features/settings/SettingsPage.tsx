@@ -274,7 +274,7 @@ function AssistantSettings() {
     <Section
       icon={<Sparkles />}
       title="Assistent"
-      description="Assistenten svarer med din egen ChatGPT-plan og kan læse – men ikke ændre – dit skema, opgaver, lektioner, beskeder, karakterer og fravær."
+      description="Assistenten svarer med din egen ChatGPT-plan – det kræver et betalt ChatGPT-abonnement (fx Plus) – og kan læse – men ikke ændre – dit skema, opgaver, lektioner, beskeder, karakterer og fravær."
     >
       <Row
         label="ChatGPT"

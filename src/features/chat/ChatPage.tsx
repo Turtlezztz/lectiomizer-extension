@@ -86,7 +86,7 @@ function SignIn({ account }: { account: ChatAccount }) {
       <p className="mt-2 text-[14px] text-fg-muted">
         {planOnly
           ? `Du er logget ind som ${account.email || 'din ChatGPT-konto'}, men Lectiomizer har ikke lov til at bruge din ChatGPT-plan. Uden den kan assistenten ikke svare.`
-          : 'Assistenten kan læse dit skema, dine opgaver og opgavebeskrivelser, lektioner, beskeder, karakterer og fravær, når du spørger, og svarer med din egen ChatGPT-plan.'}
+          : 'Assistenten kan læse dit skema, dine opgaver og opgavebeskrivelser, lektioner, beskeder, karakterer og fravær, når du spørger, og svarer med din egen ChatGPT-plan. Det kræver et betalt ChatGPT-abonnement (fx Plus).'}
       </p>
       {account.pending ? (
         <>
