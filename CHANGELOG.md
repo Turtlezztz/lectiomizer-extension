@@ -1,0 +1,11 @@
+# Nyt i Lectiomizer
+
+Det, eleverne ser i "Nyt i Lectiomizer" efter en opdatering (src/features/whatsnew). Skriv en sektion
+`## <version>` før hver release – `npm run release` stopper, hvis den mangler. Skriv på dansk, til eleverne:
+hvad de kan nu, som de ikke kunne før, én linje pr. punkt. Udelad ting, de ikke mærker (hjemmesiden,
+serveren, refaktorering, tests).
+
+## 2.2.11
+
+- Du kan nu rette dine egne beskeder i tråde, hvor Lectio tillader det.
+- Efter en opdatering viser Lectiomizer, hvad der er nyt – som her.

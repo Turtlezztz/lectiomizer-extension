@@ -71,6 +71,17 @@ if (!xpiArg && !(amoKey && amoSecret)) {
 }
 if (xpiArg && !existsSync(xpiArg)) fail(`No such file: ${xpiArg}`);
 
+// What students see in the app's "Nyt i Lectiomizer" dialog after updating (src/features/whatsnew).
+const userNotes = (() => {
+  const changelog = existsSync('CHANGELOG.md') ? readFileSync('CHANGELOG.md', 'utf8') : '';
+  const lines = changelog.split('\n');
+  const start = lines.findIndex((l) => l.trim() === `## ${version}`);
+  const end = start < 0 ? -1 : lines.findIndex((l, i) => i > start && /^##\s/.test(l));
+  const bullets = start < 0 ? [] : lines.slice(start + 1, end < 0 ? undefined : end).filter((l) => /^\s*[-*]\s+\S/.test(l));
+  return bullets.map((l) => l.trim()).join('\n');
+})();
+if (!userNotes) fail(`Add a "## ${version}" section with the news for students to CHANGELOG.md (see AGENTS.md).`);
+
 // Chrome Web Store credentials for `wxt submit` (only with --chrome-store).
 const chromeEnv = (() => {
   if (!submitToChromeStore) return null;
@@ -166,7 +177,7 @@ const changes = out('git', ['log', '--format=%s', '--no-merges', since ? `${sinc
 
 const chromeStore = `Lectiomizer is also on the [Chrome Web Store](${CHROME_WEB_STORE_URL}), which installs it in one click and keeps it updated. Google reviews each update first, so the store can be a version or two behind this release.`;
 
-const notes = `${changes ? `## What's new\n\n${changes}\n\n` : ''}## Install
+const notes = `## Nyt\n\n${userNotes}\n\n${changes ? `## Commits\n\n${changes}\n\n` : ''}## Install
 
 ### Firefox
 
