@@ -5,6 +5,11 @@ Det, eleverne ser i "Nyt i Lectiomizer" efter en opdatering (src/features/whatsn
 hvad de kan nu, som de ikke kunne før, én linje pr. punkt. Udelad ting, de ikke mærker (hjemmesiden,
 serveren, refaktorering, tests).
 
+## 2.2.12
+
+- Du kan nu skrive fed, kursiv, understreget og links i beskeder – og se dem, når andre bruger dem.
+- Assistenten fortæller nu, at den kræver et betalt ChatGPT-abonnement (fx Plus).
+
 ## 2.2.11
 
 - Du kan nu rette dine egne beskeder i tråde, hvor Lectio tillader det.
