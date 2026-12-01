@@ -2,7 +2,7 @@
 # Secrets are set with `npx wrangler secret put PEPPER` and `... CLIENT_KEY`, never here.
 name = "lectiomizer-votes"
 main = "src/worker.ts"
-compatibility_date = "2026-11-01"
+compatibility_date = "2026-11-30"
 workers_dev = false
 routes = [{ pattern = "lectiomizer.turtlezz.dk", custom_domain = true }]
 
@@ -28,4 +28,4 @@ enabled = false
 [[d1_databases]]
 binding = "DB"
 database_name = "lectiomizer-votes"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "6babd23b-6a39-4d37-a461-7caad99ded2f"
