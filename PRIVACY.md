@@ -1,10 +1,17 @@
 # Privatlivspolitik for Lectiomizer
 
-*Senest opdateret: 30. november 2026*
+*Senest opdateret: 1. december 2026*
 
 Lectiomizer er en browserudvidelse til Chrome og Firefox, der giver elever en ny og hurtigere brugerflade
 til Lectio. Denne politik beskriver, hvilke oplysninger udvidelsen læser, hvor de gemmes, og hvornår de sendes
-videre.
+videre. Er du lærer, så se [Til lærere](#til-lærere).
+
+## Dataansvarlig
+
+Lectiomizer udvikles og drives af Oscar Vejgaard som privatperson. Han er dataansvarlig for de oplysninger,
+Lectiomizers egen server behandler (lærerbedømmelser). Kontakt: [ov@turtlezz.dk](mailto:ov@turtlezz.dk).
+
+Alt andet, som udvidelsen læser og gemmer, bliver i din egen browser og når aldrig os.
 
 ## Kort fortalt
 
@@ -108,14 +115,16 @@ MCP-klient, du selv har tilsluttet (fx Claude eller Cursor), og af dens vilkår.
 
 ### Lærerbedømmelser
 
-Du kan give dine lærere 👍 eller 👎 på deres side i Lectiomizer. Funktionen er slået til fra start, men der sendes
-intet, før du trykker **Vis bedømmelser** på en lærers side (eller slår den til under **Indstillinger →
+Du kan give dine lærere 👍 eller 👎 på deres side, i deres kort og i lærerlisten. Funktionen er slået til fra start,
+men der sendes intet, før du trykker **Vis bedømmelser** (eller slår den til under **Indstillinger →
 Lærerbedømmelser**), og browseren beder dig om tilladelse til at kontakte Lectiomizers server. Du kan slå
-funktionen fra under **Indstillinger → Lærerbedømmelser**. Du har højst én stemme per lærer og kan altid ændre eller fjerne den ved at trykke på knappen igen.
+funktionen fra under **Indstillinger → Lærerbedømmelser**. Du har højst én stemme per lærer og kan altid ændre
+eller fjerne den ved at trykke på knappen igen.
 
-**Hvad der sendes:** Når du åbner en lærers side eller stemmer, sendes din skoles nummer, lærerens Lectio-id
-(`laererid`), dit eget elev-id (`elevid`) og eventuelt din stemme (op, ned eller fjern) over en krypteret
-forbindelse (HTTPS) til Lectiomizers server. Der sendes ingen navne og intet andet fra Lectio.
+**Hvad der sendes:** Når du åbner en lærers side, lærerlisten eller stemmer, sendes din skoles nummer, lærerens
+Lectio-id (`laererid`), dit eget elev-id (`elevid`) og eventuelt din stemme (op, ned eller fjern) over en
+krypteret forbindelse (HTTPS) til Lectiomizers server. Der sendes ingen navne og intet andet fra Lectio. Dit
+elev-id bruges til at sikre, at du kun har én stemme, og til at vise dig din egen stemme.
 
 **Hvad der gemmes:** Serveren laver straks id'erne om til koder med HMAC-SHA256 og en hemmelig nøgle, som
 kun ligger på serveren. Den gemmer kun:
@@ -131,23 +140,35 @@ hukommelsen til at begrænse, hvor mange kald der kan komme fra samme sted, og s
 For at opdage forsøg på at stemme mange gange på én lærer tælles stemmerne per lærer i 15 minutter ad gangen.
 Tælleren hører til lærerens kode, ikke til dig, og slettes efter ca. 15 minutter.
 
-**Hvor:** Serveren kører hos Cloudflare (`lectiomizer.turtlezz.dk`), og databasen ligger i EU. Som ved enhver
-hjemmeside ser Cloudflare din IP-adresse, når forespørgslen passerer dets net. Vi logger den ikke.
-
 **Hvem kan se hvad:** Elever med funktionen slået til ser ét samlet tal for hver lærer (antal 👍 minus antal
-👎, så det kan være negativt) på lærerens side og i lærerens kort, men ikke hvem der har stemt hvad. Du ser din
-egen stemme. Er der kun få stemmer på en lærer, kan andre måske gætte, hvem de kommer fra. Koderne kan ikke regnes
-baglæns uden den hemmelige nøgle. Koderne er pseudonymer, ikke fuld anonymisering: Den, der driver serveren og
-har nøglen, kunne i princippet prøve alle elev-id'er på en skole igennem. Det gør vi ikke, og koderne bruges
-kun til at sikre én stemme per elev.
+👎, så det kan være negativt), men ikke hvem der har stemt hvad. Du ser din egen stemme. Er der kun få stemmer
+på en lærer, kan andre måske gætte, hvem de kommer fra. Koderne kan ikke regnes baglæns uden den hemmelige
+nøgle. Koderne er pseudonymer, ikke fuld anonymisering: Den, der driver serveren og har nøglen, kunne i
+princippet prøve alle elev-id'er på en skole igennem. Det gør vi ikke, undtagen når det er nødvendigt for at
+opfylde en anmodning om dine rettigheder eller en lærers fravalg.
 
-**Lærere kan fravælge:** En lærer, der ikke vil bedømmes, kan skrive til
-[ov@turtlezz.dk](mailto:ov@turtlezz.dk) med sin skole og sit navn. Så slettes alle stemmer om læreren, og der
-kan ikke afgives nye. Elever ser i stedet "Læreren har fravalgt bedømmelser". Vi behandler henvendelsen
-hurtigst muligt og senest inden for 30 dage.
+**Hvad tallet ikke er:** Tallet er elevernes samlede indtryk og intet andet. Det siger ikke, hvorfor nogen har
+stemt, og serveren kan ikke kontrollere, at hver stemme kommer fra en rigtig elev på skolen. Det er derfor
+ikke egnet som dokumentation i en klage over en lærer, og vi bruger det ikke til at vurdere eller sammenligne
+lærere. Vil du klage over en lærer, så gå til skolens ledelse eller elevråd med det konkrete forhold.
 
-Slår du funktionen fra, sender Lectiomizer ikke længere noget. Stemmer, du allerede har afgivet, bliver
-liggende, indtil du fjerner dem. Det gør du ved at slå funktionen til igen og trykke på din stemme.
+**Retsgrundlag:** Dine egne id'er og din stemme behandles, fordi det er nødvendigt for at levere den funktion,
+du selv tager i brug (GDPR art. 6, stk. 1, litra b). Oplysningerne om lærerne behandles på grundlag af en
+legitim interesse: elevers mulighed for at give udtryk for, hvordan de oplever undervisningen (art. 6, stk. 1,
+litra f). Afvejningen af den interesse mod lærernes står i
+[Lærerbedømmelser: afvejning og konsekvensanalyse](docs/laererbedoemmelser-afvejning.md).
+
+**Hvor længe:** Din stemme gemmes i højst ét år, efter at du sidst har givet eller ændret den. Serveren sletter
+hver nat de stemmer, der er blevet ældre end det. Den slettes før, hvis du selv fjerner den, eller hvis læreren
+fravælger bedømmelser. Vil du beholde en stemme, så stem igen. Så tæller året forfra.
+Slår du funktionen fra, sender Lectiomizer ikke længere noget, men stemmer, du allerede har afgivet, bliver
+liggende, indtil året er gået. Du kan fjerne dem før ved at slå funktionen til igen og trykke på din stemme,
+eller ved at skrive til os (se [Dine rettigheder](#dine-rettigheder)).
+
+**Hvor:** Serveren kører hos Cloudflare (`lectiomizer.turtlezz.dk`), som er vores databehandler, og
+databasen ligger i EU. Cloudflare er en amerikansk virksomhed og er certificeret under EU-U.S. Data Privacy
+Framework. Som ved enhver hjemmeside ser Cloudflare din IP-adresse, når forespørgslen passerer dets net. Vi
+logger den ikke.
 
 ### Andre forespørgsler
 
@@ -176,16 +197,46 @@ I Firefox erklærer udvidelsen, at den sender *webstedsindhold* (dit skema til G
 *personlig kommunikation* (Assistenten) og *personligt identificerende oplysninger* (dit elev-id til
 lærerbedømmelser) bliver først spurgt om, når du tager funktionen i brug.
 
+## Til lærere
+
+Elever med Lectiomizer kan give deres lærere 👍 eller 👎 (se [Lærerbedømmelser](#lærerbedømmelser)). Er du lærer,
+behandler vi derfor oplysninger om dig, selvom du ikke selv har givet os dem.
+
+- **Hvad vi har om dig:** en kode lavet ud fra din skoles nummer og dit Lectio-id, og stemmerne om dig. Vi har
+  ikke dit navn, din e-mail eller andet fra Lectio. Id'erne kommer fra elevernes udvidelse.
+- **Hvem ser det:** kun elever med funktionen slået til. De ser ét samlet tal og ikke, hvem der har stemt. Der er
+  ingen kommentarer eller fritekst, og tallet ligger ikke på en åben hjemmeside.
+- **Formål og retsgrundlag:** elevernes mulighed for at give udtryk for, hvordan de oplever undervisningen
+  (legitim interesse, GDPR art. 6, stk. 1, litra f). Vi bruger ikke tallet til at vurdere dig og deler det ikke
+  med din skole. Afvejningen står i [Lærerbedømmelser: afvejning og konsekvensanalyse](docs/laererbedoemmelser-afvejning.md).
+- **Fravalg:** Du kan gøre indsigelse og fravælge bedømmelser ved at skrive til
+  [ov@turtlezz.dk](mailto:ov@turtlezz.dk) med din skole og dit navn. Så slettes alle stemmer om dig, og der kan
+  ikke afgives nye. Elever ser i stedet "Læreren har fravalgt bedømmelser". Vi behandler henvendelsen hurtigst
+  muligt og senest inden for 30 dage. Din mail slettes, når fravalget er gennemført. Du kan også fortryde
+  fravalget. De slettede stemmer kommer ikke igen.
+- **Indsigt:** Du kan få at vide, hvilket tal der står ved dit navn, og hvor mange stemmer det bygger på.
+- **Klage:** Se [Dine rettigheder](#dine-rettigheder).
+
 ## Børn og unge
 
 Lectiomizer er lavet til gymnasieelever, og nogle brugere kan være under 18 år. Vi indsamler ingen data om
-dig, bortset fra de koder og stemmer, der gemmes, når du bruger lærerbedømmelser. Hvis du forbinder Google
+dig, bortset fra de koder og stemmer, der gemmes, når du bruger lærerbedømmelser. Vi har gjort dem så få og så
+svære at føre tilbage til dig som muligt (se [Lærerbedømmelser](#lærerbedømmelser)). Hvis du forbinder Google
 eller ChatGPT, gælder de tjenesters egne aldersgrænser og vilkår.
 
 ## Dine rettigheder
 
-Vi opbevarer ingen oplysninger om dig ud over koderne og stemmerne fra lærerbedømmelser. Dem styrer du selv:
-tryk på din stemme igen for at slette den. Du har også fuld kontrol over de lokale data:
+Vi opbevarer ingen oplysninger om dig ud over koderne og stemmerne fra lærerbedømmelser. Efter GDPR har du ret
+til indsigt, berigtigelse og sletning, ret til at gøre indsigelse og ret til at begrænse behandlingen.
+
+- **Elever:** Du kan se og slette dine stemmer direkte i udvidelsen ved at trykke på din stemme. Kan du ikke
+  det, fx fordi du har afinstalleret udvidelsen, så skriv til [ov@turtlezz.dk](mailto:ov@turtlezz.dk) med din
+  skoles nummer og dit elev-id. Så finder og sletter vi dine stemmer.
+- **Lærere:** Se [Til lærere](#til-lærere).
+
+Vi svarer hurtigst muligt og senest inden for 30 dage.
+
+Du har også fuld kontrol over de lokale data:
 
 - Slet samtaler i Assistenten.
 - Ryd gemte profilbilleder og sider til offline-visning med **Ryd cache** under **Indstillinger → Gemte data**.
@@ -193,6 +244,10 @@ tryk på din stemme igen for at slette den. Du har også fuld kontrol over de lo
 - Afinstaller udvidelsen for at slette alt, den har gemt.
 
 For data hos Google eller OpenAI skal du kontakte dem direkte.
+
+**Klage:** Er du utilfreds med, hvordan vi behandler dine oplysninger, så skriv gerne til os først. Du kan
+altid klage til Datatilsynet, Carl Jacobsens Vej 35, 2500 Valby, [datatilsynet.dk](https://www.datatilsynet.dk),
+[dt@datatilsynet.dk](mailto:dt@datatilsynet.dk).
 
 ## Ændringer
 
@@ -202,8 +257,9 @@ Hvis vi ændrer, hvad udvidelsen gør med dine data, opdaterer vi denne politik 
 ## Kontakt
 
 Har du spørgsmål om privatliv, så opret en sag på
-[GitHub](https://github.com/Turtlezztz/lectiomizer-extension/issues). Lærere, der vil fravælge bedømmelser,
-skriver til [ov@turtlezz.dk](mailto:ov@turtlezz.dk).
+[GitHub](https://github.com/Turtlezztz/lectiomizer-extension/issues), eller skriv til
+[ov@turtlezz.dk](mailto:ov@turtlezz.dk). Anmodninger om dine rettigheder og lærere, der vil fravælge
+bedømmelser, skal gå til e-mailen.
 
 Lectiomizer er et uafhængigt projekt og er ikke tilknyttet eller godkendt af Lectio, Macom, Google eller
 OpenAI.

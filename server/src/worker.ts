@@ -1,7 +1,8 @@
-// The Cloudflare Worker: PUT /v1/vote, POST /v1/tally and POST /v1/tallies, nothing else.
+// The Cloudflare Worker: PUT /v1/vote, POST /v1/tally and POST /v1/tallies, nothing else,
+// plus a daily Cron Trigger (scheduled) that deletes votes older than a year.
 // No request logging, no analytics. Raw ids are hashed at once and never
 // stored or logged; client IPs only reach the in-memory rate limiter.
-import { BURST_VOTES, bump, migrate, setVote, tallies, tally, type D1Database } from './db.ts';
+import { BURST_VOTES, bump, expireVotes, migrate, setVote, tallies, tally, type D1Database } from './db.ts';
 import { safeEqual, teacherKey, voterKey } from './keys.ts';
 import { clientHash, RateLimiter } from './rate-limit.ts';
 import { parseIds, parseMany, parseVote, type Ids } from './validate.ts';
@@ -120,6 +121,15 @@ export function createWorker() {
         console.error(`Fejl: ${(error as Error)?.name ?? 'ukendt'}`);
         return json({ error: 'server' }, 500);
       }
+    },
+
+    /** The Cron Trigger (daily): deletes votes that haven't been changed for a year. */
+    async scheduled(_event: unknown, env: Env): Promise<void> {
+      if (!env.DB) return;
+      await migrate(env.DB);
+      const deleted = await expireVotes(env.DB);
+      // Only a count, nothing about whose votes.
+      console.log(`Udløbne stemmer slettet: ${deleted}`);
     },
   };
 }

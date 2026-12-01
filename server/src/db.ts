@@ -112,6 +112,25 @@ export async function setVote(db: D1Database, teacherKey: string, voterKey: stri
   return (result.meta.changes ?? 0) > 0;
 }
 
+/** Votes not changed for this long are deleted (see expireVotes). */
+export const VOTE_LIFETIME_DAYS = 365;
+
+/** The day (YYYY-MM-DD, UTC) before which votes have expired. */
+export const expiryCutoff = (now = Date.now()) => new Date(now - VOTE_LIFETIME_DAYS * 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * Deletes votes that haven't been changed for VOTE_LIFETIME_DAYS, and burst
+ * counters from past windows. Run daily by the Worker's Cron Trigger.
+ * Returns how many votes were deleted.
+ */
+export async function expireVotes(db: D1Database, now = Date.now()): Promise<number> {
+  const [deleted] = await db.batch([
+    db.prepare('DELETE FROM votes WHERE updated_at < ?1').bind(expiryCutoff(now)),
+    db.prepare('DELETE FROM bursts WHERE window < ?1').bind(Math.floor(now / BURST_WINDOW_MS)),
+  ]);
+  return deleted?.meta.changes ?? 0;
+}
+
 /**
  * SQL for an opt-out: block new votes first, then delete the old ones, so the
  * result is right even if the statements run one by one. Only the hash appears.

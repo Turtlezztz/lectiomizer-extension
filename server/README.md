@@ -5,7 +5,8 @@ per lærer, som de kan ændre eller fjerne. Serveren gemmer kun HMAC-hashes, ±1
 navne, rå id'er eller IP-adresser.
 
 - En Cloudflare Worker med D1 (Cloudflares SQLite). Ingen afhængigheder i selve Workeren.
-- To endpoints: `PUT /v1/vote` og `POST /v1/tally` på `https://lectiomizer.turtlezz.dk`. Der er ikke andre.
+- Tre endpoints: `PUT /v1/vote`, `POST /v1/tally` og `POST /v1/tallies` på `https://lectiomizer.turtlezz.dk`.
+  Der er ikke andre. Desuden en Cron Trigger, der hver nat sletter stemmer, som er mere end et år gamle.
 
 ## Udvikling
 
@@ -59,6 +60,12 @@ på forskellige lærere ikke kan kædes sammen i databasen.
 Tabellerne oprettes automatisk ved første kald. `bursts` er tællere til burst-grænsen. Rækker fra tidligere
 vinduer slettes ved hver ny stemme, så de kun lever ca. 15 minutter.
 
+### Automatisk sletning
+
+En Cron Trigger kalder Workerens `scheduled()` hver nat (`17 3 * * *`, UTC). Den sletter stemmer, hvis
+`updated_at` er mere end ét år gammel (`VOTE_LIFETIME_DAYS` i `src/db.ts`), og gamle `bursts`-rækker. En elev,
+der stemmer igen eller ændrer sin stemme, får året forfra. Fravalg (`optouts`) udløber ikke.
+
 ### API
 
 Begge tager JSON med id'er som strenge af cifre og headeren `X-Lectiomizer-Key`. Id'erne står i body, aldrig i
@@ -90,7 +97,8 @@ Via dashboardet (sådan blev den sat op):
 2. Binding: D1-databasen `lectiomizer-votes` som `DB` (oprettet med EU-jurisdiktion).
 3. Secrets: `PEPPER` og `CLIENT_KEY` fra `server/.env`.
 4. Observability: Workers Logs og Traces slået fra. `workers.dev` og Preview URLs slået fra.
-5. Custom domain: `lectiomizer.turtlezz.dk`.
+5. Cron Trigger: Settings → Trigger events → Add → Cron trigger, `17 3 * * *`.
+6. Custom domain: `lectiomizer.turtlezz.dk`.
 
 Eller med wrangler: indsæt D1-databasens id i `wrangler.toml`, kør `npx wrangler login`,
 `npx wrangler secret put PEPPER`, `npx wrangler secret put CLIENT_KEY` og `npm run deploy`.

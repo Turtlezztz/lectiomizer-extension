@@ -204,9 +204,11 @@ Intet sendes andre steder hen end til:
 - **lectio.dk**, med dit eksisterende login;
 - **Google Kalender**, kun når du har forbundet den;
 - **OpenAI**, kun når du spørger Assistenten om noget;
-- **en lokal MCP-klient** på `127.0.0.1`, kun når du slår den til.
+- **en lokal MCP-klient** på `127.0.0.1`, kun når du slår den til;
+- **Lectiomizers egen server**, kun til lærerbedømmelser og først når du giver browseren lov. Den gemmer kun
+  koder og stemmer, ingen navne eller IP-adresser.
 
-Lectiomizer har ingen server og ingen analyse. Læs mere i [privatlivspolitikken](PRIVACY.md) og
+Lectiomizer har ingen analyse. Læs mere i [privatlivspolitikken](PRIVACY.md) og
 [vilkårene](TERMS.md).
 
 ## Sådan virker det

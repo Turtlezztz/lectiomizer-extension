@@ -16,6 +16,11 @@ ALLOWED_ORIGINS = "chrome-extension://bcjodfpidkofibnfmdobgdmgdelekhdc,chrome-ex
 RATE_PER_MINUTE = "600"
 VOTES_PER_HOUR = "300"
 
+# Daily at 03:17 UTC: delete votes not changed for a year (scheduled() in src/worker.ts).
+# Same as the dashboard (Settings → Trigger events → Cron trigger).
+[triggers]
+crons = ["17 3 * * *"]
+
 # No request logs or traces (see PRIVACY.md).
 [observability]
 enabled = false
