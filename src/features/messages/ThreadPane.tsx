@@ -15,6 +15,7 @@ import {
   Printer,
   Reply,
   SquarePen,
+  Type,
   Trash2,
   Users,
 } from 'lucide-react';
@@ -34,6 +35,8 @@ import { useDraft } from './drafts';
 import { PINS, canPin, insertTemplate, replyDraftId, togglePin } from './local';
 import { useStudentStore } from './store';
 import { TemplateMenu } from './Templates';
+import { FormatBar, useFormatting } from './Format';
+import { bbcodeToHtml } from './bbcode';
 import { InlineError, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, PersonAvatar, errorText, touchScreen, useAutoGrow } from './parts';
 import type { MessagesData, Person, RecipientGroup, Thread, ThreadMessage } from './types';
 import { AttachmentView } from './AttachmentView';
@@ -176,6 +179,7 @@ function EditBubble({
   const [text, setText] = useState(initial);
   const field = useRef<HTMLTextAreaElement>(null);
   useAutoGrow(field, text, 320);
+  const fmt = useFormatting(field, text, setText);
   useEffect(() => {
     const el = field.current;
     el?.focus();
@@ -196,6 +200,7 @@ function EditBubble({
           aria-label="Rediger beskeden"
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
+            if (fmt.onKeyDown(e)) return;
             if (e.key === 'Escape') {
               e.preventDefault();
               onCancel();
@@ -206,6 +211,7 @@ function EditBubble({
           }}
           className="block min-h-[48px] w-full resize-none bg-transparent px-1 text-[14px] leading-relaxed text-fg outline-none disabled:opacity-60"
         />
+        <FormatBar fmt={fmt} disabled={saving} className="-mb-1 border-t border-border pt-1" />
       </div>
       {error && <InlineError className="w-full">{error}</InlineError>}
       <div className="flex items-center gap-2">
@@ -388,6 +394,11 @@ function ThreadView({
     if (restoredOnce.current) drafts.save({ body: draft });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft, drafts.loaded]);
+  const fmt = useFormatting(field, draft, (text) => {
+    setDraft(text);
+    setSendError('');
+  });
+  const [formatting, setFormatting] = useState(false);
   const insert = (text: string) => {
     const el = field.current;
     const next = insertTemplate(draft, text, el && document.activeElement === el ? el.selectionStart : draft.length);
@@ -684,8 +695,8 @@ function ThreadView({
           )}
           {sending && (
             <div className="flex flex-col items-end gap-1 opacity-70">
-              <div className="max-w-[min(85%,560px)] rounded-[18px] rounded-br-md bg-accent px-3.5 py-2 text-[14px] leading-relaxed whitespace-pre-wrap text-accent-fg">
-                {sending}
+              <div className="max-w-[min(85%,560px)] rounded-[18px] rounded-br-md bg-accent px-3.5 py-2 text-[14px] leading-relaxed text-accent-fg">
+                <RichText html={bbcodeToHtml(sending)} className="text-[14px]! text-accent-fg! [&_a]:text-accent-fg! [&_a]:decoration-current/60" />
               </div>
               <span role="status" className="px-1 text-[12px] text-fg-subtle">
                 Sender …
@@ -710,6 +721,7 @@ function ThreadView({
                   ))}
                 </div>
               ) : null}
+              {(formatting || fmt.linkOpen) && <FormatBar fmt={fmt} disabled={!!sending} className="mb-1.5" />}
               <div className="flex items-end gap-2 rounded-2xl border border-border bg-surface py-1.5 pr-1.5 pl-3.5 shadow-card transition-colors focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/15">
                 <textarea
                   ref={field}
@@ -724,6 +736,7 @@ function ThreadView({
                     setSendError('');
                   }}
                   onKeyDown={(e) => {
+                    if (fmt.onKeyDown(e)) return;
                     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && !touchScreen()) {
                       e.preventDefault();
                       send();
@@ -731,6 +744,18 @@ function ThreadView({
                   }}
                   className="max-h-[180px] min-h-[24px] flex-1 resize-none self-center bg-transparent py-1 text-[14px] leading-relaxed text-fg outline-none placeholder:text-fg-subtle disabled:opacity-60"
                 />
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className={cn('size-8 rounded-xl', formatting && 'bg-surface-2 text-fg')}
+                  aria-label="Formatering"
+                  aria-pressed={formatting}
+                  title="Fed, kursiv, understreget og links"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => setFormatting((f) => !f)}
+                >
+                  <Type />
+                </Button>
                 <TemplateMenu body={draft} onInsert={insert} disabled={!!sending} className="size-8 rounded-xl" />
                 <Button
                   variant="primary"

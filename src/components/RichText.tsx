@@ -18,6 +18,13 @@ function safeStyle(style: string | null): string {
     .join('; ');
 }
 
+/** Lectio shows a message's [b], [i] and [u] as <span class="bb_b|bb_i|bb_u">. */
+const BB_TAGS: Record<string, string> = { bb_b: 'STRONG', bb_i: 'EM', bb_u: 'U' };
+function bbTag(el: Element): string {
+  for (const c of Array.from(el.classList)) if (BB_TAGS[c]) return BB_TAGS[c];
+  return 'SPAN';
+}
+
 /** Sanitise Lectio HTML (an Element from a fetched page) into safe markup. Links to known pages stay in-app. */
 export function sanitize(node: Element | null | undefined): string {
   if (!node) return '';
@@ -31,7 +38,7 @@ export function sanitize(node: Element | null | undefined): string {
           if (!/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|INPUT|SELECT|BUTTON|TEXTAREA|FORM)$/.test(el.tagName)) copy(el, dst);
           continue;
         }
-        const next = document.createElement(el.tagName);
+        const next = document.createElement(el.tagName === 'SPAN' ? bbTag(el) : el.tagName);
         if (el.tagName === 'A') {
           const href = (el as HTMLAnchorElement).href;
           if (/^https?:/.test(href)) {

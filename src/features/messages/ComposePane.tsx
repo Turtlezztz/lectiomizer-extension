@@ -12,6 +12,7 @@ import { fold, searchDirectory, withSignature } from './model';
 import { useDraft } from './drafts';
 import { composeDraftId, insertTemplate, isEmptyDraft, isSavedDraftId, savedDraftId, type Draft, type DraftRecipient } from './local';
 import { TemplateMenu } from './Templates';
+import { FormatBar, useFormatting } from './Format';
 import { useSettings } from '@/lib/settings';
 import { InlineError, PersonAvatar, errorText } from './parts';
 import type { Compose, MessagesData, Recipient } from './types';
@@ -193,6 +194,10 @@ function ComposeForm({
       .catch((e) => mounted.current && setError(errorText(e)))
       .finally(() => mounted.current && setSavingDraft(false));
   };
+  const fmt = useFormatting(bodyRef, body, (text) => {
+    setBody(text);
+    setError('');
+  });
   const insert = (text: string) => {
     const el = bodyRef.current;
     const next = insertTemplate(body, text, el && document.activeElement === el ? el.selectionStart : body.length);
@@ -476,6 +481,7 @@ function ComposeForm({
         </div>
       </div>
       {/* Body */}
+      <FormatBar fmt={fmt} disabled={sending} className="border-b border-border px-3 py-1" />
       <textarea
         ref={bodyRef}
         value={body}
@@ -488,6 +494,7 @@ function ComposeForm({
           setError('');
         }}
         onKeyDown={(e) => {
+          if (fmt.onKeyDown(e)) return;
           if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
             e.preventDefault();
             send();
