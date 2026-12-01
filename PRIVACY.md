@@ -18,8 +18,9 @@ Alt andet, som udvidelsen læser og gemmer, bliver i din egen browser og når al
 - **Vi modtager ingen data om dig.** Den eneste undtagelse er lærerbedømmelser, når du har givet browseren lov til dem.
   Så modtager vores server tre id-numre, som den straks laver om til koder, og gemmer kun koderne og din
   stemme (se [Lærerbedømmelser](#lærerbedømmelser)). Vi kan ikke se, hvad du laver i udvidelsen.
-- **Ingen analyse, sporing eller reklamer.** Der er ingen statistik, crash-rapportering eller
-  tredjepartssporing.
+- **Ingen analyse, sporing eller reklamer.** Der er ingen crash-rapportering eller tredjepartssporing. Den
+  eneste statistik er et samlet tal for, hvor mange gange udvidelsen er blevet installeret. Det tal indeholder
+  intet om dig (se [Optælling af installationer](#optælling-af-installationer)).
 - **Alt gemmes lokalt i din browser.** Data forlader kun din computer, hvis du selv slår en funktion til, der
   kræver det (Google Kalender, Assistenten, MCP-serveren eller lærerbedømmelser). I så fald sendes de direkte
   fra din browser til den tjeneste, du har valgt.
@@ -169,6 +170,25 @@ eller ved at skrive til os (se [Dine rettigheder](#dine-rettigheder)).
 databasen ligger i EU. Cloudflare er en amerikansk virksomhed og er certificeret under EU-U.S. Data Privacy
 Framework. Som ved enhver hjemmeside ser Cloudflare din IP-adresse, når forespørgslen passerer dets net. Vi
 logger den ikke.
+
+### Optælling af installationer
+
+Når du installerer Lectiomizer, sender udvidelsen én gang en forespørgsel til Lectiomizers server
+(`lectiomizer.turtlezz.dk`), så vi kan vise på hjemmesiden, hvor mange gange den er installeret. Det sker kun ved
+installationen, ikke ved opdateringer eller når du bruger udvidelsen.
+
+**Hvad der sendes:** ingenting ud over selve forespørgslen. Der er ingen id, intet fra Lectio og intet om din
+browser eller computer.
+
+**Hvad der gemmes:** kun dagens dato og et tal, der tælles én op. Serveren kan ikke skelne én installation fra
+en anden og kan ikke koble optællingen til dig eller til lærerbedømmelser. Din IP-adresse bruges kun i
+hukommelsen til at begrænse, hvor mange optællinger der kan komme fra samme sted, og skrives aldrig ned.
+
+**Firefox:** Firefox spørger i installationsdialogen, om udvidelsen må sende tekniske data. Fravælger du det,
+sendes der intet. Du kan ændre det senere under `about:addons`.
+
+**Retsgrundlag og opbevaring:** Tallet er ikke en personoplysning. Det gemmes, så længe Lectiomizer findes, og
+er offentligt på hjemmesiden.
 
 ### Andre forespørgsler
 

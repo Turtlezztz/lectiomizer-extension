@@ -50,7 +50,9 @@ export default defineConfig({
               // websiteContent (the schedule, sent to Google Calendar) is asked for at install:
               // the runtime prompt for it failed in Firefox. The Assistent's (personalCommunications)
               // and teacher ratings' (personallyIdentifyingInfo: the elev-id) are asked on use.
-              data_collection_permissions: { required: ['websiteContent'], optional: ['personalCommunications', 'personallyIdentifyingInfo'] },
+              // technicalAndInteraction is the anonymous install count (src/lib/install-ping.ts);
+              // Firefox shows it as a choice in the install dialog.
+              data_collection_permissions: { required: ['websiteContent'], optional: ['personalCommunications', 'personallyIdentifyingInfo', 'technicalAndInteraction'] },
             },
           },
         }

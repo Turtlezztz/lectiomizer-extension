@@ -56,9 +56,21 @@ på forskellige lærere ikke kan kædes sammen i databasen.
 | `votes` | `teacher_key`, `voter_key`, `value` (−1 eller 1), `updated_at` (kun dato), PK `(teacher_key, voter_key)` |
 | `optouts` | `teacher_key`, `created_at` (kun dato) |
 | `bursts` | `teacher_key`, `window` (nummeret på det aktuelle 15-minutters vindue), `count` |
+| `installs` | `day` (kun dato), `count`: antal nye installationer den dag. Ingen id'er |
 
 Tabellerne oprettes automatisk ved første kald. `bursts` er tællere til burst-grænsen. Rækker fra tidligere
 vinduer slettes ved hver ny stemme, så de kun lever ca. 15 minutter.
+
+### Optælling af installationer
+
+Udvidelsen kalder `POST /v1/install` (uden body, med `X-Lectiomizer-Key`) én gang, når den bliver installeret
+(`src/lib/install-ping.ts`). Workeren lægger én til dagens række i `installs` og gemmer intet andet. Højst
+`INSTALLS_PER_HOUR` (60) per IP i timen. I Firefox sendes den kun, hvis eleven har ladet "tekniske data"
+(`technicalAndInteraction`) være slået til i installationsdialogen.
+
+`GET /v1/stats` svarer `{installs}` (summen af alle dage) til alle origins uden nøgle, så hjemmesiden kan vise
+tallet. Svaret må caches i 5 minutter. Tallet kan pustes op af nogen, der pakker nøglen ud af udvidelsen, så
+det er et cirka-tal.
 
 ### Automatisk sletning
 
@@ -100,7 +112,7 @@ Via dashboardet (sådan blev den sat op):
 5. Cron Trigger: Settings → Trigger events → Add → Cron trigger, `17 3 * * *`.
 6. Custom domain: `lectiomizer.turtlezz.dk`.
 
-Eller med wrangler: indsæt D1-databasens id i `wrangler.toml`, kør `npx wrangler login`,
+Eller med wrangler (installeret med `npm install` her i `server/`; D1-databasens id står allerede i `wrangler.toml`): kør `npx wrangler login`,
 `npx wrangler secret put PEPPER`, `npx wrangler secret put CLIENT_KEY` og `npm run deploy`.
 
 Bemærk: Cloudflare ser IP-adresser, når forespørgsler passerer dets net, ligesom enhver vært eller proxy. Vi

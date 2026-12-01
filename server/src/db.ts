@@ -1,5 +1,6 @@
 // D1 storage. Only HMAC keys, ±1 and dates (day precision), plus a short-lived
-// per-teacher counter for the burst limit (see bump()).
+// per-teacher counter for the burst limit (see bump()) and a count of new
+// installs per day (see countInstall()).
 
 /** Burst limit: at most this many vote changes per teacher… */
 export const BURST_VOTES = 100;
@@ -30,6 +31,7 @@ export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS votes (teacher_key TEXT NOT NULL, voter_key TEXT NOT NULL, value INTEGER NOT NULL CHECK (value IN (-1, 1)), updated_at TEXT NOT NULL, PRIMARY KEY (teacher_key, voter_key)) WITHOUT ROWID`,
   `CREATE TABLE IF NOT EXISTS optouts (teacher_key TEXT PRIMARY KEY, created_at TEXT NOT NULL) WITHOUT ROWID`,
   `CREATE TABLE IF NOT EXISTS bursts (teacher_key TEXT NOT NULL, window INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (teacher_key, window)) WITHOUT ROWID`,
+  `CREATE TABLE IF NOT EXISTS installs (day TEXT PRIMARY KEY, count INTEGER NOT NULL) WITHOUT ROWID`,
 ];
 
 /** Creates the tables if they're missing (idempotent), so a fresh D1 database needs no manual setup. */
@@ -110,6 +112,20 @@ export async function setVote(db: D1Database, teacherKey: string, voterKey: stri
     .bind(teacherKey, voterKey, value, today())
     .run();
   return (result.meta.changes ?? 0) > 0;
+}
+
+/**
+ * Counts one new install on today's row. Only the day and a number are stored:
+ * no id, no IP, nothing that tells installs apart.
+ */
+export async function countInstall(db: D1Database, day = today()) {
+  await db.prepare('INSERT INTO installs (day, count) VALUES (?1, 1) ON CONFLICT (day) DO UPDATE SET count = count + 1').bind(day).run();
+}
+
+/** Every install counted so far (the website shows it). */
+export async function installTotal(db: D1Database): Promise<number> {
+  const row = await db.prepare('SELECT COALESCE(SUM(count), 0) AS total FROM installs').first<{ total: number }>();
+  return Number(row?.total ?? 0);
 }
 
 /** Votes not changed for this long are deleted (see expireVotes). */

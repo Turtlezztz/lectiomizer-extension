@@ -1,8 +1,9 @@
-// The Cloudflare Worker: PUT /v1/vote, POST /v1/tally and POST /v1/tallies, nothing else,
-// plus a daily Cron Trigger (scheduled) that deletes votes older than a year.
+// The Cloudflare Worker: PUT /v1/vote, POST /v1/tally and POST /v1/tallies, POST /v1/install
+// (the extension counts a new install) and GET /v1/stats (the website reads the count), nothing
+// else, plus a daily Cron Trigger (scheduled) that deletes votes older than a year.
 // No request logging, no analytics. Raw ids are hashed at once and never
 // stored or logged; client IPs only reach the in-memory rate limiter.
-import { BURST_VOTES, bump, expireVotes, migrate, setVote, tallies, tally, type D1Database } from './db.ts';
+import { BURST_VOTES, bump, countInstall, expireVotes, installTotal, migrate, setVote, tallies, tally, type D1Database } from './db.ts';
 import { safeEqual, teacherKey, voterKey } from './keys.ts';
 import { clientHash, RateLimiter } from './rate-limit.ts';
 import { parseIds, parseMany, parseVote, type Ids } from './validate.ts';
@@ -17,6 +18,7 @@ export interface Env {
   ALLOWED_ORIGINS?: string;
   RATE_PER_MINUTE?: string;
   VOTES_PER_HOUR?: string;
+  INSTALLS_PER_HOUR?: string;
 }
 
 export const DEFAULT_ORIGINS = ['chrome-extension://bcjodfpidkofibnfmdobgdmgdelekhdc', 'moz-extension://*', 'safari-web-extension://*'];
@@ -36,7 +38,13 @@ const int = (value: string | undefined, fallback: number) => {
 export function createWorker() {
   let calls: RateLimiter | null = null;
   let votes: RateLimiter | null = null;
+  let installs: RateLimiter | null = null;
   let migrated: Promise<void> | null = null;
+  const ready = (db: D1Database) =>
+    (migrated ??= migrate(db).catch((error) => {
+      migrated = null;
+      throw error;
+    }));
 
   return {
     async fetch(request: Request, env: Env): Promise<Response> {
@@ -47,6 +55,21 @@ export function createWorker() {
           ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'PUT, POST', 'Access-Control-Allow-Headers': `Content-Type, ${KEY_HEADER}`, 'Access-Control-Max-Age': '86400', Vary: 'Origin' }
           : {};
       const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors } });
+      const url = new URL(request.url);
+      const route = `${request.method} ${url.pathname}`;
+
+      // The install count for the website: public, read-only, the same for everyone.
+      if (route === 'GET /v1/stats') {
+        const headers = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=300' };
+        if (!env.DB) return new Response(JSON.stringify({ error: 'not_configured' }), { status: 503, headers });
+        try {
+          await ready(env.DB);
+          return new Response(JSON.stringify({ installs: await installTotal(env.DB) }), { headers });
+        } catch (error) {
+          console.error(`Fejl: ${(error as Error)?.name ?? 'ukendt'}`);
+          return new Response(JSON.stringify({ error: 'server' }), { status: 500, headers: { ...headers, 'Cache-Control': 'no-store' } });
+        }
+      }
 
       if (!env.DB || !env.PEPPER || env.PEPPER.length < 32 || !env.CLIENT_KEY) return json({ error: 'not_configured' }, 503);
       // Only the extension may call. A page from any other origin is turned away
@@ -54,9 +77,7 @@ export function createWorker() {
       if (origin && !originAllowed(origin, allowed)) return json({ error: 'origin' }, 403);
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
 
-      const url = new URL(request.url);
-      const route = `${request.method} ${url.pathname}`;
-      if (route !== 'PUT /v1/vote' && route !== 'POST /v1/tally' && route !== 'POST /v1/tallies') return json({ error: 'not_found' }, 404);
+      if (route !== 'PUT /v1/vote' && route !== 'POST /v1/tally' && route !== 'POST /v1/tallies' && route !== 'POST /v1/install') return json({ error: 'not_found' }, 404);
       // A speed bump against casual scripts, not authentication: the key ships inside the extension.
       if (!safeEqual(request.headers.get(KEY_HEADER) ?? '', env.CLIENT_KEY)) return json({ error: 'key' }, 401);
 
@@ -64,6 +85,21 @@ export function createWorker() {
       votes ??= new RateLimiter(int(env.VOTES_PER_HOUR, 20), 60 * 60_000);
       const client = await clientHash(request.headers.get('CF-Connecting-IP') ?? 'unknown');
       if (!calls.hit(client)) return json({ error: 'rate_limited' }, 429);
+
+      // A new install: no body, nothing stored but today's count. A whole class may install
+      // from one school IP, so the limit is per hour and generous, but it stops a loop.
+      if (route === 'POST /v1/install') {
+        installs ??= new RateLimiter(int(env.INSTALLS_PER_HOUR, 60), 60 * 60_000);
+        if (!installs.hit(client)) return json({ error: 'rate_limited' }, 429);
+        try {
+          await ready(env.DB);
+          await countInstall(env.DB);
+          return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store', ...cors } });
+        } catch (error) {
+          console.error(`Fejl: ${(error as Error)?.name ?? 'ukendt'}`);
+          return json({ error: 'server' }, 500);
+        }
+      }
 
       const maxBody = route === 'POST /v1/tallies' ? MAX_MANY_BODY : MAX_BODY;
       if (Number(request.headers.get('Content-Length') ?? 0) > maxBody) return json({ error: 'too_large' }, 413);
@@ -77,11 +113,7 @@ export function createWorker() {
       }
 
       try {
-        migrated ??= migrate(env.DB).catch((error) => {
-          migrated = null;
-          throw error;
-        });
-        await migrated;
+        await ready(env.DB);
         const keysOf = async (ids: Ids) => {
           const tKey = await teacherKey(env.PEPPER, ids.schoolId, ids.teacherId);
           return { tKey, vKey: await voterKey(env.PEPPER, ids.schoolId, ids.studentId, tKey) };

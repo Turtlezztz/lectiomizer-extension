@@ -13,6 +13,7 @@ import { runToolHere } from '@/lib/agent/run-tool';
 import { getItem } from '@/lib/storage';
 import { POPUP_PATH, usesPopup } from './popup/model';
 import { isLectioUrl, isLoginPage, TAKEOVER_RULE_ID, takeoverRule } from '@/lib/takeover';
+import { countInstall } from '@/lib/install-ping';
 
 const APP_PATH = '/app.html';
 const ALARM = 'lectio-check';
@@ -166,7 +167,10 @@ export default defineBackground(() => {
   });
 
   browser.runtime.onInstalled.addListener(({ reason }) => {
-    if (reason === 'install') openApp();
+    if (reason === 'install') {
+      openApp();
+      countInstall(); // one anonymous +1 for the website's install count (src/lib/install-ping.ts)
+    }
     scheduleAlarm();
   });
   browser.runtime.onStartup.addListener(() => {
