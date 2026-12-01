@@ -29,3 +29,8 @@ enabled = false
 binding = "DB"
 database_name = "lectiomizer-votes"
 database_id = "6babd23b-6a39-4d37-a461-7caad99ded2f"
+
+# The website (../website) on the same domain: Cloudflare serves its files for paths that
+# exist there (/, /style.css, /assets/…); everything else, like /v1/*, goes to the Worker.
+[assets]
+directory = "../website"
