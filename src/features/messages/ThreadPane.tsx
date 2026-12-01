@@ -18,14 +18,16 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
-import { useLectioAction } from '@/lib/lectio/query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { activate } from '@/lib/lectio/client';
+import { useLectioAction, type Loaded } from '@/lib/lectio/query';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/ui/states';
 import { RichText } from '@/components/RichText';
 import { cn } from '@/lib/cn';
 import { fmtLongDate, fmtTime } from '@/lib/format';
-import { fieldName, read, useLectioChain, useThread } from './data';
+import { fieldName, keyOf, read, useLectioChain, useThread } from './data';
 import { groupThread, hasPhoto, listNames, ownTitle, timeOf, withSignature } from './model';
 import { useSettings } from '@/lib/settings';
 import { useDraft } from './drafts';
@@ -33,7 +35,7 @@ import { PINS, canPin, insertTemplate, replyDraftId, togglePin } from './local';
 import { useStudentStore } from './store';
 import { TemplateMenu } from './Templates';
 import { InlineError, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, PersonAvatar, errorText, touchScreen, useAutoGrow } from './parts';
-import type { Person, RecipientGroup, Thread, ThreadMessage } from './types';
+import type { MessagesData, Person, RecipientGroup, Thread, ThreadMessage } from './types';
 import { AttachmentView } from './AttachmentView';
 import { embedsIn } from '@/components/embeds';
 import { EmbedView } from '@/components/LinkEmbeds';
@@ -72,14 +74,31 @@ export function ThreadSkeleton() {
   );
 }
 
-function Bubble({ message, subject, own, first }: { message: ThreadMessage; subject: string; own: boolean; first: boolean }) {
+function Bubble({
+  message,
+  subject,
+  own,
+  first,
+  onEdit,
+  opening,
+}: {
+  message: ThreadMessage;
+  subject: string;
+  own: boolean;
+  first: boolean;
+  /** Lectio lets you edit this message; opens the editor in its place. */
+  onEdit?: () => void;
+  opening?: boolean;
+}) {
   const title = ownTitle(message.title, subject);
   const hasText = !!message.content && (!!message.content.textContent?.trim() || !!message.content.querySelector('img'));
-  const when = message.date ? `${fmtLongDate(message.date)} kl. ${fmtTime(message.date)}` : message.stamp;
+  const sent = message.date ? `${fmtLongDate(message.date)} kl. ${fmtTime(message.date)}` : message.stamp;
+  const editedAt = message.edited?.date ? `${fmtLongDate(message.edited.date)} kl. ${fmtTime(message.edited.date)}` : message.edited?.stamp;
+  const when = editedAt ? `${sent} · redigeret ${editedAt}` : sent;
   // Videos, pictures and Lectio files the text links to, shown like attachments.
   const embeds = useMemo(() => embedsIn(message.content, { skip: message.attachments.map((f) => f.href) }), [message]);
   return (
-    <div className={cn('flex max-w-full flex-col gap-1', own ? 'items-end' : 'items-start')}>
+    <div className={cn('group/bubble flex max-w-full flex-col gap-1', own ? 'items-end' : 'items-start')}>
       {(hasText || title) && (
         <div
           title={when}
@@ -112,6 +131,92 @@ function Bubble({ message, subject, own, first }: { message: ThreadMessage; subj
           ))}
         </div>
       )}
+      {(message.edited || onEdit) && (
+        <div className={cn('flex items-center gap-2 px-1 text-[11.5px] text-fg-subtle', own && 'flex-row-reverse')}>
+          {message.edited && (
+            <span title={editedAt ? `Redigeret ${editedAt}` : undefined}>
+              Redigeret{message.edited.date ? ` ${fmtTime(message.edited.date)}` : ''}
+            </span>
+          )}
+          {onEdit && (
+            <button
+              type="button"
+              onClick={onEdit}
+              disabled={opening}
+              className={cn(
+                'inline-flex items-center gap-1 transition-opacity hover:text-accent-soft-fg focus-visible:opacity-100 disabled:opacity-100 [@media(hover:none)]:opacity-100',
+                !opening && 'opacity-0 group-hover/bubble:opacity-100',
+              )}
+            >
+              <Pencil className="size-3" /> {opening ? 'Åbner …' : 'Rediger'}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A message being edited: Lectio's own text (BBCode) and title, saved with its "Gem". */
+function EditBubble({
+  initial,
+  maxLength,
+  saving,
+  error,
+  onSave,
+  onCancel,
+}: {
+  initial: string;
+  maxLength?: number;
+  saving: boolean;
+  error: string;
+  onSave: (text: string) => void;
+  onCancel: () => void;
+}) {
+  const [text, setText] = useState(initial);
+  const field = useRef<HTMLTextAreaElement>(null);
+  useAutoGrow(field, text, 320);
+  useEffect(() => {
+    const el = field.current;
+    el?.focus();
+    el?.setSelectionRange(el.value.length, el.value.length);
+  }, []);
+  const changed = text.trim() !== initial.trim();
+  const save = () => {
+    if (text.trim() && changed && !saving) onSave(text);
+  };
+  return (
+    <div className="flex w-full flex-col items-end gap-1.5">
+      <div className="w-full rounded-[18px] rounded-br-md border border-accent bg-surface p-2.5 shadow-card ring-3 ring-accent/15">
+        <textarea
+          ref={field}
+          value={text}
+          disabled={saving}
+          maxLength={maxLength && maxLength > 0 ? maxLength : undefined}
+          aria-label="Rediger beskeden"
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              onCancel();
+            } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              save();
+            }
+          }}
+          className="block min-h-[48px] w-full resize-none bg-transparent px-1 text-[14px] leading-relaxed text-fg outline-none disabled:opacity-60"
+        />
+      </div>
+      {error && <InlineError className="w-full">{error}</InlineError>}
+      <div className="flex items-center gap-2">
+        <span className="hidden text-[11.5px] text-fg-subtle sm:inline">Esc annullerer · ⌘/Ctrl+Enter gemmer</span>
+        <Button variant="ghost" size="sm" onClick={onCancel} disabled={saving}>
+          Annuller
+        </Button>
+        <Button variant="primary" size="sm" onClick={save} disabled={!text.trim() || !changed || saving}>
+          {saving ? 'Gemmer …' : 'Gem'}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -227,6 +332,48 @@ function ThreadView({
   const [sendError, setSendError] = useState('');
   const [peopleOpen, setPeopleOpen] = useState(false);
   useAutoGrow(field, draft);
+
+  // Editing one of your own messages: Lectio's "Rediger" returns the page with
+  // a form in place of the message. That page is kept here, not in the cache,
+  // so cancelling is just forgetting it; "Gem" posts from it and the page Lectio
+  // answers with becomes the thread.
+  const client = useQueryClient();
+  const [edit, setEdit] = useState<{ index: number; page: Loaded<MessagesData> } | null>(null);
+  const [editError, setEditError] = useState<{ index: number; text: string } | null>(null);
+  const openEdit = useMutation({
+    mutationFn: async (index: number) => {
+      const doc = await activate(loaded.doc, thread.messages[index].edit);
+      const data = read(doc);
+      if (!data.thread?.editing) throw new Error('Lectio åbnede ikke beskeden til redigering.');
+      return { index, page: { doc, data, url: loaded.url } };
+    },
+    onMutate: () => setEditError(null),
+    onSuccess: (next) => setEdit(next),
+    onError: (error, index) => setEditError({ index, text: errorText(error) }),
+  });
+  const saveEdit = useMutation({
+    mutationFn: async (text: string) => {
+      const form = edit?.page.data.thread?.editing;
+      if (!edit || !form) throw new Error('Redigeringen er lukket.');
+      const fields: Record<string, string> = { [fieldName(form.body)]: text };
+      if (form.title && fieldName(form.title)) fields[fieldName(form.title)] = form.title.value;
+      const doc = await activate(edit.page.doc, form.save, { fields });
+      const data = read(doc);
+      if (!data.thread || data.thread.editing) throw new Error('Lectio gemte ikke ændringen. Prøv igen, eller ret beskeden i Lectio.');
+      return { doc, data, url: loaded.url };
+    },
+    onMutate: () => setEditError(null),
+    onSuccess: (next) => {
+      client.setQueryData(keyOf(loaded.url), next);
+      setEdit(null);
+    },
+    onError: (error) => edit && setEditError({ index: edit.index, text: errorText(error) }),
+  });
+  const cancelEdit = () => {
+    if (saveEdit.isPending) return;
+    setEdit(null);
+    setEditError(null);
+  };
 
   // The reply being written is kept locally until it is sent or emptied.
   const drafts = useDraft(replyDraftId(id));
@@ -501,9 +648,36 @@ function ThreadView({
                       </button>
                     )}
                   </div>
-                  {item.messages.map((m, j) => (
-                    <Bubble key={j} message={m} subject={thread.subject} own={item.own} first={j === 0} />
-                  ))}
+                  {item.messages.map((m, j) => {
+                    const index = thread.messages.indexOf(m);
+                    const form = edit?.index === index ? edit.page.data.thread?.editing : null;
+                    if (form) {
+                      return (
+                        <EditBubble
+                          key={j}
+                          initial={form.body.value}
+                          maxLength={form.body.maxLength}
+                          saving={saveEdit.isPending}
+                          error={editError?.index === index ? editError.text : ''}
+                          onSave={(text) => saveEdit.mutate(text)}
+                          onCancel={cancelEdit}
+                        />
+                      );
+                    }
+                    return (
+                      <div key={j} className={cn('flex max-w-full flex-col gap-1', item.own ? 'items-end' : 'items-start')}>
+                        <Bubble
+                          message={m}
+                          subject={thread.subject}
+                          own={item.own}
+                          first={j === 0}
+                          opening={openEdit.isPending && openEdit.variables === index}
+                          onEdit={m.edit && !edit ? () => !openEdit.isPending && openEdit.mutate(index) : undefined}
+                        />
+                        {editError?.index === index && <InlineError>{editError.text}</InlineError>}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             ),

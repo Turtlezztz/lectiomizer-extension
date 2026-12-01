@@ -433,7 +433,7 @@ export function createLectioTools(options: ToolOptions) {
     const recipients = named.length ? named.join(', ') : t.recipientsText;
     if (recipients) out.push(`Modtagere: ${oneLine(recipients)}`);
     for (const m of t.messages) {
-      out.push('', `## ${join([m.sender?.full || m.sender?.name || 'Ukendt', when(m.date, now()) || m.stamp, m.own && 'dig'])}`);
+      out.push('', `## ${join([m.sender?.full || m.sender?.name || 'Ukendt', when(m.date, now()) || m.stamp, m.own && 'dig', m.edited && `redigeret ${m.edited.stamp}`])}`);
       if (m.title && m.title !== t.subject) out.push(`**${m.title}**`);
       out.push(m.content ? markdown(m.content) : '');
       for (const a of m.attachments) out.push(`- Vedhæftning: ${link(a.name, a.href)}${a.size ? ` (${a.size})` : ''}`);

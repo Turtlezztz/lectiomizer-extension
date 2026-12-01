@@ -1,6 +1,7 @@
 // Reads an open message thread on beskeder2.aspx: who is in it, every message
-// with its sender, and Lectio's own reply form at the bottom. Editing a message
-// or the thread, and writing a new thread, stay on Lectio's own page.
+// with its sender, Lectio's own reply form at the bottom, and the form Lectio
+// shows in place of one of your own messages while it is being edited.
+// Editing the thread itself and writing a new thread stay on Lectio's own page.
 import { text } from '../page-data.js';
 import { fullPhoto, schoolBase } from '../lectio.js';
 import { ReaderError, iconLabel } from './util.js';
@@ -96,6 +97,43 @@ function readContent(node) {
   return content;
 }
 
+// Lectio appends "Redigeret af Navn (L1h 05), d. 1/12-2026 08:40" to a message
+// every time it is edited. The notes are taken out of the text (with the line
+// breaks before them) and returned as their stamps, oldest first.
+const EDITED = /^\s*Redigeret af .+, d\. (\d{1,2}\/\d{1,2}-\d{4} \d{1,2}:\d{2})\s*$/;
+export function takeEdits(content) {
+  const doc = content.ownerDocument;
+  const walker = doc.createTreeWalker(content, 4);
+  const notes = [];
+  while (walker.nextNode()) if (EDITED.test(walker.currentNode.data)) notes.push(walker.currentNode);
+  const blank = node => node && (node.nodeName === 'BR' || (node.nodeType === 3 && !/\S/.test(node.data)));
+  for (const note of notes) {
+    while (blank(note.previousSibling)) note.previousSibling.remove();
+    while (blank(note.nextSibling) && !note.nextSibling.nextSibling) note.nextSibling.remove();
+    note.remove();
+  }
+  return notes.map(note => note.data.match(EDITED)[1]);
+}
+
+// "1/12-2026 08:40" → Date (local time)
+export function parseEditStamp(value) {
+  const m = (value || '').match(/(\d{1,2})\/(\d{1,2})-(\d{4})\s+(\d{1,2}):(\d{2})/);
+  return m ? new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5]) : null;
+}
+
+// The form Lectio puts in place of one of your messages after "Rediger": its
+// title, its BBCode text, "Gem" and "Annuller".
+export function readEditForm(row) {
+  const body = row.querySelector('textarea');
+  const save = row.querySelector('a[id$="SaveEditMessageBtn"]');
+  if (!body || !save) return null;
+  return {
+    body, save,
+    title: row.querySelector('input[id*="EditModeHeaderTitleTB"]'),
+    discard: row.querySelector('a[id$="DiscardEditMessageBtn"]'),
+  };
+}
+
 // Files attached to a message being written: Lectio lists them in an
 // AttachmentsGV table, each with a link to the file and one that removes it.
 function readFiles(root) {
@@ -147,24 +185,33 @@ export function readThread(doc, panel) {
   const me = readMe(doc);
   const mine = sender => (!!sender.id && me.ids.includes(sender.id)) || (!!me.name && sender.name === me.name);
   let reply = null;
+  let editing = null;
   const messages = [];
   for (const row of table.querySelectorAll('[id="GridRowMessage"]')) {
     const from = row.querySelector('.message-thread-message-sender');
-    const editing = row.querySelector('textarea, input[type="text"]');
-    if (!from) { if (editing) reply = readReply(row); continue; }
-    if (editing) throw new ReaderError('En besked redigeres');
+    const fields = row.querySelector('textarea, input[type="text"]');
+    // The message being edited loses its sender line; it is not one of the messages.
+    const form = fields && readEditForm(row);
+    if (form) { editing = { ...form, index: messages.length }; continue; }
+    if (!from) { if (fields) reply = readReply(row); continue; }
+    if (fields) throw new ReaderError('En besked redigeres');
     const sender = person(from.querySelector('[data-lectiocontextcard]') || from.querySelector('span') || from);
     const stamp = text(from).match(/\d{1,2}-\d{1,2}-\d{4}\s+\d{1,2}:\d{2}(?::\d{2})?/)?.[0] || '';
     const node = row.querySelector('.message-thread-message-content');
+    const content = node ? readContent(node) : null;
+    const edits = content ? takeEdits(content) : [];
     messages.push({
       sender, own: mine(sender), date: parseStamp(stamp), stamp,
       title: text(row.querySelector('.message-thread-message-header')),
-      content: node ? readContent(node) : null,
+      content,
       attachments: node ? readAttachments(row, node) : [],
       actions: menuItems(row.querySelector('.message-menu')),
+      // Lectio offers "Rediger" on your own messages in threads that allow it.
+      edit: row.querySelector('.message-menu a[id$="EditModeToggleBtn"]'),
+      edited: edits.length ? { stamp: edits.at(-1), date: parseEditStamp(edits.at(-1)), count: edits.length } : null,
     });
   }
-  if (!messages.length) throw new ReaderError('Tråden har ingen beskeder');
+  if (!messages.length && !editing) throw new ReaderError('Tråden har ingen beskeder');
   const recipientsNode = panel.querySelector('[id$="RecipientsReadMode"]');
   const recipients = Array.from(recipientsNode?.querySelectorAll('[data-lectiocontextcard]') || []).map(el => {
     const recipient = person(el);
@@ -175,8 +222,8 @@ export function readThread(doc, panel) {
   const flagIcon = flag?.querySelector('.ls-fonticon');
   const school = schoolBase(doc.URL);
   return {
-    subject: messages[0].title || 'Besked',
-    me, recipients, groups: readGroups(recipientsNode), messages, reply,
+    subject: messages[0]?.title || editing?.title?.value || 'Besked',
+    me, recipients, groups: readGroups(recipientsNode), messages, reply, editing,
     // Lectio puts the folder's list address in the URL while a thread is open.
     back: doc.URL,
     base: school ? new URL(school, doc.URL).href : null,

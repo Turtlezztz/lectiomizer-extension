@@ -79,6 +79,19 @@ export interface ThreadMessage {
   content: Element | null;
   attachments: Attachment[];
   actions: MenuItem[];
+  /** Lectio's "Rediger" on your own message, when the thread allows editing. */
+  edit: Element | null;
+  /** The last "Redigeret af …, d. 1/12-2026 08:40" note Lectio added, if any. */
+  edited: { stamp: string; date: Date | null; count: number } | null;
+}
+
+/** Lectio's form in place of a message being edited (`index` into messages). */
+export interface EditForm {
+  index: number;
+  body: HTMLTextAreaElement;
+  save: Element;
+  title: HTMLInputElement | null;
+  discard: Element | null;
 }
 
 export interface ReplyForm {
@@ -104,6 +117,7 @@ export interface Thread {
   groups: RecipientGroup[];
   messages: ThreadMessage[];
   reply: ReplyForm | null;
+  editing: EditForm | null;
   back: string;
   base: string | null;
   recipientsText: string;

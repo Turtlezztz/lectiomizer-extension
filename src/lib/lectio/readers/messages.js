@@ -28,7 +28,8 @@ export function readMessages(doc) {
   const folders = () => readFolders(doc.querySelector('[id$="ListGridSelectionTree"]'), current);
   const open = doc.querySelector('[id$="ViewThreadPagePanel"]');
   // A new message is the thread panel before anything has been sent in it.
-  if (open) return { folders: folders(), ...(open.querySelector('.message-thread-message-sender') ? { thread: readThread(doc, open) } : { compose: readCompose(doc, open) }) };
+  const isThread = open?.querySelector('.message-thread-message-sender, a[id$="SaveEditMessageBtn"]');
+  if (open) return { folders: folders(), ...(isThread ? { thread: readThread(doc, open) } : { compose: readCompose(doc, open) }) };
   const panel = doc.querySelector('[id$="ThreadListPanel"]');
   const table = panel?.querySelector('table[id$="threadGV_ctl00"]') || panel?.querySelector('table.lf-grid');
   if (!panel || !table) throw new ReaderError('Beskedlisten blev ikke fundet');
