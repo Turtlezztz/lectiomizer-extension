@@ -16,6 +16,8 @@ import { useReloadOnTermChange } from '@/lib/lectio/useTerm';
 import { PastTermBanner, YearSelect } from './YearSwitcher';
 import { OfflineBanner } from './OfflineBanner';
 import { Tour } from './Tour';
+import { WhatsNew } from '@/features/whatsnew/WhatsNew';
+import { RatePrompt } from '@/features/rate/RatePrompt';
 
 export const NAV = [
   { to: '/', label: 'Overblik', icon: House, end: true },
@@ -316,6 +318,8 @@ export function Shell({ children }: { children?: ReactNode }) {
       </div>
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       <Tour paletteOpen={paletteOpen} openPalette={() => setPaletteOpen(true)} />
+      <WhatsNew />
+      <RatePrompt />
     </div>
   );
 }

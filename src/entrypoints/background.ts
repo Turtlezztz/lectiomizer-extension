@@ -10,7 +10,9 @@ import { intervalOf, loadPrefs, nextDigestAt, SYNC_KEY, typeEnabled } from '@/li
 import { cancelSignIn, onTabRemoved, onTabUpdated, pasteCallback, refreshModels, signOut, signedOut, startSignIn, tokenForApp } from '@/lib/agent/session';
 import { BRIDGE_KEY, loadBridge, startBridge, type BridgeRunner } from '@/lib/agent/bridge';
 import { runToolHere } from '@/lib/agent/run-tool';
-import { getItem } from '@/lib/storage';
+import { getItem, setItem } from '@/lib/storage';
+import { PENDING_KEY as WHATS_NEW_KEY } from '@/features/whatsnew/model';
+import { INSTALLED_KEY } from '@/features/rate/model';
 import { POPUP_PATH, usesPopup } from './popup/model';
 import { isLectioUrl, isLoginPage, TAKEOVER_RULE_ID, takeoverRule } from '@/lib/takeover';
 import { countInstall } from '@/lib/install-ping';
@@ -166,10 +168,16 @@ export default defineBackground(() => {
     return true;
   });
 
-  browser.runtime.onInstalled.addListener(({ reason }) => {
+  browser.runtime.onInstalled.addListener(({ reason, previousVersion }) => {
     if (reason === 'install') {
+      setItem(INSTALLED_KEY, Date.now()).catch(() => {}); // the review ask waits two days from here (src/features/rate)
       openApp();
       countInstall(); // one anonymous +1 for the website's install count (src/lib/install-ping.ts)
+    }
+    // The app shows what's new since this version (src/features/whatsnew). Keeps the oldest
+    // version not yet shown, so two updates before the app is opened show both.
+    if (reason === 'update' && previousVersion) {
+      getItem<string | null>(WHATS_NEW_KEY, null).then((since) => (since ? undefined : setItem(WHATS_NEW_KEY, previousVersion))).catch(() => {});
     }
     scheduleAlarm();
   });

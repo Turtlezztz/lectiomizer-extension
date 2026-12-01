@@ -196,6 +196,9 @@ er offentligt på hjemmesiden.
   miniaturebillede fra YouTube uden cookies. YouTube kan se din IP-adresse og videoens id.
 - **Opdateringer:** Browseren henter opdateringer fra Chrome Web Store, Firefox Add-ons eller GitHub,
   afhængigt af hvor du har installeret udvidelsen.
+- **Nyheder efter en opdatering:** Når udvidelsen er blevet opdateret, henter den versionsnoterne fra
+  Lectiomizers offentlige udgivelser på GitHub én gang for at vise, hvad der er nyt. Der sendes intet fra
+  Lectio; GitHub kan se din IP-adresse.
 
 ## Tilladelser
 
