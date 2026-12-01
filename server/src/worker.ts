@@ -19,7 +19,12 @@ export interface Env {
   RATE_PER_MINUTE?: string;
   VOTES_PER_HOUR?: string;
   INSTALLS_PER_HOUR?: string;
+  /** The website (../website), served from the same domain. Missing in tests and local runs. */
+  ASSETS?: { fetch(request: Request): Promise<Response> };
 }
+
+/** Browsers that have seen the site over HTTPS use only HTTPS for a year. */
+export const HSTS = 'max-age=31536000';
 
 export const DEFAULT_ORIGINS = ['chrome-extension://bcjodfpidkofibnfmdobgdmgdelekhdc', 'moz-extension://*', 'safari-web-extension://*'];
 export const KEY_HEADER = 'X-Lectiomizer-Key';
@@ -48,6 +53,21 @@ export function createWorker() {
 
   return {
     async fetch(request: Request, env: Env): Promise<Response> {
+      const url = new URL(request.url);
+      // Plain http: send everything to https first, website and API alike.
+      if (url.protocol === 'http:') {
+        url.protocol = 'https:';
+        return new Response(null, { status: 301, headers: { Location: url.toString() } });
+      }
+      // Everything outside /v1/ is the website.
+      if (!url.pathname.startsWith('/v1/')) {
+        if (!env.ASSETS) return new Response('Not found', { status: 404 });
+        const page = await env.ASSETS.fetch(request);
+        const response = new Response(page.body, page);
+        response.headers.set('Strict-Transport-Security', HSTS);
+        return response;
+      }
+
       const allowed = env.ALLOWED_ORIGINS ? env.ALLOWED_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean) : DEFAULT_ORIGINS;
       const origin = request.headers.get('Origin');
       const cors: Record<string, string> =
@@ -55,7 +75,6 @@ export function createWorker() {
           ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'PUT, POST', 'Access-Control-Allow-Headers': `Content-Type, ${KEY_HEADER}`, 'Access-Control-Max-Age': '86400', Vary: 'Origin' }
           : {};
       const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors } });
-      const url = new URL(request.url);
       const route = `${request.method} ${url.pathname}`;
 
       // The install count for the website: public, read-only, the same for everyone.

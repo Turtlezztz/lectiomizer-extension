@@ -30,7 +30,9 @@ binding = "DB"
 database_name = "lectiomizer-votes"
 database_id = "6babd23b-6a39-4d37-a461-7caad99ded2f"
 
-# The website (../website) on the same domain: Cloudflare serves its files for paths that
-# exist there (/, /style.css, /assets/…); everything else, like /v1/*, goes to the Worker.
+# The website (../website) on the same domain. The Worker runs first on every request, so it can
+# send http to https; it hands paths outside /v1/ to the website's files (env.ASSETS).
 [assets]
 directory = "../website"
+binding = "ASSETS"
+run_worker_first = true

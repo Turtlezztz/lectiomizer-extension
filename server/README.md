@@ -115,7 +115,7 @@ Via dashboardet (sådan blev den sat op):
 Eller med wrangler (installeret med `npm install` her i `server/`; D1-databasens id står allerede i `wrangler.toml`): kør `npx wrangler login`,
 `npx wrangler secret put PEPPER`, `npx wrangler secret put CLIENT_KEY` og `npm run deploy`.
 
-Hjemmesiden (`website/`) bliver lagt op sammen med Workeren som statiske filer (`[assets]` i `wrangler.toml`). Filer, der findes i `website/`, serveres direkte. Alt andet, fx `/v1/*`, går til Workeren.
+Hjemmesiden (`website/`) bliver lagt op sammen med Workeren som statiske filer (`[assets]` i `wrangler.toml`). Workeren kører først på hvert kald: `http://` sendes videre til `https://` (301), stier uden for `/v1/` får hjemmesidens filer med en HSTS-header, og `/v1/*` er API'et.
 
 Bemærk: Cloudflare ser IP-adresser, når forespørgsler passerer dets net, ligesom enhver vært eller proxy. Vi
 logger dem ikke.
