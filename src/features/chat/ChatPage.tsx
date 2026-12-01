@@ -406,7 +406,7 @@ export default function ChatPage() {
           )}
         </div>
         <div className="mx-auto w-full max-w-[760px] px-4 pb-4 sm:px-6">
-          {notice && <p className="mb-2 text-[13px] text-danger" role="alert">{notice}</p>}
+          {(notice || (!model && account.message)) && <p className="mb-2 text-[13px] text-danger" role="alert">{notice || account.message}</p>}
           <Composer onSend={onSend} onStop={() => stop(id)} running={!!job} disabled={!model} />
           <p className="mt-1.5 text-center text-[11.5px] text-fg-subtle">Svarene kommer fra ChatGPT og kan tage fejl. Tjek vigtige frister i Lectio.</p>
         </div>

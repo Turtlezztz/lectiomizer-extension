@@ -237,3 +237,14 @@ describe('a chat turn', () => {
     expect(instructions({ name: 'Demo Elev', school: 'Demo Gymnasium' })).toMatch(/Demo Elev[\s\S]*list_assignments/);
   });
 });
+
+describe('ChatGPT errors', () => {
+  it('treats a 401 from the Responses API as a refusal, not a lost sign-in', async () => {
+    const { errorFromBody } = await import('../src/lib/agent/openai.js');
+    const plain: any = errorFromBody(401, { detail: 'Direct usage is not permitted for this account.' });
+    expect(plain.kind).toBe('denied');
+    expect(plain.message).toContain('Direct usage is not permitted');
+    expect((errorFromBody(401, { error: { code: 'subscription_sharing_invalid_user', message: 'x' } }) as any).kind).toBe('denied');
+    expect((errorFromBody(403, { error: { code: 'subscription_sharing_user_not_eligible' } }) as any).kind).toBe('denied');
+  });
+});

@@ -64,7 +64,6 @@ async function run(id: string, input: any[], context: Context) {
     reply = { role: 'assistant' as const, parts: savedParts(parts) };
   } catch (error) {
     reply = failedReply(error, job.parts);
-    if ((error as any)?.kind === 'reconnect' && (error as any)?.status === 401) send({ type: 'chat:signed-out', message: (error as Error).message }).catch(() => {});
   }
   // Deleted while it ran: don't bring it back.
   const latest = (await loadConversations()).find((c) => c.id === id);

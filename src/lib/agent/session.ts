@@ -131,8 +131,16 @@ async function finishSignIn(url: string, attempt: Attempt) {
     await saveRegistration({ clientId, subject: claims.sub, email: claims.email || '', idToken: tokens.id_token, refreshToken: tokens.refresh_token || '', scopes: tokens.scopes });
     await api().storage.session.set({ [ACCESS]: { token: tokens.access_token, expiresAt: tokens.expiresAt } });
     const planEnabled = tokens.scopes.includes(PLAN_SCOPE);
-    const models = planEnabled ? await listModels({ token: tokens.access_token }).catch(() => []) : [];
-    await saveAccount({ connected: true, email: claims.email || '', planEnabled, models, modelsAt: models.length ? Date.now() : 0, reconnect: false, pending: false, message: '' });
+    let models: Awaited<ReturnType<typeof listModels>> = [];
+    let message = '';
+    if (planEnabled) {
+      try {
+        models = await listModels({ token: tokens.access_token });
+      } catch (error: any) {
+        message = error?.message || 'ChatGPT sendte ingen modeller.';
+      }
+    }
+    await saveAccount({ connected: true, email: claims.email || '', planEnabled, models, modelsAt: models.length ? Date.now() : 0, reconnect: false, pending: false, message });
     await api().storage.session.remove(PENDING);
     return { ok: true };
   } catch (error: any) {
@@ -258,9 +266,10 @@ export async function signOut() {
 export async function refreshModels() {
   try {
     const models = await listModels({ token: await accessToken() });
-    await saveAccount({ models, modelsAt: Date.now() });
+    await saveAccount({ models, modelsAt: Date.now(), message: '' });
     return { ok: true };
   } catch (error: any) {
+    await saveAccount({ message: error.message });
     return { ok: false, message: error.message };
   }
 }

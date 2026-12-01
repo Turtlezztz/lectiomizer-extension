@@ -17,7 +17,8 @@ export const PLAN_SCOPE = 'chatgpt.tokens.use.direct';
 export const SCOPES = ['openid', 'profile', 'email', 'offline_access', 'resource.invoke', PLAN_SCOPE];
 
 export class ChatGPTError extends Error {
-  // kind: 'reconnect' (sign in again), 'limit' (usage limit), 'retry'
+  // kind: 'reconnect' (sign in again), 'denied' (ChatGPT turned the account or
+  // plan down; signing in again won't help), 'limit' (usage limit), 'retry'
   // (temporary), 'unsupported' (bad request content) or 'other'.
   constructor(message, { kind = 'other', status = 0, code = '', param = '', detail = '', requestId = '' } = {}) {
     super(message);
@@ -159,11 +160,15 @@ export async function listModels({ fetch = globalThis.fetch, token }) {
 }
 
 const codes = {
-  subscription_sharing_user_not_eligible: ['other', 'Din ChatGPT-plan kan ikke bruges i Lectiomizer.'],
+  subscription_sharing_user_not_eligible: ['denied', 'Din ChatGPT-plan kan ikke bruges i Lectiomizer.'],
+  subscription_sharing_route_not_supported: ['denied', 'ChatGPT tillader ikke din plan at blive brugt herfra.'],
+  chatpass_v2_scope_not_authorized: ['denied', 'Lectiomizer har ikke lov til at bruge din ChatGPT-plan. Log ud under Indstillinger, og giv adgang til planen, når du logger ind.'],
+  chatpass_v2_invalid_authorization_context: ['denied', 'ChatGPT godkendte ikke adgangen til din plan.'],
   subscription_sharing_usage_limit_exceeded: ['limit', 'Grænsen for brug af din ChatGPT-plan er nået.'],
   subscription_sharing_usage_unavailable: ['retry', 'ChatGPT kunne ikke tjekke dit forbrug lige nu. Prøv igen om lidt.'],
   subscription_sharing_user_unavailable: ['retry', 'ChatGPT er ikke tilgængelig lige nu. Prøv igen om lidt.'],
-  subscription_sharing_invalid_user: ['reconnect', 'Log ind med ChatGPT igen.'],
+  // OpenAI: ask for a new sign-in only after a terminal refresh error, never on this alone.
+  subscription_sharing_invalid_user: ['denied', 'ChatGPT kunne ikke godkende din konto til brug i Lectiomizer.'],
   subscription_sharing_unsupported_capability: ['unsupported', 'ChatGPT kunne ikke bruge en del af forespørgslen.'],
   server_is_overloaded: ['retry', 'ChatGPT har travlt lige nu. Prøv igen om lidt, eller vælg en anden model.'],
   server_error: ['retry', 'ChatGPT havde en fejl. Prøv igen om lidt.'],
@@ -188,11 +193,14 @@ export function errorFromBody(status, body = {}) {
   const raw = body?.detail;
   const detail = String(error.message || (typeof raw === 'string' ? raw : raw ? JSON.stringify(raw) : '') || body?.response?.incomplete_details?.reason || '').slice(0, 300);
   const param = error.param || '';
-  let [kind, message] = codes[code] || (status === 401 ? ['reconnect', 'Log ind med ChatGPT igen.']
+  // A 401 here comes after a fresh token was already tried, so the sign-in is
+  // fine: ChatGPT didn't accept the account or its plan.
+  let [kind, message] = codes[code] || (status === 401 ? ['denied', 'ChatGPT godkendte ikke din konto til brug i Lectiomizer.']
     : status === 429 ? ['limit', 'Grænsen for brug af din ChatGPT-plan er nået.']
     : status === 503 || status >= 500 ? ['retry', 'ChatGPT er ikke tilgængelig lige nu. Prøv igen om lidt.']
     : ['other', detail ? `ChatGPT svarede: ${detail}` : `ChatGPT svarede ${status || 'med en fejl'} uden forklaring.`]);
   if (kind === 'unsupported' && (param || detail)) message += ` (${[param, detail].filter(Boolean).join(': ')})`;
+  if (kind === 'denied' && detail) message += ` ChatGPT svarede: ${detail}`;
   return new ChatGPTError(message, { kind, status, code, param, detail });
 }
 
