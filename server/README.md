@@ -5,8 +5,10 @@ per lærer, som de kan ændre eller fjerne. Serveren gemmer kun HMAC-hashes, ±1
 navne, rå id'er eller IP-adresser.
 
 - En Cloudflare Worker med D1 (Cloudflares SQLite). Ingen afhængigheder i selve Workeren.
-- Tre endpoints: `PUT /v1/vote`, `POST /v1/tally` og `POST /v1/tallies` på `https://lectiomizer.turtlezz.dk`.
-  Der er ikke andre. Desuden en Cron Trigger, der hver nat sletter stemmer, som er mere end et år gamle.
+- Endpoints på `https://lectiomizer.turtlezz.dk`: `PUT /v1/vote`, `POST /v1/tally` og `POST /v1/tallies`
+  (bedømmelser), `POST /v1/install` og `GET /v1/stats` (installationstal) samt `PUT`/`DELETE /v1/feed` og
+  `GET /v1/feed/<token>.ics` (kalenderlinks, se nedenfor). Der er ikke andre. Desuden en Cron Trigger, der
+  hver nat sletter stemmer, som er mere end et år gamle, og kalendere, der ikke er opdateret i 30 dage.
 
 ## Udvikling
 
@@ -38,7 +40,7 @@ Den stopper kun tilfældige scripts. Skal den skiftes, så sæt en ny i både Wo
 version af udvidelsen. Gamle versioner holder op med at kunne stemme.
 
 Valgfrie Worker-variabler: `ALLOWED_ORIGINS` (kommasepareret, `*` til sidst er jokertegn), `RATE_PER_MINUTE`
-(60) og `VOTES_PER_HOUR` (20).
+(60), `VOTES_PER_HOUR` (20), `INSTALLS_PER_HOUR` (60) og `FEEDS_PER_HOUR` (120).
 
 ## Sådan virker det
 
@@ -72,10 +74,40 @@ Udvidelsen kalder `POST /v1/install` (uden body, med `X-Lectiomizer-Key`) én ga
 tallet. Svaret må caches i 5 minutter. Tallet kan pustes op af nogen, der pakker nøglen ud af udvidelsen, så
 det er et cirka-tal.
 
+### Kalenderlinks
+
+Til Proton, Apple, Outlook og andre kalendere uden API (udvidelsens `src/lib/sync/feed.ts`, kode her i
+`src/feeds.ts`). Udvidelsen laver to tilfældige hemmeligheder på 32 bytes (base64url, 43 tegn): `token`, som er
+selve linket, og `write`, som kun udvidelsen kender.
+
+```
+id   = hex(SHA-256("feed-id:"   + token))
+key  = SHA-256("feed-key:"  + token)          (AES-GCM-256)
+hash = hex(SHA-256("feed-write:" + write))
+```
+
+| Tabel | Kolonner |
+| --- | --- |
+| `feeds` | `id`, `write_hash`, `data` (base64 af IV ‖ AES-GCM(gzip(.ics))), `updated_at` (kun dato) |
+
+- `PUT /v1/feed` `{token, write, ics}` med `X-Lectiomizer-Key` og udvidelsens origin. Opretter kalenderen eller
+  erstatter den, hvis `write` passer. Ellers `403 {error: "forbidden"}`. `ics` skal være en hel
+  iCalendar-fil (`BEGIN:VCALENDAR` … `END:VCALENDAR`, CRLF) på højst 1,5 mio. tegn. Svarer `204`.
+- `DELETE /v1/feed` `{token, write}`. Sletter, hvis `write` passer. `204`, også når den ikke fandtes.
+- `GET /v1/feed/<token>.ics` (og `HEAD`): uden nøgle og origin, så kalender-apps kan hente den. Svarer
+  `text/calendar` med `Cache-Control: private, max-age=900`, eller `404`. Ingen grænse per IP, fordi
+  kalendertjenester henter for mange brugere fra få IP'er.
+- Højst `FEEDS_PER_HOUR` (120) uploads per IP i timen. Udvidelsen uploader kun, når kalenderen har ændret
+  sig, og ellers én gang i døgnet, så den ikke udløber.
+
+`token` og `write` gemmes og logges aldrig. Uden linket kan ingen, heller ikke med databasen og `PEPPER`, læse
+en kalender eller se, hvis den er. Kalenderne bruger ikke `PEPPER`.
+
 ### Automatisk sletning
 
 En Cron Trigger kalder Workerens `scheduled()` hver nat (`17 3 * * *`, UTC). Den sletter stemmer, hvis
-`updated_at` er mere end ét år gammel (`VOTE_LIFETIME_DAYS` i `src/db.ts`), og gamle `bursts`-rækker. En elev,
+`updated_at` er mere end ét år gammel (`VOTE_LIFETIME_DAYS` i `src/db.ts`), gamle `bursts`-rækker og
+kalendere, der ikke er opdateret i 30 dage (`FEED_LIFETIME_DAYS` i `src/feeds.ts`). En elev,
 der stemmer igen eller ændrer sin stemme, får året forfra. Fravalg (`optouts`) udløber ikke.
 
 ### API

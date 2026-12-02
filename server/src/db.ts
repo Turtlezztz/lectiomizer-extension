@@ -1,6 +1,6 @@
 // D1 storage. Only HMAC keys, ±1 and dates (day precision), plus a short-lived
-// per-teacher counter for the burst limit (see bump()) and a count of new
-// installs per day (see countInstall()).
+// per-teacher counter for the burst limit (see bump()), a count of new
+// installs per day (see countInstall()) and encrypted calendar feeds (feeds.ts).
 
 /** Burst limit: at most this many vote changes per teacher… */
 export const BURST_VOTES = 100;
@@ -40,6 +40,8 @@ export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS optouts (teacher_key TEXT PRIMARY KEY, created_at TEXT NOT NULL) WITHOUT ROWID`,
   `CREATE TABLE IF NOT EXISTS bursts (teacher_key TEXT NOT NULL, window INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (teacher_key, window)) WITHOUT ROWID`,
   `CREATE TABLE IF NOT EXISTS installs (day TEXT PRIMARY KEY, count INTEGER NOT NULL) WITHOUT ROWID`,
+  // Calendar feeds (feeds.ts): id and write_hash are hashes, data is encrypted with a key only the link holds.
+  `CREATE TABLE IF NOT EXISTS feeds (id TEXT PRIMARY KEY, write_hash TEXT NOT NULL, data TEXT NOT NULL, updated_at TEXT NOT NULL)`,
 ];
 
 /** Creates the tables if they're missing (idempotent), so a fresh D1 database needs no manual setup. */

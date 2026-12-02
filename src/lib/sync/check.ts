@@ -1,5 +1,6 @@
 // One background check: read Lectio, compare with the stored snapshot, record
-// notifications, show system notifications, then update Google Calendar.
+// notifications, show system notifications, then update Google Calendar and the
+// calendar link (feed.ts).
 // Local notifications are committed before Google is contacted, so a Google
 // problem never costs the student their notifications.
 import { browser } from 'wxt/browser';
@@ -7,6 +8,7 @@ import { compareAll, scheduleScope, LOCK } from './changes.js';
 import { HISTORY_KEY, digestDue, inQuietHours, isCheckDue, loadHistory, loadPrefs, typeEnabled, typeOfKind, updateHistory, type AccountState, type Notice, type NoticeKind, type SyncPrefs } from './store';
 import { getItem } from '../storage';
 import { syncToGoogle } from './calendar';
+import { loadFeed, syncFeed } from './feed';
 import { noticeBody, noticeTitle } from './notice';
 import type { LectioRead, ReadExtras } from './read';
 
@@ -82,6 +84,7 @@ export async function runCheck(read: Reader, { force = false, onOpen = false } =
     await notify(fresh, prefs, now);
     await updateBadge();
     if (prefs.connected && weeks.length) await syncToGoogle(weeks, now, result.feeds.assignments);
+    if ((await loadFeed()).enabled) await syncFeed(result.weeks, now, result.feeds.assignments);
     return { ok: true, new: fresh.length };
   })().finally(() => {
     inFlight = null;

@@ -9,21 +9,23 @@ videre. Er du lærer, så se [Til lærere](#til-lærere).
 ## Dataansvarlig
 
 Lectiomizer udvikles og drives af Oscar Vejgaard som privatperson. Han er dataansvarlig for de oplysninger,
-Lectiomizers egen server behandler (lærerbedømmelser). Kontakt: [ov@turtlezz.dk](mailto:ov@turtlezz.dk).
+Lectiomizers egen server behandler (lærerbedømmelser og kalenderlinks). Kontakt: [ov@turtlezz.dk](mailto:ov@turtlezz.dk).
 
 Alt andet, som udvidelsen læser og gemmer, bliver i din egen browser og når aldrig os.
 
 ## Kort fortalt
 
-- **Vi modtager ingen data om dig.** Den eneste undtagelse er lærerbedømmelser, når du har givet browseren lov til dem.
-  Så modtager vores server tre id-numre, som den straks laver om til koder, og gemmer kun koderne og din
-  stemme (se [Lærerbedømmelser](#lærerbedømmelser)). Vi kan ikke se, hvad du laver i udvidelsen.
+- **Vi modtager ingen data om dig.** Der er to undtagelser. Ved lærerbedømmelser, når du har givet browseren lov
+  til dem, modtager vores server tre id-numre, som den straks laver om til koder, og gemmer kun koderne og din
+  stemme (se [Lærerbedømmelser](#lærerbedømmelser)). Slår du kalenderlinket til, gemmer serveren dit skema
+  krypteret med en nøgle, som kun står i dit link (se [Kalenderlink](#kalenderlink-valgfrit)). Vi kan ikke se,
+  hvad du laver i udvidelsen.
 - **Ingen analyse, sporing eller reklamer.** Der er ingen crash-rapportering eller tredjepartssporing. Den
   eneste statistik er et samlet tal for, hvor mange gange udvidelsen er blevet installeret. Det tal indeholder
   intet om dig (se [Optælling af installationer](#optælling-af-installationer)).
 - **Alt gemmes lokalt i din browser.** Data forlader kun din computer, hvis du selv slår en funktion til, der
-  kræver det (Google Kalender, Assistenten, MCP-serveren eller lærerbedømmelser). I så fald sendes de direkte
-  fra din browser til den tjeneste, du har valgt.
+  kræver det (Google Kalender, kalenderlinket, Assistenten, MCP-serveren eller lærerbedømmelser). I så fald
+  sendes de direkte fra din browser til den tjeneste, du har valgt.
 - **Vi sælger eller deler aldrig data**, og de bruges ikke til andet end de funktioner, du bruger.
 
 ## Hvad Lectiomizer læser fra Lectio
@@ -51,6 +53,7 @@ Lectiomizer gemmer følgende i browserens lager til udvidelser (`storage.local`)
 | Indstillinger (valgt skole, tema, fagfarver, sidebjælke) | Huske dine valg |
 | Seneste kendte skema, beskeder og opgaver samt notifikationer fra de sidste 90 dage | Finde ændringer og aflysninger og give dig besked om nye beskeder og opgaver |
 | Indstillinger for Google Kalender (forbundet ja/nej, din Google-e-mail, kalender-id, evt. dit eget OAuth-klient-id) | Synkronisere skemaet og forny login i baggrunden |
+| Kalenderlinket (slået til/fra, linkets hemmelige kode og koden til at ændre det) | Opdatere kalenderen på serveren og vise dig linket |
 | ChatGPT-login (klient-id, konto-id, e-mail, id-token og refresh-token) | Holde dig logget ind i Assistenten |
 | Assistent-samtaler (højst de 30 seneste) | Vise dine tidligere samtaler. Der gemmes kun det, du og assistenten skrev, og *hvilke* Lectio-sider der blev læst, ikke deres indhold |
 | MCP-indstillinger (slået til/fra, port og parringsnøgle) | Forbinde til din lokale MCP-server |
@@ -96,6 +99,39 @@ herunder kravene om begrænset brug (Limited Use). Data fra Google bruges kun ti
 kalender. De overføres ikke til andre, bruges ikke til reklamer og læses ikke af mennesker.
 
 Googles behandling af dine data er omfattet af [Googles privatlivspolitik](https://policies.google.com/privacy).
+
+### Kalenderlink (valgfrit)
+
+Til kalendere uden en åben adgang som Google Kalenders (fx Proton Kalender, Apple Kalender og Outlook) kan du
+under **Indstillinger → Kalender** slå et kalenderlink til. Din kalender abonnerer på linket og henter selv
+skemaet fra Lectiomizers server (`lectiomizer.turtlezz.dk`).
+
+**Hvad der sendes:** Ved hvert tjek af Lectio, hvor skemaet har ændret sig (og ellers én gang i døgnet), sender
+udvidelsen en kalenderfil (.ics) med de valgte ugers moduler til serveren: tidspunkt, hold, titel, lærere,
+lokaler, status (ændret/aflyst), lektier og noter og link til modulet i Lectio. Har du slået
+**Afleveringsfrister** til, kommer dine opgaver, der ikke er afleveret endnu, også med: titel, hold, frist og
+link. Der sendes ikke dit navn, dit elev-id eller andet fra Lectio.
+
+**Hvordan det gemmes:** Linket indeholder en tilfældig, hemmelig kode, som kun din browser og din kalender
+kender. Serveren laver koden om til et id og en krypteringsnøgle, krypterer kalenderen (AES-GCM) og gemmer kun
+den krypterede kalender under id'et sammen med datoen for sidste opdatering. Selve koden gemmes aldrig på
+serveren. Når din kalender henter linket, dekrypteres kalenderen og sendes tilbage. Uden linket kan hverken vi
+eller andre med adgang til databasen læse kalenderen eller se, hvem den tilhører. Udvidelsen har desuden en
+anden hemmelig kode, som skal til for at ændre eller slette kalenderen, så linket alene kan kun læse.
+
+**Hvem kan se hvad:** Alle, der har linket, kan se de uger af dit skema, der ligger i kalenderen. Del det
+derfor ikke. Er det sluppet ud, så tryk **Nyt link**. Så slettes den gamle kalender på serveren, og det gamle
+link holder op med at virke. Din kalendertjeneste (fx Proton, Apple eller Microsoft) henter og gemmer
+kalenderen efter sine egne regler.
+
+**Retsgrundlag:** Kalenderen behandles, fordi det er nødvendigt for at levere den funktion, du selv slår til
+(GDPR art. 6, stk. 1, litra b). Lærernavne og lokaler kommer med, fordi de står i dit skema.
+
+**Hvor længe:** Kalenderen bliver overskrevet ved hver opdatering, så kun den nyeste udgave findes. Slår du
+kalenderlinket fra, slettes den med det samme. Afinstallerer du udvidelsen, eller holder den op med at
+opdatere, sletter serveren kalenderen automatisk efter 30 dage.
+
+**Hvor:** Samme server hos Cloudflare som lærerbedømmelserne (se [Lærerbedømmelser](#lærerbedømmelser)).
 
 ### Assistenten med ChatGPT (valgfrit)
 
@@ -256,7 +292,8 @@ eller ChatGPT, gælder de tjenesters egne aldersgrænser og vilkår.
 
 ## Dine rettigheder
 
-Vi opbevarer ingen oplysninger om dig ud over koderne og stemmerne fra lærerbedømmelser. Efter GDPR har du ret
+Vi opbevarer ingen oplysninger om dig ud over koderne og stemmerne fra lærerbedømmelser og, hvis du har slået
+det til, din krypterede kalender (se [Kalenderlink](#kalenderlink-valgfrit)). Efter GDPR har du ret
 til indsigt, berigtigelse og sletning, ret til at gøre indsigelse og ret til at begrænse behandlingen.
 
 - **Elever:** Du kan se og slette dine stemmer direkte i udvidelsen ved at trykke på din stemme. Kan du ikke
@@ -270,7 +307,8 @@ Du har også fuld kontrol over de lokale data:
 
 - Slet samtaler i Assistenten.
 - Ryd gemte profilbilleder og sider til offline-visning med **Ryd cache** under **Indstillinger → Gemte data**.
-- Afbryd Google Kalender og ChatGPT under **Indstillinger**.
+- Afbryd Google Kalender og ChatGPT og slå kalenderlinket fra under **Indstillinger**. Slår du kalenderlinket
+  fra, slettes kalenderen også på serveren.
 - Afinstaller udvidelsen for at slette alt, den har gemt.
 
 For data hos Google eller OpenAI skal du kontakte dem direkte.

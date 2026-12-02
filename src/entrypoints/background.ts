@@ -6,6 +6,7 @@ import { readLectio } from '@/lib/sync/read';
 import { PastTermError } from '@/lib/lectio/term';
 import { markRead, noticeFor, runCheck, updateBadge, type Reader } from '@/lib/sync/check';
 import { connectGoogle, disconnectGoogle, syncToGoogle } from '@/lib/sync/calendar';
+import { disableFeed, enableFeed, feedReadFailed, syncFeed } from '@/lib/sync/feed';
 import { intervalOf, loadPrefs, nextDigestAt, SYNC_KEY, typeEnabled } from '@/lib/sync/store';
 import { cancelSignIn, onTabRemoved, onTabUpdated, pasteCallback, refreshModels, signOut, signedOut, startSignIn, tokenForApp } from '@/lib/agent/session';
 import { BRIDGE_KEY, loadBridge, startBridge, type BridgeRunner } from '@/lib/agent/bridge';
@@ -253,6 +254,17 @@ export default defineBackground(() => {
         return reply(
           read({ schoolId: message.schoolId, weekCount: 8 }).then((r) => ('error' in r ? { ok: false, message: r.error } : syncToGoogle(r.weeks, Date.now(), r.feeds.assignments))),
         );
+      // Calendar link (src/lib/sync/feed.ts): turning it on or renewing it uploads right away.
+      case 'feed:enable':
+      case 'feed:renew':
+      case 'feed:sync-now':
+        return reply(
+          (message.type === 'feed:enable' ? enableFeed() : message.type === 'feed:renew' ? disableFeed({ renew: true }) : Promise.resolve())
+            .then(() => read({ schoolId: message.schoolId, weekCount: 8 }))
+            .then((r) => ('error' in r ? feedReadFailed(r.error) : syncFeed(r.weeks, Date.now(), r.feeds.assignments, { force: true }))),
+        );
+      case 'feed:disable':
+        return reply(disableFeed());
     }
   });
 

@@ -1,11 +1,14 @@
 // The Cloudflare Worker: PUT /v1/vote, POST /v1/tally and POST /v1/tallies, POST /v1/install
-// (the extension counts a new install) and GET /v1/stats (the website reads the count), nothing
-// else, plus a daily Cron Trigger (scheduled) that deletes votes older than a year.
+// (the extension counts a new install), GET /v1/stats (the website reads the count), and the
+// calendar feeds: PUT and DELETE /v1/feed (the extension) and GET /v1/feed/<token>.ics (a
+// calendar app). Nothing else, plus a daily Cron Trigger (scheduled) that deletes votes older
+// than a year and feeds the extension stopped refreshing.
 // No request logging, no analytics. Raw ids are hashed at once and never
 // stored or logged; client IPs only reach the in-memory rate limiter.
-import { BURST_VOTES, bump, countInstall, expireVotes, installTotal, migrate, setVote, tallies, tally, type D1Database, type Tally } from './db.ts';
+import { BURST_VOTES, bump, countInstall, today, expireVotes, installTotal, migrate, setVote, tallies, tally, type D1Database, type Tally } from './db.ts';
 import { safeEqual, teacherKey, voterKey } from './keys.ts';
 import { clientHash, RateLimiter } from './rate-limit.ts';
+import { deleteFeed, expireFeeds, MAX_ICS, parseFeed, parseFeedKeys, putFeed, readFeed } from './feeds.ts';
 import { parseIds, parseMany, parseVote, type Ids } from './validate.ts';
 
 export interface Env {
@@ -19,6 +22,8 @@ export interface Env {
   RATE_PER_MINUTE?: string;
   VOTES_PER_HOUR?: string;
   INSTALLS_PER_HOUR?: string;
+  /** Feed uploads per IP per hour. A school shares one IP, and each student uploads after each change. */
+  FEEDS_PER_HOUR?: string;
   /** The website (../website), served from the same domain. Missing in tests and local runs. */
   ASSETS?: { fetch(request: Request): Promise<Response> };
 }
@@ -31,6 +36,10 @@ export const KEY_HEADER = 'X-Lectiomizer-Key';
 const MAX_BODY = 512;
 /** POST /v1/tallies carries up to 48 teacher ids. */
 const MAX_MANY_BODY = 1024;
+/** PUT /v1/feed: the .ics plus JSON escaping (CRLF and the .ics's own backslashes). */
+const MAX_FEED_BODY = Math.ceil(MAX_ICS * 1.3) + 256;
+const FEED_PATH = /^\/v1\/feed\/([A-Za-z0-9_-]{43})\.ics$/;
+const ROUTES = new Set(['PUT /v1/vote', 'POST /v1/tally', 'POST /v1/tallies', 'POST /v1/install', 'PUT /v1/feed', 'DELETE /v1/feed']);
 
 /** Exact origins, or a prefix ending in * (moz-extension://* — Firefox ids are random per install). */
 export const originAllowed = (origin: string, allowed: string[]) => allowed.some((a) => (a.endsWith('*') ? origin.startsWith(a.slice(0, -1)) : origin === a));
@@ -44,6 +53,7 @@ export function createWorker() {
   let calls: RateLimiter | null = null;
   let votes: RateLimiter | null = null;
   let installs: RateLimiter | null = null;
+  let feeds: RateLimiter | null = null;
   let migrated: Promise<void> | null = null;
   const ready = (db: D1Database) =>
     (migrated ??= migrate(db).catch((error) => {
@@ -72,7 +82,7 @@ export function createWorker() {
       const origin = request.headers.get('Origin');
       const cors: Record<string, string> =
         origin && originAllowed(origin, allowed)
-          ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'PUT, POST', 'Access-Control-Allow-Headers': `Content-Type, ${KEY_HEADER}`, 'Access-Control-Max-Age': '86400', Vary: 'Origin' }
+          ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'PUT, POST, DELETE', 'Access-Control-Allow-Headers': `Content-Type, ${KEY_HEADER}`, 'Access-Control-Max-Age': '86400', Vary: 'Origin' }
           : {};
       const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors } });
       const route = `${request.method} ${url.pathname}`;
@@ -90,13 +100,42 @@ export function createWorker() {
         }
       }
 
+      // A calendar app fetching a feed: no Origin, no key, only the secret link. Calendar
+      // services (Google, Proton, Outlook) fetch for many people from a few IPs, so there
+      // is no per-IP limit here. Every answer is the same for a wrong and a missing token.
+      const feedPath = FEED_PATH.exec(url.pathname);
+      if (feedPath && (request.method === 'GET' || request.method === 'HEAD')) {
+        const plain = (body: string, status: number) => new Response(request.method === 'HEAD' ? null : body, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
+        if (!env.DB) return plain('Ikke sat op', 503);
+        try {
+          await ready(env.DB);
+          const ics = await readFeed(env.DB, feedPath[1]!);
+          if (ics === null) return plain('Kalenderen findes ikke. Lav et nyt link i Lectiomizer → Indstillinger → Kalender.', 404);
+          return new Response(request.method === 'HEAD' ? null : ics, {
+            headers: {
+              'Content-Type': 'text/calendar; charset=utf-8',
+              'Content-Disposition': 'inline; filename="lectio.ics"',
+              // Private: the link is a secret, so no shared cache may keep it.
+              'Cache-Control': 'private, max-age=900',
+              'X-Content-Type-Options': 'nosniff',
+              'Referrer-Policy': 'no-referrer',
+              'X-Robots-Tag': 'noindex',
+              'Strict-Transport-Security': HSTS,
+            },
+          });
+        } catch (error) {
+          console.error(`Fejl: ${(error as Error)?.name ?? 'ukendt'}`);
+          return plain('Serverfejl', 500);
+        }
+      }
+
       if (!env.DB || !env.PEPPER || env.PEPPER.length < 32 || !env.CLIENT_KEY) return json({ error: 'not_configured' }, 503);
       // Only the extension may call. A page from any other origin is turned away
       // (requests without an Origin, e.g. curl, can't be told apart).
       if (origin && !originAllowed(origin, allowed)) return json({ error: 'origin' }, 403);
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
 
-      if (route !== 'PUT /v1/vote' && route !== 'POST /v1/tally' && route !== 'POST /v1/tallies' && route !== 'POST /v1/install') return json({ error: 'not_found' }, 404);
+      if (!ROUTES.has(route)) return json({ error: 'not_found' }, 404);
       // A speed bump against casual scripts, not authentication: the key ships inside the extension.
       if (!safeEqual(request.headers.get(KEY_HEADER) ?? '', env.CLIENT_KEY)) return json({ error: 'key' }, 401);
 
@@ -120,7 +159,7 @@ export function createWorker() {
         }
       }
 
-      const maxBody = route === 'POST /v1/tallies' ? MAX_MANY_BODY : MAX_BODY;
+      const maxBody = route === 'PUT /v1/feed' ? MAX_FEED_BODY : route === 'POST /v1/tallies' ? MAX_MANY_BODY : MAX_BODY;
       if (Number(request.headers.get('Content-Length') ?? 0) > maxBody) return json({ error: 'too_large' }, 413);
       const text = await request.text();
       if (text.length > maxBody) return json({ error: 'too_large' }, 413);
@@ -129,6 +168,23 @@ export function createWorker() {
         body = JSON.parse(text);
       } catch {
         return json({ error: 'invalid' }, 400);
+      }
+
+      // Calendar feeds (feeds.ts). The token and write key are dropped after the call.
+      if (route === 'PUT /v1/feed' || route === 'DELETE /v1/feed') {
+        const upload = route === 'PUT /v1/feed' ? parseFeed(body) : null;
+        const input = upload ?? parseFeedKeys(body);
+        if (!input || (route === 'PUT /v1/feed' && !upload)) return json({ error: 'invalid' }, 400);
+        feeds ??= new RateLimiter(int(env.FEEDS_PER_HOUR, 120), 60 * 60_000);
+        if (!feeds.hit(client)) return json({ error: 'rate_limited' }, 429);
+        try {
+          await ready(env.DB);
+          const ok = upload ? await putFeed(env.DB, upload.token, upload.write, upload.ics, today()) : await deleteFeed(env.DB, input.token, input.write);
+          return ok ? new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store', ...cors } }) : json({ error: 'forbidden' }, 403);
+        } catch (error) {
+          console.error(`Fejl: ${(error as Error)?.name ?? 'ukendt'}`);
+          return json({ error: 'server' }, 500);
+        }
       }
 
       try {
@@ -179,13 +235,14 @@ export function createWorker() {
       }
     },
 
-    /** The Cron Trigger (daily): deletes votes that haven't been changed for a year. */
+    /** The Cron Trigger (daily): deletes votes that haven't been changed for a year, and stale feeds. */
     async scheduled(_event: unknown, env: Env): Promise<void> {
       if (!env.DB) return;
       await migrate(env.DB);
       const deleted = await expireVotes(env.DB);
-      // Only a count, nothing about whose votes.
-      console.log(`Udløbne stemmer slettet: ${deleted}`);
+      const feedsDeleted = await expireFeeds(env.DB);
+      // Only counts, nothing about whose votes or feeds.
+      console.log(`Udløbne stemmer slettet: ${deleted}. Udløbne kalendere slettet: ${feedsDeleted}`);
     },
   };
 }

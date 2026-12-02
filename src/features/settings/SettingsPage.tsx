@@ -15,6 +15,7 @@ import { extApi, isExtension } from '@/lib/storage';
 import { fmtTime, relativeDay } from '@/lib/format';
 import { send, useAccount, useCalendarStatus, usePrefs } from '@/lib/sync/hooks';
 import { BUILT_IN_CLIENT_ID, INTERVALS, WEEK_CHOICES } from '@/lib/sync/store';
+import { FEED_KEY, FEED_STATUS_KEY, feedUrl, webcalUrl, type FeedPrefs, type FeedStatus } from '@/lib/sync/feed';
 import { cn } from '@/lib/cn';
 import { BRIDGE_DEFAULTS, BRIDGE_KEY, BRIDGE_ORIGINS, BRIDGE_STATUS_KEY, DEFAULT_PORT, newToken, saveBridge, type BridgePrefs, type BridgeStatus } from '@/lib/agent/bridge';
 import { connectChatGPT, useChatAccount, useStored } from '@/features/chat/hooks';
@@ -149,7 +150,17 @@ function NotificationSettings() {
   );
 }
 
-function CalendarSettings() {
+/** A subsection heading inside the Kalender card. */
+function SubHeading({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
+  return (
+    <div className="flex items-center gap-2 bg-surface-2/40 px-5 py-2 text-[12px] font-medium tracking-wide text-fg-subtle uppercase">
+      <span className="flex-1">{children}</span>
+      {aside}
+    </div>
+  );
+}
+
+function GoogleCalendar() {
   const { settings } = useSettings();
   const [prefs, save] = usePrefs();
   const status = useCalendarStatus();
@@ -165,15 +176,12 @@ function CalendarSettings() {
   // Firefox's consent to send website content (the schedule) to Google is given at install.
   const connect = () => run('connect', { type: 'calendar:connect' });
   return (
-    <Section
-      icon={<CalendarDays />}
-      title="Google Kalender"
-      description="Kopiér dit skema til en separat “Lectio”-kalender i Google Kalender, så det altid er opdateret på telefonen."
-      aside={prefs.connected ? <Badge tone="success">Forbundet</Badge> : null}
-    >
+    <>
+      <SubHeading aside={prefs.connected ? <Badge tone="success">Forbundet</Badge> : null}>Google Kalender</SubHeading>
       {!prefs.connected ? (
         <div className="px-5 py-4">
           <ul className="mb-4 space-y-1.5 text-[13px] text-fg-muted">
+            <li>• Skemaet kommer i en separat “Lectio”-kalender og opdateres ved hvert tjek af Lectio.</li>
             <li>• Lectiomizer kan kun se og ændre den kalender, den selv opretter – aldrig dine andre kalendere.</li>
             <li>• Ændrede moduler bliver grønne, aflyste røde, og lektier/noter kommer med i beskrivelsen.</li>
           </ul>
@@ -187,19 +195,6 @@ function CalendarSettings() {
             <Button variant="ghost" onClick={() => run('disconnect', { type: 'calendar:disconnect' })} disabled={!!busy}>
               <LogOut /> Afbryd
             </Button>
-          </Row>
-          <Row label="Antal uger" hint="Denne uge og de kommende uger.">
-            <Select value={prefs.weeks} onChange={(e) => save({ weeks: Number(e.target.value) })} aria-label="Antal uger">
-              {WEEK_CHOICES.map((w) => (
-                <option key={w} value={w}>{w === 1 ? '1 uge' : `${w} uger`}</option>
-              ))}
-            </Select>
-          </Row>
-          <Row label="Medtag aflyste moduler" hint="Vises som “Aflyst: …” og blokerer ikke tiden.">
-            <Switch label="Medtag aflyste moduler" checked={prefs.cancelled} onChange={(cancelled) => save({ cancelled })} />
-          </Row>
-          <Row label="Afleveringsfrister" hint="Opgaver, du ikke har afleveret, som “Aflevering: …” ved fristen. Forsvinder, når du har afleveret.">
-            <Switch label="Afleveringsfrister" checked={prefs.deadlines} onChange={(deadlines) => save({ deadlines })} />
           </Row>
           <Row label="Synkronisér" hint="Sker automatisk ved hvert tjek af Lectio.">
             <Button onClick={() => run('sync', { type: 'calendar:sync-now', schoolId: settings.school?.id })} disabled={!!busy || status.state === 'syncing'}>
@@ -224,6 +219,120 @@ function CalendarSettings() {
         <ClientIdSetup value={prefs.googleClientId} onSave={(googleClientId) => save({ googleClientId })} />
       )}
       {error && <div className="bg-danger-soft px-5 py-3 text-[13px] text-danger-soft-fg">{error}</div>}
+    </>
+  );
+}
+
+/** A secret link that Proton, Apple, Outlook and other calendars subscribe to (src/lib/sync/feed.ts). */
+function CalendarLink() {
+  const { settings } = useSettings();
+  const feed = useStored<FeedPrefs>(FEED_KEY, { enabled: false, token: '', write: '' });
+  const status = useStored<FeedStatus>(FEED_STATUS_KEY, {});
+  const [busy, setBusy] = useState<'' | 'toggle' | 'renew' | 'sync'>('');
+  const [confirmRenew, setConfirmRenew] = useState(false);
+  const run = async (kind: typeof busy, message: Record<string, unknown>) => {
+    setBusy(kind);
+    await send({ ...message, schoolId: settings.school?.id }).catch(() => {});
+    setBusy('');
+  };
+  const on = feed.enabled && !!feed.token;
+  const syncing = busy === 'sync' || status.state === 'syncing';
+  return (
+    <>
+      <SubHeading
+        aside={
+          <>
+            <Badge tone="info" title="Funktionen er ny og kan ændre sig. Sig til, hvis noget ikke virker.">Preview</Badge>
+            {on && <Badge tone="success">Slået til</Badge>}
+          </>
+        }
+      >
+        Proton, Apple, Outlook og andre
+      </SubHeading>
+      <Row
+        label="Kalenderlink"
+        hint="Et hemmeligt link, som din kalender abonnerer på. Skemaet bliver lagt krypteret på Lectiomizers server og opdateres ved hvert tjek af Lectio. Funktionen er ny (preview), så sig til, hvis noget ikke virker."
+      >
+        <Switch
+          label="Kalenderlink"
+          checked={on}
+          disabled={!isExtension || busy === 'toggle' || !settings.school?.id}
+          onChange={(enabled) => run('toggle', { type: enabled ? 'feed:enable' : 'feed:disable' })}
+        />
+      </Row>
+      {on && (
+        <>
+          <div className="space-y-3 px-5 py-4">
+            <CopyField value={feedUrl(feed.token)} label="Kopiér kalenderlink" />
+            <div className="flex flex-wrap gap-2">
+              <Button variant="soft" onClick={() => window.open(webcalUrl(feed.token), '_blank')}>
+                <ExternalLink /> Åbn i kalender-app
+              </Button>
+              <Button onClick={() => run('sync', { type: 'feed:sync-now' })} disabled={!!busy || syncing}>
+                <RefreshCw className={cn(syncing && 'animate-spin')} /> Opdatér nu
+              </Button>
+              {confirmRenew ? (
+                <Button variant="ghost" onClick={() => { setConfirmRenew(false); run('renew', { type: 'feed:renew' }); }} disabled={!!busy}>
+                  <KeyRound /> Ja, lav et nyt link
+                </Button>
+              ) : (
+                <Button variant="ghost" onClick={() => setConfirmRenew(true)} disabled={!!busy}>
+                  <KeyRound /> Nyt link
+                </Button>
+              )}
+            </div>
+            {confirmRenew && <p className="text-[12.5px] text-fg-muted">Det gamle link holder op med at virke, og du skal abonnere igen med det nye.</p>}
+            <ul className="space-y-1.5 text-[12.5px] text-fg-muted">
+              <li>
+                • <b>Proton Kalender:</b> Indstillinger → Kalendere → <i>Tilføj kalender</i> → <i>Tilføj fra URL</i>, og indsæt linket.
+              </li>
+              <li>• <b>Apple og Outlook:</b> Tryk “Åbn i kalender-app”, eller abonnér på linket fra internettet.</li>
+              <li>• Kalender-apps henter selv ændringer, men nogle gør det kun få gange i døgnet.</li>
+              <li>• Alle med linket kan se dit skema. Del det ikke, og lav et nyt, hvis det er sluppet ud.</li>
+            </ul>
+          </div>
+          <StatusLine state={syncing ? 'syncing' : status.state === 'idle' || !status.state ? 'ok' : status.state} message={!syncing ? status.message : ''}>
+            {syncing
+              ? 'Opdaterer kalenderen…'
+              : status.syncedAt
+                ? `Opdateret ${when(status.syncedAt)} · ${status.lessons ?? 0} moduler i ${status.weeks ?? 0} uger${status.deadlines ? ` og ${status.deadlines} afleveringsfrister` : ''}.`
+                : 'Ikke opdateret endnu.'}
+          </StatusLine>
+        </>
+      )}
+    </>
+  );
+}
+
+function CalendarSettings() {
+  const [prefs, save] = usePrefs();
+  const feed = useStored<FeedPrefs>(FEED_KEY, { enabled: false, token: '', write: '' });
+  return (
+    <Section
+      icon={<CalendarDays />}
+      title="Kalender"
+      description="Få dit skema i kalenderen på telefonen – i Google Kalender eller som et kalenderlink til Proton, Apple, Outlook og andre."
+    >
+      <GoogleCalendar />
+      <CalendarLink />
+      {(prefs.connected || feed.enabled) && (
+        <>
+          <SubHeading>Hvad kommer med</SubHeading>
+          <Row label="Antal uger" hint="Denne uge og de kommende uger.">
+            <Select value={prefs.weeks} onChange={(e) => save({ weeks: Number(e.target.value) })} aria-label="Antal uger">
+              {WEEK_CHOICES.map((w) => (
+                <option key={w} value={w}>{w === 1 ? '1 uge' : `${w} uger`}</option>
+              ))}
+            </Select>
+          </Row>
+          <Row label="Medtag aflyste moduler" hint="Vises som “Aflyst: …” og blokerer ikke tiden.">
+            <Switch label="Medtag aflyste moduler" checked={prefs.cancelled} onChange={(cancelled) => save({ cancelled })} />
+          </Row>
+          <Row label="Afleveringsfrister" hint="Opgaver, du ikke har afleveret, som “Aflevering: …” ved fristen. Forsvinder, når du har afleveret.">
+            <Switch label="Afleveringsfrister" checked={prefs.deadlines} onChange={(deadlines) => save({ deadlines })} />
+          </Row>
+        </>
+      )}
     </Section>
   );
 }
