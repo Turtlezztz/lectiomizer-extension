@@ -25,7 +25,7 @@ describe('expiry (Cron Trigger)', () => {
     const worker = (await import('../src/worker.ts')).createWorker();
     await worker.scheduled({}, env.env);
     expect(count(env)).toBe(2);
-    expect(await (await env.tally('1')).json()).toEqual({ score: -1, myVote: 0 });
+    expect(await (await env.tally('1')).json()).toEqual({ score: null, myVote: 0 });
   });
 
   it('keeps a vote exactly at the limit, and changing a vote renews it', async () => {

@@ -1,6 +1,6 @@
 # Lærerbedømmelser: afvejning og konsekvensanalyse
 
-*Senest opdateret: 1. december 2026 (automatisk sletning tilføjet)*
+*Senest opdateret: 1. december 2026 (minimum på 5 stemmer tilføjet)*
 
 Dette dokument beskriver, hvorfor og hvordan Lectiomizer behandler oplysninger om lærere og elever, når elever
 giver lærere 👍 eller 👎. Det indeholder afvejningen af legitim interesse (GDPR art. 6, stk. 1, litra f), en
@@ -21,7 +21,8 @@ behandling.
 
 En elev med Lectiomizer kan give hver af sine skoles lærere én stemme: 👍 (+1) eller 👎 (−1). Eleven kan ændre
 eller fjerne stemmen. Elever, der bruger funktionen, ser ét samlet tal per lærer (antal 👍 minus antal 👎) på
-lærerens side, i lærerens kort og i lærerlisten, samt deres egen stemme. Ingen kan se, hvem der har stemt hvad.
+lærerens side, i lærerens kort og i lærerlisten, samt deres egen stemme. Tallet vises først, når mindst 5
+elever har stemt på læreren. Indtil da ser eleverne kun en streg. Ingen kan se, hvem der har stemt hvad.
 
 Der er ingen fritekst, ingen kommentarer, ingen karakterskala og ingen rangliste på tværs af skoler.
 
@@ -83,10 +84,11 @@ Behandlingen er gjort så lille som muligt:
 - der sendes kun id-numre, ingen navne,
 - id'erne hashes med det samme og gemmes aldrig i læsbar form,
 - elevens kode er forskellig for hver lærer, så elevens stemmer ikke kan kobles sammen,
-- datoer gemmes kun som dag, og IP-adresser gemmes ikke.
+- datoer gemmes kun som dag, og IP-adresser gemmes ikke,
+- tallet vises først, når mindst 5 elever har stemt.
 
-Elevens id sendes også, når eleven blot ser tallet, fordi serveren svarer med elevens egen stemme. Det kunne
-undgås ved at gemme egen stemme lokalt (se afsnit 8).
+Elevens id sendes også, når eleven blot ser tallet, fordi serveren svarer med elevens egen stemme. Det hashes
+på samme måde som ved en stemme og gemmes ikke.
 
 ### 6.3 Lærernes interesser og rimelige forventninger
 
@@ -94,7 +96,8 @@ Det taler for lærerne:
 
 - Det er en vurdering af dem i deres arbejde, som de ikke selv har valgt, og som de ikke kan svare på.
 - Et negativt tal kan påvirke, hvordan elever og kolleger ser dem. Uden fritekst ved ingen, hvad det bygger på.
-- Med få stemmer kan tallet være tilfældigt, og en enkelt elev kan trække det ned.
+- Med få stemmer kan tallet være tilfældigt. Derfor vises det først ved 5 stemmer, men også 5 stemmer er et
+  spinkelt grundlag.
 - Tallet kan manipuleres: Elev-id'er kan ses af alle på skolen, og nøglen i udvidelsen kan pakkes ud. En
   person kan derfor stemme i andres navn eller med opdigtede id'er. Grænser per IP og per lærer gør det kun
   langsommere.
@@ -119,11 +122,11 @@ Den dataansvarlige vurderer, at elevernes interesse i at kunne udtrykke sig om u
 end lærernes interesse, fordi behandlingen er meget begrænset (kun ±1, ingen fritekst, ingen navne gemt),
 fordi tallet kun vises internt for brugerne, og fordi lærerne kan fravælge.
 
-Vurderingen er dog snæver. To ting svækker den i dag og bliver derfor rettet (se afsnit 8): Tallet vises allerede
-fra første stemme, og lærerne informeres ikke aktivt. Stemmer slettes automatisk efter et år, så tallet afspejler
-elevernes nuværende indtryk og ikke gamle elevers. Bliver funktionen udvidet med
-fritekst, offentlig visning eller brug i forhold til skolerne, skal afvejningen laves om, og resultatet bliver
-sandsynligvis et andet.
+Vurderingen er dog snæver. Tallet vises først ved 5 stemmer, så en enkelt elev hverken kan bestemme det eller
+genkendes på det. Stemmer slettes automatisk efter et år, så tallet afspejler elevernes nuværende indtryk og
+ikke gamle elevers. Det, der svækker vurderingen mest, er, at lærerne ikke informeres aktivt.
+Bliver funktionen udvidet med fritekst, offentlig visning eller brug i forhold til skolerne, skal afvejningen
+laves om, og resultatet bliver sandsynligvis et andet.
 
 Til sammenligning fandt den tyske forbundsdomstol (BGH, 23. juni 2009, VI ZR 196/08, *spickmich.de*), at en
 side med elevers bedømmelser af lærere var lovlig. Den lagde blandt andet vægt på, at kun skolens egne elever
@@ -137,13 +140,13 @@ her.
 
 | Risiko | For hvem | Sandsynlighed | Alvor | Foranstaltning |
 | --- | --- | --- | --- | --- |
-| Manipuleret eller misvisende score | Lærer | Mellem | Mellem | Grænser per IP og lærer. Ingen fritekst. Stemmer udløber efter et år. Minimum for antal stemmer (planlagt) |
+| Manipuleret eller misvisende score | Lærer | Mellem | Mellem | Grænser per IP og lærer. Ingen fritekst. Stemmer udløber efter et år. Tallet vises først ved 5 stemmer |
 | Score bruges som "bevis" over for skolen | Lærer | Lav–mellem | Høj | Formålet udelukker det (afsnit 3), og det står i privatlivspolitikken |
-| Elev kan identificeres ved få stemmer | Elev | Mellem | Lav–mellem | Minimum for antal stemmer (planlagt) |
+| Elev kan identificeres ved få stemmer | Elev | Lav | Lav–mellem | Tallet vises først ved 5 stemmer |
 | Elev identificeres af den dataansvarlige | Elev | Lav | Mellem | Koder per lærer, nøglen kun på serveren, ingen logning |
 | Læk af databasen | Begge | Lav | Lav | Kun koder. Uden nøglen kan de ikke regnes tilbage |
 | Læk af både database og nøgle | Begge | Meget lav | Mellem | Nøglen kun som Cloudflare-secret og i password manager |
-| Lærere ved ikke, at de bedømmes | Lærer | Høj | Mellem | Afsnit til lærere i privatlivspolitikken. Aktiv information (planlagt) |
+| Lærere ved ikke, at de bedømmes | Lærer | Høj | Mellem | Afsnit til lærere i privatlivspolitikken og på hjemmesiden. Aktiv information er ikke mulig |
 
 Med foranstaltningerne vurderes den samlede risiko som lav til mellem. Der er ikke behov for forudgående
 høring af Datatilsynet (art. 36).
@@ -160,17 +163,20 @@ høring af Datatilsynet (art. 36).
 - Fravalg for lærere med sletning, behandlet senest inden for 30 dage.
 - Automatisk sletning: Hver nat sletter serveren stemmer, der ikke er givet eller ændret inden for det seneste år
   (Cron Trigger på Workeren).
+- Minimum på 5 stemmer: Serveren svarer ikke med tallet, før mindst 5 elever har stemt på læreren. Det gælder
+  også svaret på en stemme.
 - Browseren spørger om tilladelse, før noget sendes. Firefox spørger desuden om samtykke til at sende
   identificerende oplysninger.
-- Privatlivspolitik med afsnit til både elever og lærere.
+- Privatlivspolitik med afsnit til både elever og lærere, og en side til lærere på hjemmesiden.
 
-**Planlagt**
+**Overvejet og fravalgt**
 
-- Vis først tallet, når en lærer har fået et minimum af stemmer (fx 5).
-- Informér skolerne eller lærerne aktivt om funktionen og fravalget (art. 14).
-- Skriv ved knappen **Vis bedømmelser**, at elevens id sendes til serveren.
-- Gem elevens egen stemme lokalt, så elevens id kun sendes, når eleven stemmer.
-- Vis ikke, at en lærer har fravalgt. Vis i stedet ingenting.
+- At informere skolerne eller lærerne aktivt: ikke muligt.
+- At gemme elevens egen stemme lokalt, så elevens id kun sendes, når eleven stemmer: Id'et hashes og gemmes ikke,
+  når eleven blot ser tallet, så det ville ikke ændre, hvad der gemmes.
+- At skjule, at en lærer har fravalgt: Det siger intet om læreren ud over, at fravalget virker.
+- At skrive ved knappen **Vis bedømmelser**, at elevens id sendes: Det står i indstillingerne og i
+  privatlivspolitikken, og browseren spørger om lov, før noget sendes.
 
 ## 9. Fortegnelse over behandlingen (art. 30)
 
@@ -180,7 +186,7 @@ høring af Datatilsynet (art. 36).
 | Formål | Lade elever give lærere 👍/👎 og se et samlet tal (afsnit 3) |
 | Registrerede | Elever og lærere på skoler, hvor elever bruger Lectiomizer |
 | Oplysninger | Pseudonymiserede koder for lærer og elev, stemme (±1), dato (dag). Fravalg: kode og dato |
-| Modtagere | Elever, der bruger funktionen, ser det samlede tal og deres egen stemme. Ingen andre |
+| Modtagere | Elever, der bruger funktionen, ser det samlede tal (når mindst 5 har stemt) og deres egen stemme. Ingen andre |
 | Databehandler | Cloudflare, Inc. (Workers og D1), efter Cloudflares databehandleraftale |
 | Overførsel til tredjelande | Databasen ligger i EU. Cloudflare er en amerikansk virksomhed og er certificeret under EU-U.S. Data Privacy Framework |
 | Sletning | Eleven kan slette sin stemme når som helst. Et fravalg sletter alle stemmer om læreren. Stemmer slettes automatisk ét år efter, at de sidst er givet eller ændret. Tællere til grænsen per lærer slettes efter ca. 15 minutter. Fravalgsmails slettes, når fravalget er gennemført |
@@ -188,5 +194,5 @@ høring af Datatilsynet (art. 36).
 
 ## 10. Revurdering
 
-Afvejningen gennemgås igen, når funktionen ændres, når en planlagt foranstaltning er gennemført, hvis en lærer
+Afvejningen gennemgås igen, når funktionen ændres, hvis en lærer
 eller skole gør indsigelse mod hele funktionen, og ellers mindst én gang om året.

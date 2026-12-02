@@ -15,8 +15,13 @@ export const VOTES_DATA = ['personallyIdentifyingInfo'];
 const CLIENT_KEY: string = (import.meta.env.WXT_VOTES_KEY || '').trim();
 
 export type VoteValue = -1 | 0 | 1;
-/** score = 👍 minus 👎 (can be negative). myVote is the student's own vote. */
-export type Tally = { optedOut: true } | { score: number; myVote: VoteValue };
+/** A teacher's score is only shown once this many students have voted (the server decides). */
+export const MIN_VOTES = 5;
+/**
+ * score = 👍 minus 👎 (can be negative), or null while fewer than MIN_VOTES
+ * have voted. myVote is the student's own vote.
+ */
+export type Tally = { optedOut: true } | { score: number | null; myVote: VoteValue };
 
 export interface VoteIds {
   schoolId: string;
@@ -32,14 +37,17 @@ export function parseTally(json: unknown): Tally | null {
   const o = json as Record<string, unknown>;
   if (o.optedOut === true) return { optedOut: true };
   if (!isVote(o.myVote)) return null;
-  if (Number.isInteger(o.score)) return { score: o.score as number, myVote: o.myVote };
+  if (o.score === null || Number.isInteger(o.score)) return { score: o.score as number | null, myVote: o.myVote };
   return null;
 }
 
-/** The tally as it will look once `value` is the student's vote (for showing the click at once). */
+/**
+ * The tally as it will look once `value` is the student's vote (for showing the
+ * click at once). A hidden score stays hidden until the server answers.
+ */
 export function applyVote(tally: Tally, value: VoteValue): Tally {
   if ('optedOut' in tally) return tally;
-  return { score: tally.score - tally.myVote + value, myVote: value };
+  return { score: tally.score === null ? null : tally.score - tally.myVote + value, myVote: value };
 }
 
 const ID = /^\d{1,15}$/;

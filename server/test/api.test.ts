@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { BURST_VOTES, optOutSql } from '../src/db.ts';
+import { BURST_VOTES, MIN_VOTES, optOutSql } from '../src/db.ts';
 import { teacherKey } from '../src/keys.ts';
 import { PEPPER, runSql, setup } from './helpers.ts';
 
@@ -14,7 +14,7 @@ describe('PUT /v1/vote', () => {
   it('upserts: one row per student and teacher, the latest value wins', async () => {
     const env = setup();
     expect((await env.vote('1', 1)).status).toBe(200);
-    expect(await (await env.vote('1', -1)).json()).toEqual({ score: -1, myVote: -1 });
+    expect(await (await env.vote('1', -1)).json()).toEqual({ score: null, myVote: -1 });
     expect(rows(env)).toHaveLength(1);
     expect(rows(env)[0]!.value).toBe(-1);
   });
@@ -22,7 +22,7 @@ describe('PUT /v1/vote', () => {
   it('0 deletes the vote', async () => {
     const env = setup();
     await env.vote('1', 1);
-    expect(await (await env.vote('1', 0)).json()).toEqual({ score: 0, myVote: 0 });
+    expect(await (await env.vote('1', 0)).json()).toEqual({ score: null, myVote: 0 });
     expect(rows(env)).toHaveLength(0);
     expect((await env.vote('1', 0)).status).toBe(200);
   });
@@ -101,18 +101,28 @@ describe('PUT /v1/vote', () => {
 });
 
 describe('POST /v1/tally', () => {
-  it('answers one score (👍 minus 👎, can be negative) and the caller\'s own vote', async () => {
+  it(`answers the score (👍 minus 👎, can be negative) once ${MIN_VOTES} students have voted, and the caller's own vote`, async () => {
     const env = setup();
-    expect(await (await env.tally('1')).json()).toEqual({ score: 0, myVote: 0 });
-    await env.vote('1', 1);
-    expect(await (await env.tally('1')).json()).toEqual({ score: 1, myVote: 1 });
-    for (let i = 2; i <= 10; i++) await env.vote(String(i), i % 3 === 0 ? -1 : 1);
-    expect(await (await env.tally('3')).json()).toEqual({ score: 4, myVote: -1 });
-    expect(await (await env.tally('999')).json()).toEqual({ score: 4, myVote: 0 });
-    for (let i = 11; i <= 16; i++) await env.vote(String(i), -1);
-    expect(await (await env.tally('999')).json()).toEqual({ score: -2, myVote: 0 });
+    expect(await (await env.tally('1')).json()).toEqual({ score: null, myVote: 0 });
+    for (let i = 1; i < MIN_VOTES; i++) await env.vote(String(i), -1);
+    expect(await (await env.tally('1')).json()).toEqual({ score: null, myVote: -1 });
+    await env.vote(String(MIN_VOTES), 1);
+    expect(await (await env.tally('1')).json()).toEqual({ score: 2 - MIN_VOTES, myVote: -1 });
+    expect(await (await env.tally('999')).json()).toEqual({ score: 2 - MIN_VOTES, myVote: 0 });
+    for (let i = 1; i <= 10; i++) await env.vote(String(100 + i), 1);
+    expect(await (await env.tally(String(MIN_VOTES))).json()).toEqual({ score: 12 - MIN_VOTES, myVote: 1 });
+    // Removing votes hides the score again.
+    for (let i = 1; i <= 10; i++) await env.vote(String(100 + i), 0);
+    await env.vote('1', 0);
+    expect(await (await env.tally('999')).json()).toEqual({ score: null, myVote: 0 });
     // Another teacher's score is separate.
-    expect(await (await env.tally('1', '222')).json()).toEqual({ score: 0, myVote: 0 });
+    expect(await (await env.tally('2', '222')).json()).toEqual({ score: null, myVote: 0 });
+  });
+
+  it('hides the score in the answer to a vote too, until there are enough votes', async () => {
+    const env = setup();
+    for (let i = 1; i < MIN_VOTES; i++) expect(await (await env.vote(String(i), 1)).json()).toEqual({ score: null, myVote: 1 });
+    expect(await (await env.vote('99', -1)).json()).toEqual({ score: MIN_VOTES - 2, myVote: -1 });
   });
 
   it('answers optedOut for a teacher who opted out', async () => {
@@ -134,14 +144,13 @@ describe('POST /v1/tallies', () => {
 
   it('answers every teacher\'s tally in one call, the same as /v1/tally', async () => {
     const env = setup();
-    await env.vote('1', 1, '111');
-    await env.vote('2', 1, '111');
+    for (let i = 1; i <= MIN_VOTES + 1; i++) await env.vote(String(i), 1, '111');
     await env.vote('1', -1, '222');
     await optOut(env, '333');
     const res = await many(env, '1', ['111', '222', '333', '444']);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
-      tallies: { '111': { score: 2, myVote: 1 }, '222': { score: -1, myVote: -1 }, '333': { optedOut: true }, '444': { score: 0, myVote: 0 } },
+      tallies: { '111': { score: MIN_VOTES + 1, myVote: 1 }, '222': { score: null, myVote: -1 }, '333': { optedOut: true }, '444': { score: null, myVote: 0 } },
     });
     for (const t of ['111', '222', '333', '444']) expect((await (await many(env, '2', [t])).json()).tallies[t]).toEqual(await (await env.tally('2', t)).json());
   });

@@ -8,8 +8,16 @@ export const BURST_VOTES = 100;
 export const BURST_WINDOW_MS = 15 * 60_000;
 
 export type VoteValue = -1 | 0 | 1;
-/** score = 👍 minus 👎 (can be negative). myVote is the caller's own vote. */
-export type Tally = { optedOut: true } | { score: number; myVote: VoteValue };
+/** A teacher's score is only shown once this many students have voted on them. */
+export const MIN_VOTES = 5;
+/**
+ * score = 👍 minus 👎 (can be negative), or null while fewer than MIN_VOTES
+ * have voted. myVote is the caller's own vote.
+ */
+export type Tally = { optedOut: true } | { score: number | null; myVote: VoteValue };
+
+/** The score to show: null until MIN_VOTES students have voted. */
+const shown = (sum: unknown, count: unknown) => (Number(count ?? 0) >= MIN_VOTES ? Number(sum ?? 0) : null);
 
 // The part of Cloudflare's D1 API used here (tests use a node:sqlite stand-in).
 export interface D1Result<T = unknown> {
@@ -49,12 +57,12 @@ export async function isOptedOut(db: D1Database, teacherKey: string) {
 export async function tally(db: D1Database, teacherKey: string, voterKey: string): Promise<Tally> {
   const [opted, sum, mine] = await db.batch<Record<string, number>>([
     db.prepare('SELECT 1 AS x FROM optouts WHERE teacher_key = ?1').bind(teacherKey),
-    db.prepare('SELECT COALESCE(SUM(value), 0) AS score FROM votes WHERE teacher_key = ?1').bind(teacherKey),
+    db.prepare('SELECT COALESCE(SUM(value), 0) AS score, COUNT(*) AS votes FROM votes WHERE teacher_key = ?1').bind(teacherKey),
     db.prepare('SELECT value FROM votes WHERE teacher_key = ?1 AND voter_key = ?2').bind(teacherKey, voterKey),
   ]);
   if (opted?.results?.length) return { optedOut: true };
   const myVote = (mine?.results?.[0]?.value ?? 0) as VoteValue;
-  return { score: Number(sum?.results?.[0]?.score ?? 0), myVote };
+  return { score: shown(sum?.results?.[0]?.score, sum?.results?.[0]?.votes), myVote };
 }
 
 /**
@@ -66,15 +74,15 @@ export async function tallies(db: D1Database, pairs: Array<[teacherKey: string, 
   const list = keys.map((_, i) => `?${i + 1}`).join(', ');
   const [opted, sums, mine] = await db.batch<Record<string, string | number>>([
     db.prepare(`SELECT teacher_key FROM optouts WHERE teacher_key IN (${list})`).bind(...keys),
-    db.prepare(`SELECT teacher_key, SUM(value) AS score FROM votes WHERE teacher_key IN (${list}) GROUP BY teacher_key`).bind(...keys),
+    db.prepare(`SELECT teacher_key, SUM(value) AS score, COUNT(*) AS votes FROM votes WHERE teacher_key IN (${list}) GROUP BY teacher_key`).bind(...keys),
     db
       .prepare(`SELECT teacher_key, value FROM votes WHERE (teacher_key, voter_key) IN (VALUES ${pairs.map((_, i) => `(?${2 * i + 1}, ?${2 * i + 2})`).join(', ')})`)
       .bind(...pairs.flat()),
   ]);
   const optedOut = new Set((opted?.results ?? []).map((r) => r.teacher_key));
-  const score = new Map((sums?.results ?? []).map((r) => [r.teacher_key, Number(r.score)]));
+  const score = new Map((sums?.results ?? []).map((r) => [r.teacher_key, shown(r.score, r.votes)]));
   const own = new Map((mine?.results ?? []).map((r) => [r.teacher_key, Number(r.value) as VoteValue]));
-  return keys.map((t) => (optedOut.has(t) ? { optedOut: true } : { score: score.get(t) ?? 0, myVote: own.get(t) ?? 0 }));
+  return keys.map((t) => (optedOut.has(t) ? { optedOut: true } : { score: score.get(t) ?? null, myVote: own.get(t) ?? 0 }));
 }
 
 /**

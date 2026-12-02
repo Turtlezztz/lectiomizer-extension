@@ -86,8 +86,9 @@ URL'en.
 - `PUT /v1/vote` `{schoolId, teacherId, studentId, value: 1 | -1 | 0}`. `0` sletter stemmen. Svarer med
   optællingen som nedenfor, eller `403 {optedOut: true}` for en lærer, der har fravalgt bedømmelser.
 - `POST /v1/tally` `{schoolId, teacherId, studentId}` svarer med én af:
-  - `{score, myVote}`: `score` er antal 👍 minus antal 👎 (kan være negativt), `myVote` er ens egen stemme
-    (−1, 0 eller 1), så udvidelsen kan markere den
+  - `{score, myVote}`: `score` er antal 👍 minus antal 👎 (kan være negativt), eller `null`, så længe færre end
+    5 elever har stemmet på læreren (`MIN_VOTES` i `src/db.ts`). `myVote` er ens egen stemme (−1, 0 eller 1),
+    så udvidelsen kan markere den
   - `{optedOut: true}` for en lærer, der har fravalgt
 
 Fejl: `400` ugyldigt input, `401` forkert nøgle, `403` forkert origin, `413` for stor body (> 512 bytes),
@@ -172,5 +173,6 @@ kommer ikke igen.
 - Hashene er pseudonymer, ikke fuld anonymisering. Uden `PEPPER` kan ingen regne baglæns. Med både
   databasen og `PEPPER` kunne man prøve alle `laererid`/`elevid` på en skole igennem og finde, hvem der har
   stemt hvad. Beskyt nøglen derefter.
-- Tallet vises altid, også ved meget få stemmer. Med én eller to stemmer kan andre måske gætte, hvem de kommer
-  fra, og den, der ser tallet ændre sig, kan se, *at* nogen har stemt lige nu.
+- Tallet vises først, når mindst 5 har stemt, så en enkelt stemme ikke kan gættes. Den, der ser tallet ændre
+  sig, kan stadig se, *at* nogen har stemt lige nu, og ved at fjerne og give sin egen stemme kan man se, hvad
+  tallet er uden den.

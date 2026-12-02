@@ -1,6 +1,6 @@
 import { ThumbsDown, ThumbsUp } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import type { VoteValue } from '@/lib/votes';
+import { MIN_VOTES, type VoteValue } from '@/lib/votes';
 import { useTeacherVotes } from './votes';
 
 /** "+3", "0", "−2" (a real minus sign). */
@@ -8,8 +8,8 @@ export const formatScore = (score: number) => (score > 0 ? `+${score}` : score <
 
 /**
  * 👍 score 👎 on a teacher's page and in their card. The score is 👍 minus 👎
- * and can be negative. The student's own vote is marked; pressing it again
- * removes it. Until the browser has granted access to the server it shows a
+ * and can be negative; until MIN_VOTES students have voted it shows a dash.
+ * The student's own vote is marked; pressing it again removes it. Until the browser has granted access to the server it shows a
  * button that asks for it. Renders nothing while turned off or when the server
  * can't be reached.
  *
@@ -64,14 +64,25 @@ export function TeacherVotes({ teacherId, className, compact }: { teacherId: str
   return (
     <div className={cn('flex items-center', compact ? 'gap-1' : 'gap-1.5', className)} role="group" aria-label="Bedømmelse af læreren">
       {option(1)}
-      <span
-        className={cn('text-center font-semibold tabular-nums', compact ? 'min-w-6 text-[12.5px]' : 'min-w-8 text-[13.5px]', data.score > 0 ? 'text-success' : data.score < 0 ? 'text-danger' : 'text-fg-muted')}
-        title="👍 minus 👎"
-        aria-live="polite"
-      >
-        <span className="sr-only">Samlet: </span>
-        {formatScore(data.score)}
-      </span>
+      {data.score === null ? (
+        <span
+          className={cn('text-center tabular-nums text-fg-subtle', compact ? 'min-w-6 text-[12.5px]' : 'min-w-8 text-[13.5px]')}
+          title={`Tallet vises, når mindst ${MIN_VOTES} har stemt`}
+          aria-live="polite"
+        >
+          <span className="sr-only">Tallet vises, når mindst {MIN_VOTES} har stemt</span>
+          <span aria-hidden>–</span>
+        </span>
+      ) : (
+        <span
+          className={cn('text-center font-semibold tabular-nums', compact ? 'min-w-6 text-[12.5px]' : 'min-w-8 text-[13.5px]', data.score > 0 ? 'text-success' : data.score < 0 ? 'text-danger' : 'text-fg-muted')}
+          title="👍 minus 👎"
+          aria-live="polite"
+        >
+          <span className="sr-only">Samlet: </span>
+          {formatScore(data.score)}
+        </span>
+      )}
       {option(-1)}
     </div>
   );

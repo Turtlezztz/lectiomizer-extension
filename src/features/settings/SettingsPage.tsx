@@ -253,7 +253,7 @@ function TeacherVotesSettings() {
         <p>
           Når du åbner en lærers side eller stemmer, sender Lectiomizer din skoles nummer, lærerens Lectio-id og dit elev-id til Lectiomizers server.
           Serveren laver dem straks om til koder, der ikke kan læses tilbage, og gemmer kun koderne og din stemme – aldrig navne, id'er eller din
-          IP-adresse. Andre ser kun ét samlet tal (👍 minus 👎), ikke hvem der har stemt hvad. Lærere kan fravælge bedømmelser.
+          IP-adresse. Andre ser kun ét samlet tal (👍 minus 👎), når mindst 5 har stemt, og ikke hvem der har stemt hvad. Lærere kan fravælge bedømmelser.
         </p>
       </div>
       {error && <div className="bg-danger-soft px-5 py-3 text-[13px] text-danger-soft-fg">{error}</div>}

@@ -142,8 +142,8 @@ For at opdage forsøg på at stemme mange gange på én lærer tælles stemmerne
 Tælleren hører til lærerens kode, ikke til dig, og slettes efter ca. 15 minutter.
 
 **Hvem kan se hvad:** Elever med funktionen slået til ser ét samlet tal for hver lærer (antal 👍 minus antal
-👎, så det kan være negativt), men ikke hvem der har stemt hvad. Du ser din egen stemme. Er der kun få stemmer
-på en lærer, kan andre måske gætte, hvem de kommer fra. Koderne kan ikke regnes baglæns uden den hemmelige
+👎, så det kan være negativt), men ikke hvem der har stemt hvad. Tallet vises først, når mindst 5 elever har
+stemt på læreren, så ingen kan gætte en enkelt stemme. Du ser din egen stemme. Koderne kan ikke regnes baglæns uden den hemmelige
 nøgle. Koderne er pseudonymer, ikke fuld anonymisering: Den, der driver serveren og har nøglen, kunne i
 princippet prøve alle elev-id'er på en skole igennem. Det gør vi ikke, undtagen når det er nødvendigt for at
 opfylde en anmodning om dine rettigheder eller en lærers fravalg.
@@ -227,8 +227,8 @@ behandler vi derfor oplysninger om dig, selvom du ikke selv har givet os dem.
 
 - **Hvad vi har om dig:** en kode lavet ud fra din skoles nummer og dit Lectio-id, og stemmerne om dig. Vi har
   ikke dit navn, din e-mail eller andet fra Lectio. Id'erne kommer fra elevernes udvidelse.
-- **Hvem ser det:** kun elever med funktionen slået til. De ser ét samlet tal og ikke, hvem der har stemt. Der er
-  ingen kommentarer eller fritekst, og tallet ligger ikke på en åben hjemmeside.
+- **Hvem ser det:** kun elever med funktionen slået til. De ser ét samlet tal, når mindst 5 har stemt, og ikke,
+  hvem der har stemt. Der er ingen kommentarer eller fritekst, og tallet ligger ikke på en åben hjemmeside.
 - **Formål og retsgrundlag:** elevernes mulighed for at give udtryk for, hvordan de oplever undervisningen
   (legitim interesse, GDPR art. 6, stk. 1, litra f). Vi bruger ikke tallet til at vurdere dig og deler det ikke
   med din skole. Afvejningen står i [Lærerbedømmelser: afvejning og konsekvensanalyse](docs/laererbedoemmelser-afvejning.md).
