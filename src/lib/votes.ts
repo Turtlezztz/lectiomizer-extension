@@ -1,5 +1,5 @@
-// Client for the teacher-ratings server (server/). Only the student's own
-// school id, the teacher's laererid and the student's elevid are sent; the
+// Client for the ratings server (server/), for teachers and rooms. Only the student's own
+// school id, the teacher's laererid (or the room's id) and the student's elevid are sent; the
 // server hashes them at once. On by default, but nothing is sent until the
 // browser has granted the host permission, which is asked for in a click.
 import { extApi, isExtension } from './storage';
@@ -23,11 +23,19 @@ export const MIN_VOTES = 5;
  */
 export type Tally = { optedOut: true } | { score: number | null; myVote: VoteValue };
 
+/** What is rated. Rooms work like teachers, but can't opt out. */
+export type VoteKind = 'teacher' | 'room';
+
 export interface VoteIds {
   schoolId: string;
+  /** The teacher's laererid, or the room's id when kind is 'room'. */
   teacherId: string;
   studentId: string;
+  kind?: VoteKind;
 }
+
+/** The request body: the id goes in teacherId or roomId. */
+const idsBody = ({ schoolId, teacherId, studentId, kind }: VoteIds) => (kind === 'room' ? { schoolId, roomId: teacherId, studentId } : { schoolId, teacherId, studentId });
 
 const isVote = (v: unknown): v is VoteValue => v === -1 || v === 0 || v === 1;
 
@@ -74,13 +82,13 @@ async function call(method: 'PUT' | 'POST', path: string, body: object): Promise
 }
 
 /** POST, so the ids never end up in a URL. */
-export const fetchTally = (ids: VoteIds) => call('POST', '/v1/tally', ids);
+export const fetchTally = (ids: VoteIds) => call('POST', '/v1/tally', idsBody(ids));
 /** Most teachers per fetchTallies call (the server's limit). */
 export const TALLIES_PER_CALL = 48;
 
-/** Several teachers' tallies in one call (the teacher list), keyed by teacher id. Malformed answers are left out. */
-export async function fetchTallies(ids: Omit<VoteIds, 'teacherId'>, teacherIds: string[]): Promise<Record<string, Tally>> {
-  const response = await request('POST', '/v1/tallies', { ...ids, teacherIds });
+/** Several teachers' (or rooms') tallies in one call (the lists), keyed by id. Malformed answers are left out. */
+export async function fetchTallies({ schoolId, studentId, kind }: Omit<VoteIds, 'teacherId'>, teacherIds: string[]): Promise<Record<string, Tally>> {
+  const response = await request('POST', '/v1/tallies', kind === 'room' ? { schoolId, studentId, roomIds: teacherIds } : { schoolId, studentId, teacherIds });
   const json = (await response.json().catch(() => null)) as { tallies?: Record<string, unknown> } | null;
   if (!response.ok || !json?.tallies || typeof json.tallies !== 'object') throw new Error(`Bedømmelser: ${response.status}`);
   const out: Record<string, Tally> = {};
@@ -92,7 +100,7 @@ export async function fetchTallies(ids: Omit<VoteIds, 'teacherId'>, teacherIds: 
 }
 
 /** 0 removes the vote. Answers with the new tally. */
-export const castVote = (ids: VoteIds, value: VoteValue) => call('PUT', '/v1/vote', { ...ids, value });
+export const castVote = (ids: VoteIds, value: VoteValue) => call('PUT', '/v1/vote', { ...idsBody(ids), value });
 
 /** Whether the browser lets the extension reach the server (and, in Firefox, send the elev-id). */
 export async function hasVotesPermissions(): Promise<boolean> {

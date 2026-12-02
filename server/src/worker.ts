@@ -1,4 +1,4 @@
-// The Cloudflare Worker: PUT /v1/vote, POST /v1/tally and POST /v1/tallies, POST /v1/install
+// The Cloudflare Worker: PUT /v1/vote, POST /v1/tally and POST /v1/tallies (teachers and rooms), POST /v1/install
 // (the extension counts a new install), GET /v1/stats (the website reads the count), and the
 // calendar feeds: PUT and DELETE /v1/feed (the extension) and GET /v1/feed/<token>.ics (a
 // calendar app). Nothing else, plus a daily Cron Trigger (scheduled) that deletes votes older
@@ -6,7 +6,7 @@
 // No request logging, no analytics. Raw ids are hashed at once and never
 // stored or logged; client IPs only reach the in-memory rate limiter.
 import { BURST_VOTES, bump, countInstall, today, expireVotes, installTotal, migrate, setVote, tallies, tally, type D1Database, type Tally } from './db.ts';
-import { safeEqual, teacherKey, voterKey } from './keys.ts';
+import { roomKey, safeEqual, teacherKey, voterKey } from './keys.ts';
 import { clientHash, RateLimiter } from './rate-limit.ts';
 import { deleteFeed, expireFeeds, MAX_ICS, parseFeed, parseFeedKeys, putFeed, readFeed } from './feeds.ts';
 import { parseIds, parseMany, parseVote, type Ids } from './validate.ts';
@@ -189,8 +189,9 @@ export function createWorker() {
 
       try {
         await ready(env.DB);
+        // Teachers and rooms share the votes table; their keys differ by prefix ("teacher:" / "room:").
         const keysOf = async (ids: Ids) => {
-          const tKey = await teacherKey(env.PEPPER, ids.schoolId, ids.teacherId);
+          const tKey = await (ids.kind === 'room' ? roomKey : teacherKey)(env.PEPPER, ids.schoolId, ids.teacherId);
           return { tKey, vKey: await voterKey(env.PEPPER, ids.schoolId, ids.studentId, tKey) };
         };
 
@@ -200,11 +201,11 @@ export function createWorker() {
         const out = (t: Tally): Tally => (old && !('optedOut' in t) && t.score === null ? { ...t, score: 0 } : t);
 
         if (route === 'POST /v1/tallies') {
-          // The teacher list: every teacher's tally in one call, keyed by teacher id.
+          // The teacher (or room) list: every tally in one call, keyed by id.
           const input = parseMany(body);
           if (!input) return json({ error: 'invalid' }, 400);
           const pairs = await Promise.all(input.teacherIds.map(async (teacherId) => {
-            const { tKey, vKey } = await keysOf({ schoolId: input.schoolId, teacherId, studentId: input.studentId });
+            const { tKey, vKey } = await keysOf({ schoolId: input.schoolId, kind: input.kind, teacherId, studentId: input.studentId });
             return [tKey, vKey] as [string, string];
           }));
           const answers = await tallies(env.DB, pairs);

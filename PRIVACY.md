@@ -161,9 +161,15 @@ MCP-klient, du selv har tilsluttet (fx Claude eller Cursor), og af dens vilkår.
 
 Du kan give dine lærere 👍 eller 👎 på deres side, i deres kort og i lærerlisten. Funktionen er slået til fra start,
 men der sendes intet, før du trykker **Vis bedømmelser** (eller slår den til under **Indstillinger →
-Lærerbedømmelser**), og browseren beder dig om tilladelse til at kontakte Lectiomizers server. Du kan slå
-funktionen fra under **Indstillinger → Lærerbedømmelser**. Du har højst én stemme per lærer og kan altid ændre
+Bedømmelser**), og browseren beder dig om tilladelse til at kontakte Lectiomizers server. Du kan slå
+funktionen fra under **Indstillinger → Bedømmelser**. Du har højst én stemme per lærer og kan altid ændre
 eller fjerne den ved at trykke på knappen igen.
+
+Skolens lokaler kan bedømmes på samme måde: på lokalets side, i lokalets kort og i lokalelisten. Det virker og
+gemmes præcis som for lærere, blot med lokalets Lectio-id i stedet for lærerens (og koden for lokalet laves med et
+andet præfiks, så et lokale og en lærer med samme id ikke blandes sammen). Det slås til og fra for sig under
+**Indstillinger → Bedømmelser → Bedøm lokaler**. Et lokale er ikke en person, så ud over dine egne id'er og din
+stemme indgår der ingen personoplysninger.
 
 **Hvad der sendes:** Når du åbner en lærers side, lærerlisten eller stemmer, sendes din skoles nummer, lærerens
 Lectio-id (`laererid`), dit eget elev-id (`elevid`) og eventuelt din stemme (op, ned eller fjern) over en

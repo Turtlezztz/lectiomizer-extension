@@ -1,7 +1,7 @@
 # Lectiomizer-stemmer (server)
 
-En lille server til **lærerbedømmelser** i Lectiomizer: elever kan give en lærer 👍 eller 👎, højst én stemme
-per lærer, som de kan ændre eller fjerne. Serveren gemmer kun HMAC-hashes, ±1 og en dato. Den gemmer aldrig
+En lille server til **lærer- og lokalebedømmelser** i Lectiomizer: elever kan give en lærer eller et lokale 👍
+eller 👎, højst én stemme per lærer/lokale, som de kan ændre eller fjerne. Serveren gemmer kun HMAC-hashes, ±1 og en dato. Den gemmer aldrig
 navne, rå id'er eller IP-adresser.
 
 - En Cloudflare Worker med D1 (Cloudflares SQLite). Ingen afhængigheder i selve Workeren.
@@ -46,8 +46,12 @@ Valgfrie Worker-variabler: `ALLOWED_ORIGINS` (kommasepareret, `*` til sidst er j
 
 ```
 teacherKey = HMAC-SHA256(PEPPER, "teacher:" + schoolId + ":" + laererid)
-voterKey   = HMAC-SHA256(PEPPER, "voter:" + schoolId + ":" + elevid + ":" + teacherKey)
+roomKey    = HMAC-SHA256(PEPPER, "room:" + schoolId + ":" + lokale-id)
+voterKey   = HMAC-SHA256(PEPPER, "voter:" + schoolId + ":" + elevid + ":" + teacherKey)   (roomKey for lokaler)
 ```
+
+Lokaler bruger samme tabeller og regler som lærere (`roomKey` står i `teacher_key`). Præfikset holder et lokale og
+en lærer med samme id adskilt. Lokaler kan ikke fravælges.
 
 Udvidelsen sender `schoolId`, `teacherId` (Lectios `laererid`) og `studentId` (elevens `elevid`) over HTTPS.
 Workeren hasher dem med det samme og glemmer de rå værdier. `voterKey` er per lærer, så den samme elevs stemmer
@@ -114,6 +118,9 @@ der stemmer igen eller ændrer sin stemme, får året forfra. Fravalg (`optouts`
 
 Begge tager JSON med id'er som strenge af cifre og headeren `X-Lectiomizer-Key`. Id'erne står i body, aldrig i
 URL'en.
+
+Til lokaler sendes `roomId` i stedet for `teacherId` (og `roomIds` i stedet for `teacherIds` til `POST /v1/tallies`).
+Begge på én gang giver `400`.
 
 - `PUT /v1/vote` `{schoolId, teacherId, studentId, value: 1 | -1 | 0}`. `0` sletter stemmen. Svarer med
   optællingen som nedenfor, eller `403 {optedOut: true}` for en lærer, der har fravalgt bedømmelser.

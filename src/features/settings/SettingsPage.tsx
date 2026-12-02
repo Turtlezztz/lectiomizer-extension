@@ -9,7 +9,7 @@ import { Select } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
 import { Badge } from '@/components/ui/badge';
-import { teacherVotesOn, useSettings } from '@/lib/settings';
+import { roomVotesOn, teacherVotesOn, useSettings } from '@/lib/settings';
 import { originalLectioUrl } from '@/lib/takeover';
 import { extApi, isExtension } from '@/lib/storage';
 import { fmtTime, relativeDay } from '@/lib/format';
@@ -337,32 +337,35 @@ function CalendarSettings() {
   );
 }
 
-/** Anonymous 👍/👎 on teachers. On by default; turning it on here also asks for the server's host. */
+/** Anonymous 👍/👎 on teachers and rooms. On by default; turning one on here also asks for the server's host. */
 function TeacherVotesSettings() {
   const { settings, update } = useSettings();
   const client = useQueryClient();
   const [error, setError] = useState('');
-  const toggle = async (teacherVotes: boolean) => {
+  const toggle = async (key: 'teacherVotes' | 'roomVotes', on: boolean) => {
     setError('');
     // In the click: the extension needs permission to reach the server.
-    if (teacherVotes) {
+    if (on) {
       const granted = await requestVotesPermissions();
       client.setQueryData(VOTES_PERMISSION_KEY, granted);
       if (!granted) return setError('Lectiomizer skal have lov til at kontakte sin server for at vise og gemme bedømmelser.');
     }
-    update({ teacherVotes });
+    update({ [key]: on });
   };
   return (
-    <Section icon={<ThumbsUp />} title="Lærerbedømmelser" description="Giv dine lærere 👍 eller 👎 på deres side. Du har én stemme per lærer og kan altid ændre eller fjerne den.">
-      <Row label="Bedøm lærere" hint={teacherVotesOn(settings) ? 'Slået til. Du ser og giver bedømmelser på lærernes sider.' : 'Slået fra. Du ser ingen bedømmelser.'}>
-        <Switch label="Bedøm lærere" checked={teacherVotesOn(settings)} onChange={toggle} />
+    <Section icon={<ThumbsUp />} title="Bedømmelser" description="Giv dine lærere og skolens lokaler 👍 eller 👎. Du har én stemme per lærer og lokale og kan altid ændre eller fjerne den.">
+      <Row label="Bedøm lærere" hint={teacherVotesOn(settings) ? 'Slået til. Du ser og giver bedømmelser på lærernes sider.' : 'Slået fra. Du ser ingen bedømmelser af lærere.'}>
+        <Switch label="Bedøm lærere" checked={teacherVotesOn(settings)} onChange={(on) => toggle('teacherVotes', on)} />
+      </Row>
+      <Row label="Bedøm lokaler" hint={roomVotesOn(settings) ? 'Slået til. Du ser og giver bedømmelser på lokalernes sider.' : 'Slået fra. Du ser ingen bedømmelser af lokaler.'}>
+        <Switch label="Bedøm lokaler" checked={roomVotesOn(settings)} onChange={(on) => toggle('roomVotes', on)} />
       </Row>
       <div className="flex items-start gap-2 bg-surface-2/60 px-5 py-3 text-[12.5px] leading-relaxed text-fg-muted">
         <ShieldCheck className="mt-[3px] size-3.5 shrink-0" />
         <p>
-          Når du åbner en lærers side eller stemmer, sender Lectiomizer din skoles nummer, lærerens Lectio-id og dit elev-id til Lectiomizers server.
-          Serveren laver dem straks om til koder, der ikke kan læses tilbage, og gemmer kun koderne og din stemme – aldrig navne, id'er eller din
-          IP-adresse. Andre ser kun ét samlet tal (👍 minus 👎), når mindst 5 har stemt, og ikke hvem der har stemt hvad. Lærere kan fravælge bedømmelser.
+          Når du åbner en lærers eller et lokales side eller stemmer, sender Lectiomizer din skoles nummer, lærerens eller lokalets Lectio-id og dit elev-id til
+          Lectiomizers server. Serveren laver dem straks om til koder, der ikke kan læses tilbage, og gemmer kun koderne og din stemme – aldrig navne, id'er
+          eller din IP-adresse. Andre ser kun ét samlet tal (👍 minus 👎), når mindst 5 har stemt, og ikke hvem der har stemt hvad. Lærere kan fravælge bedømmelser.
         </p>
       </div>
       {error && <div className="bg-danger-soft px-5 py-3 text-[13px] text-danger-soft-fg">{error}</div>}

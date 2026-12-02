@@ -35,10 +35,14 @@ export interface Settings {
   tour?: 'pending' | 'done';
   /** Anonymous 👍/👎 on teachers (src/lib/votes.ts). On unless turned off (see teacherVotesOn); still needs the host permission. */
   teacherVotes?: boolean;
+  /** Anonymous 👍/👎 on rooms, the same way. On unless turned off (see roomVotesOn). */
+  roomVotes?: boolean;
 }
 
 /** Teacher ratings are on unless the student turned them off. */
 export const teacherVotesOn = (settings: Pick<Settings, 'teacherVotes'>) => settings.teacherVotes !== false;
+/** Room ratings are on unless the student turned them off. */
+export const roomVotesOn = (settings: Pick<Settings, 'roomVotes'>) => settings.roomVotes !== false;
 
 // Outside the extension (dev harness) the fixtures belong to a demo school.
 const DEFAULTS: Settings = { school: isExtension ? null : { id: '123', name: 'Demo Gymnasium' }, theme: 'system', sidebarCollapsed: false, subjectColors: {}, messageSignature: true };

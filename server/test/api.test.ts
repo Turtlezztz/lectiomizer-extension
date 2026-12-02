@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BURST_VOTES, MIN_VOTES, optOutSql } from '../src/db.ts';
-import { teacherKey } from '../src/keys.ts';
+import { roomKey, teacherKey } from '../src/keys.ts';
 import { PEPPER, runSql, setup } from './helpers.ts';
 
 type Env = ReturnType<typeof setup>;
@@ -175,6 +175,41 @@ describe('POST /v1/tallies', () => {
     expect((await many(env, '1', ['1x'])).status).toBe(400);
     expect((await many(env, 'abc', ['1'])).status).toBe(400);
     expect((await env.call('POST', '/v1/tallies', { schoolId: '681', studentId: '1', teacherIds: ['1'], name: 'Hans' })).status).toBe(400);
+  });
+});
+
+describe('rooms', () => {
+  const roomVote = (env: Env, studentId: string, value: number, roomId = '8') => env.call('PUT', '/v1/vote?hidden=1', { schoolId: '681', roomId, studentId, value });
+  const roomTally = (env: Env, studentId: string, roomId = '8') => env.call('POST', '/v1/tally?hidden=1', { schoolId: '681', roomId, studentId });
+
+  it('rates a room like a teacher, with the same rules', async () => {
+    const env = setup();
+    for (let i = 1; i < MIN_VOTES; i++) expect(await (await roomVote(env, String(i), 1)).json()).toEqual({ score: null, myVote: 1 });
+    expect(await (await roomVote(env, String(MIN_VOTES), -1)).json()).toEqual({ score: MIN_VOTES - 2, myVote: -1 });
+    expect(await (await roomTally(env, '1')).json()).toEqual({ score: MIN_VOTES - 2, myVote: 1 });
+    expect(await (await roomVote(env, '1', 0)).json()).toEqual({ score: null, myVote: 0 });
+  });
+
+  it('keeps a room apart from the teacher with the same id', async () => {
+    const env = setup();
+    await roomVote(env, '1', 1, '111');
+    expect(await (await env.tally('1', '111')).json()).toEqual({ score: null, myVote: 0 });
+    expect(rows(env).map((r) => r.teacher_key)).toEqual([await roomKey(PEPPER, '681', '111')]);
+    expect(rows(env)[0]!.teacher_key).not.toBe(await teacherKey(PEPPER, '681', '111'));
+  });
+
+  it('answers many rooms in one call with roomIds', async () => {
+    const env = setup();
+    await roomVote(env, '1', -1, '8');
+    const res = await env.call('POST', '/v1/tallies?hidden=1', { schoolId: '681', studentId: '1', roomIds: ['8', '9'] });
+    expect(await res.json()).toEqual({ tallies: { '8': { score: null, myVote: -1 }, '9': { score: null, myVote: 0 } } });
+  });
+
+  it('rejects a body with both a teacher and a room', async () => {
+    const env = setup();
+    expect((await env.call('PUT', '/v1/vote', { schoolId: '681', teacherId: '1', roomId: '8', studentId: '1', value: 1 })).status).toBe(400);
+    expect((await env.call('POST', '/v1/tallies', { schoolId: '681', studentId: '1', teacherIds: ['1'], roomIds: ['8'] })).status).toBe(400);
+    expect((await env.call('POST', '/v1/tally', { schoolId: '681', roomId: 'A12', studentId: '1' })).status).toBe(400);
   });
 });
 

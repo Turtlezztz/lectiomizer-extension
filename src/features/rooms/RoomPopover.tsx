@@ -19,6 +19,7 @@ import { splitPerson } from '@/features/schedule/lessons';
 import { loadDirectory, schedulePath } from '@/features/people/directory';
 import { nowStatus } from '@/features/people/person';
 import { CardPopover } from '@/features/people/CardPopover';
+import { RoomVotes } from '@/features/people/TeacherVotes';
 import { dayPlan, findRoom } from './room';
 
 /** A clickable room name. `day` opens the card on that day (e.g. the lesson's), else today. */
@@ -87,6 +88,7 @@ function RoomCard({ room, day: initialDay, onNavigate }: { room: string; day: Da
           <div className="text-[12px] font-medium text-fg-subtle">Lokale</div>
           <h3 className="truncate text-[17px] leading-snug font-semibold tracking-[-0.015em] text-fg">{entry && description ? code : room}</h3>
           {description && <p className="truncate text-[12.5px] text-fg-muted">{description}</p>}
+          {entry && <RoomVotes roomId={entry.id} className="mt-2" />}
         </div>
       </div>
 

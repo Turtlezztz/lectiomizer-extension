@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { ChevronRight, Clock, DoorOpen, ExternalLink, LoaderCircle, Search, SearchX, X } from 'lucide-react';
+import { ChevronRight, Clock, DoorOpen, ExternalLink, LoaderCircle, Search, SearchX, ThumbsUp, X } from 'lucide-react';
 import { Page, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -20,6 +20,8 @@ import { lessonsOnDay, occupancyAt, type Occupancy } from '@/features/schedule/o
 import { DayStrip, durationText, occupancyText } from '@/features/schedule/DayStrip';
 import { splitPerson, type Lesson } from '@/features/schedule/lessons';
 import { compareText, directoryPath, schedulePath, searchEntries, useDirectory, type DirectoryEntry } from '@/features/people/directory';
+import { RoomVotes } from '@/features/people/TeacherVotes';
+import { useTallies } from '@/features/people/votes';
 
 type Filter = 'all' | 'free' | 'busy';
 type Sort = 'name' | 'free';
@@ -117,8 +119,20 @@ function RoomList({ rooms }: { rooms: DirectoryEntry[] }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows.map((r) => r.occupancy?.state ?? '-').join(''), query, filter, sort, at.getTime(), sorted]);
 
+  // 👍/👎 for the rooms on screen: a few calls in all, not one per room.
+  const shownRoomIds = useMemo(() => visible.map((r) => r.room.id).sort(), [visible]);
+  const votes = useTallies('room', shownRoomIds);
+
   return (
     <div className="space-y-4">
+      {votes.needsPermission && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-border bg-surface-2/60 px-4 py-2.5 text-[13px] text-fg-muted">
+          <span className="min-w-0 flex-1">Giv lokalerne 👍 eller 👎 direkte fra listen.</span>
+          <Button size="sm" variant="secondary" onClick={() => void votes.grant()}>
+            <ThumbsUp /> Vis bedømmelser
+          </Button>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-52 flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle" />
@@ -187,7 +201,7 @@ function RoomList({ rooms }: { rooms: DirectoryEntry[] }) {
         <Card className="overflow-hidden">
           <ul className="divide-y divide-border">
             {visible.map((row) => (
-              <RoomRow key={row.room.id} row={row} at={at} />
+              <RoomRow key={row.room.id} row={row} at={at} votes={votes.enabled} />
             ))}
           </ul>
         </Card>
@@ -212,7 +226,7 @@ function freeRank(row: Row, at: Date): number {
   return -Math.round((o.freeAt.getTime() - at.getTime()) / 60_000);
 }
 
-function RoomRow({ row, at }: { row: Row; at: Date }) {
+function RoomRow({ row, at, votes }: { row: Row; at: Date; votes: boolean }) {
   const { room, occupancy: o } = row;
   const day = row.lessons ? lessonsOnDay(row.lessons, at) : [];
   const current = o?.state === 'busy' ? o.lesson : null;
@@ -224,7 +238,13 @@ function RoomRow({ row, at }: { row: Row; at: Date }) {
         ? day.length ? 'Ikke flere bookinger i dag' : 'Ingen bookinger i dag'
         : '';
   return (
-    <li>
+    <li className="relative">
+      {/* Outside the link (no buttons inside an <a>), over the spacer below: right = padding + chevron + status + two gaps. */}
+      {votes && (
+        <div className="absolute top-1/2 right-[13rem] z-10 hidden w-20 -translate-y-1/2 justify-center sm:flex">
+          <RoomVotes roomId={room.id} compact />
+        </div>
+      )}
       <Link to={`/rooms/${encodeURIComponent(room.id)}`} className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2/70 sm:gap-4">
         <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', o?.state === 'busy' ? 'bg-danger-soft text-danger-soft-fg' : o?.state === 'free' ? 'bg-success-soft text-success-soft-fg' : 'bg-surface-2 text-fg-subtle')}>
           <DoorOpen className="size-[18px]" />
@@ -234,6 +254,7 @@ function RoomRow({ row, at }: { row: Row; at: Date }) {
           <div className="truncate text-[12.5px] text-fg-muted">{row.error ? 'Kunne ikke hente lokalets skema' : detail || ' '}</div>
         </div>
         <div className="hidden w-44 shrink-0 lg:block">{row.lessons && <DayStrip lessons={day} at={at} />}</div>
+        {votes && <div aria-hidden className="hidden w-20 shrink-0 sm:block" />}
         <div className="w-36 shrink-0 text-right">
           {o ? (
             <div className="flex flex-col items-end gap-0.5">

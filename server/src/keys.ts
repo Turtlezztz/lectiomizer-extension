@@ -20,9 +20,12 @@ export async function hmac(pepper: string, message: string): Promise<string> {
 /** HMAC-SHA256(PEPPER, "teacher:" + schoolId + ":" + laererid) as hex. */
 export const teacherKey = (pepper: string, schoolId: string, teacherId: string) => hmac(pepper, `teacher:${schoolId}:${teacherId}`);
 
+/** HMAC-SHA256(PEPPER, "room:" + schoolId + ":" + lokale id) as hex. Rooms share the votes table with teachers. */
+export const roomKey = (pepper: string, schoolId: string, roomId: string) => hmac(pepper, `room:${schoolId}:${roomId}`);
+
 /**
  * HMAC-SHA256(PEPPER, "voter:" + schoolId + ":" + elevid + ":" + teacherKey) as hex.
- * Per teacher, so one student's votes on different teachers can't be linked.
+ * Per teacher (or room), so one student's votes on different teachers can't be linked.
  */
 export const voterKey = (pepper: string, schoolId: string, studentId: string, tKey: string) => hmac(pepper, `voter:${schoolId}:${studentId}:${tKey}`);
 

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { applyVote, parseTally, validIds } from '@/lib/votes';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { applyVote, castVote, fetchTallies, fetchTally, parseTally, validIds } from '@/lib/votes';
 
 describe('teacher votes client', () => {
   it('reads the answers the server gives, and nothing else', () => {
@@ -27,5 +27,33 @@ describe('teacher votes client', () => {
     expect(validIds({ schoolId: '681', teacherId: '123', studentId: '456' })).toBe(true);
     expect(validIds({ schoolId: '681', teacherId: '123', studentId: '' })).toBe(false);
     expect(validIds({ schoolId: '681', teacherId: 'abc', studentId: '456' })).toBe(false);
+  });
+
+  describe('rooms', () => {
+    afterEach(() => vi.unstubAllGlobals());
+    const bodies = () => {
+      const sent: unknown[] = [];
+      vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+        sent.push(JSON.parse(String(init.body)));
+        return new Response(JSON.stringify({ score: null, myVote: 0, tallies: {} }));
+      });
+      return sent;
+    };
+
+    it('sends a room as roomId and a teacher as teacherId', async () => {
+      const sent = bodies();
+      await fetchTally({ schoolId: '681', teacherId: '8', studentId: '5', kind: 'room' });
+      await castVote({ schoolId: '681', teacherId: '8', studentId: '5', kind: 'room' }, 1);
+      await fetchTally({ schoolId: '681', teacherId: '9', studentId: '5' });
+      await fetchTallies({ schoolId: '681', studentId: '5', kind: 'room' }, ['8', '9']);
+      await fetchTallies({ schoolId: '681', studentId: '5' }, ['1']);
+      expect(sent).toEqual([
+        { schoolId: '681', roomId: '8', studentId: '5' },
+        { schoolId: '681', roomId: '8', studentId: '5', value: 1 },
+        { schoolId: '681', teacherId: '9', studentId: '5' },
+        { schoolId: '681', studentId: '5', roomIds: ['8', '9'] },
+        { schoolId: '681', studentId: '5', teacherIds: ['1'] },
+      ]);
+    });
   });
 });

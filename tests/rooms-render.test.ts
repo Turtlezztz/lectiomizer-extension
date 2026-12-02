@@ -9,7 +9,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { setTransport } from '@/lib/lectio/client';
 
-vi.mock('@/lib/lectio/query', () => ({ useSchoolId: () => '123' }));
+vi.mock('@/lib/lectio/query', () => ({ useSchoolId: () => '123', useAccount: () => ({ data: undefined }) }));
+vi.mock('@/lib/settings', async (original) => ({ ...(await original<object>()), useSettings: () => ({ settings: {}, update: () => {} }) }));
 const { default: RoomsPage } = await import('@/features/rooms/RoomsPage');
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
