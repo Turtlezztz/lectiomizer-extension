@@ -125,6 +125,16 @@ describe('POST /v1/tally', () => {
     expect(await (await env.vote('99', -1)).json()).toEqual({ score: MIN_VOTES - 2, myVote: -1 });
   });
 
+  it('gives extensions without ?hidden=1 (2.2.12 and older) 0 for a hidden score, so they keep their buttons', async () => {
+    const env = setup();
+    const body = (teacherId: string) => ({ schoolId: '681', teacherId, studentId: '1' });
+    expect(await (await env.call('PUT', '/v1/vote', { ...body('111'), value: 1 })).json()).toEqual({ score: 0, myVote: 1 });
+    expect(await (await env.call('POST', '/v1/tally', body('111'))).json()).toEqual({ score: 0, myVote: 1 });
+    expect(await (await env.call('POST', '/v1/tallies', { schoolId: '681', studentId: '1', teacherIds: ['111'] })).json()).toEqual({ tallies: { '111': { score: 0, myVote: 1 } } });
+    for (let i = 2; i <= MIN_VOTES; i++) await env.vote(String(i), 1);
+    expect(await (await env.call('POST', '/v1/tally', body('111'))).json()).toEqual({ score: MIN_VOTES, myVote: 1 });
+  });
+
   it('answers optedOut for a teacher who opted out', async () => {
     const env = setup();
     await optOut(env);
@@ -140,7 +150,7 @@ describe('POST /v1/tally', () => {
 });
 
 describe('POST /v1/tallies', () => {
-  const many = (env: Env, studentId: string, teacherIds: string[]) => env.call('POST', '/v1/tallies', { schoolId: '681', studentId, teacherIds });
+  const many = (env: Env, studentId: string, teacherIds: string[]) => env.call('POST', '/v1/tallies?hidden=1', { schoolId: '681', studentId, teacherIds });
 
   it('answers every teacher\'s tally in one call, the same as /v1/tally', async () => {
     const env = setup();

@@ -54,8 +54,8 @@ export function setup(vars: Partial<Env> = {}) {
     db,
     env,
     setIp: (next: string) => (ip = next),
-    vote: (studentId: string, value: number, teacherId = '111', schoolId = '681') => call('PUT', '/v1/vote', { schoolId, teacherId, studentId, value }),
-    tally: (studentId: string, teacherId = '111', schoolId = '681') => call('POST', '/v1/tally', { schoolId, teacherId, studentId }),
+    vote: (studentId: string, value: number, teacherId = '111', schoolId = '681') => call('PUT', '/v1/vote?hidden=1', { schoolId, teacherId, studentId, value }),
+    tally: (studentId: string, teacherId = '111', schoolId = '681') => call('POST', '/v1/tally?hidden=1', { schoolId, teacherId, studentId }),
     call,
   };
 }

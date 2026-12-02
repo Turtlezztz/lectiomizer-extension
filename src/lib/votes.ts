@@ -54,7 +54,8 @@ const ID = /^\d{1,15}$/;
 export const validIds = (ids: Partial<VoteIds>): ids is VoteIds => /^\d{1,6}$/.test(ids.schoolId ?? '') && ID.test(ids.teacherId ?? '') && ID.test(ids.studentId ?? '');
 
 const request = (method: 'PUT' | 'POST', path: string, body: object) =>
-  fetch(VOTES_API + path, {
+  // ?hidden=1: this version understands score: null (older ones get 0 instead).
+  fetch(`${VOTES_API}${path}?hidden=1`, {
     method,
     headers: { 'Content-Type': 'application/json', 'X-Lectiomizer-Key': CLIENT_KEY },
     body: JSON.stringify(body),
