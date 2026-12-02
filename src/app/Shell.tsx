@@ -147,7 +147,8 @@ function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavig
   const { settings } = useSettings();
   return (
     <>
-      <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 pb-2" aria-label="Hovedmenu">
+      {/* Collapsed, a scrollbar would take its width from the narrow column and push the icons off centre. */}
+      <nav className={cn('min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 pb-2', collapsed && '[scrollbar-width:none]')} aria-label="Hovedmenu">
         <div data-tour="nav" className="space-y-0.5">
           {NAV.map(({ to, label, icon, ...rest }) => (
             <NavItem key={to} to={to} label={label} icon={icon} end={'end' in rest} collapsed={collapsed} onNavigate={onNavigate} />
