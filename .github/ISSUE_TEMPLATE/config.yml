@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Sikkerhedshul
+    url: https://github.com/Turtlezztz/lectiomizer-extension/security/advisories/new
+    about: Rapportér sikkerhedsproblemer privat her – ikke som et offentligt issue.
+  - name: Fejl i Lectio selv
+    url: https://www.lectio.dk
+    about: Virker det heller ikke på lectio.dk, er det Lectios fejl. Kontakt din skole.

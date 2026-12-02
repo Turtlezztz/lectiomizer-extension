@@ -376,6 +376,11 @@ mcp/             den lokale MCP-server (ingen afhængigheder)
 tests/           vitest
 ```
 
+## Licens
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md). Du må bruge, ændre og dele koden frit til alt, der ikke er
+kommercielt – fx privat, i skolen og i undervisningen. Kommerciel brug kræver tilladelse; spørg i et issue.
+
 ## Stjernehistorik
 
 <a href="https://star-history.com/#Turtlezztz/lectiomizer-extension&Date">

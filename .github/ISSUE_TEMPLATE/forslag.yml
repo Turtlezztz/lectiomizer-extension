@@ -1,0 +1,54 @@
+name: Forslag
+description: En idé til en ny funktion eller en forbedring.
+title: "Forslag: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Lectiomizer er en hurtigere app oven på **dit eget Lectio-login**. Forslag, der ikke passer til det, bliver lukket:
+
+        - Ingen snyd, ingen omgåelse af Lectio eller skolens regler (fx skjule fravær, se andres karakterer, automatisk aflevering for andre).
+        - Ingen nye servere eller tjenester, der får elevens data, medmindre det er frivilligt og slået fra som standard.
+        - Funktionen skal give mening for mange elever – ikke kun for én skole eller én person.
+
+  - type: checkboxes
+    id: tjek
+    attributes:
+      label: Før du skriver
+      options:
+        - label: Jeg har søgt i [eksisterende issues](https://github.com/Turtlezztz/lectiomizer-extension/issues?q=is%3Aissue), og forslaget findes ikke allerede.
+          required: true
+        - label: Jeg har tjekket [funktionslisten i README](https://github.com/Turtlezztz/lectiomizer-extension#funktioner), og det kan Lectiomizer ikke i forvejen.
+          required: true
+        - label: Forslaget overholder punkterne ovenfor.
+          required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Hvilket problem løser det?
+      description: Beskriv situationen, ikke løsningen. Hvad er besværligt i dag?
+      placeholder: Jeg skal hver uge åbne tre sider for at se, hvilke lektier jeg mangler.
+    validations:
+      required: true
+
+  - type: textarea
+    id: forslag
+    attributes:
+      label: Hvad foreslår du?
+      description: Hvordan skal det virke for eleven? Skitser og skærmbilleder er velkomne.
+    validations:
+      required: true
+
+  - type: textarea
+    id: data
+    attributes:
+      label: Hvor kommer dataene fra?
+      description: Hvilken Lectio-side har oplysningerne i dag? Kan det ikke findes i Lectio, kan Lectiomizer sjældent vise det.
+      placeholder: "Fx https://www.lectio.dk/lectio/<skole>/OpgaverElev.aspx"
+
+  - type: textarea
+    id: alternativer
+    attributes:
+      label: Andre løsninger, du har overvejet

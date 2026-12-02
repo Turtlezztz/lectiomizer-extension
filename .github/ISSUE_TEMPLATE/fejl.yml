@@ -1,0 +1,84 @@
+name: Fejl
+description: Noget i Lectiomizer virker ikke, som det skal.
+title: "Fejl: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Tak fordi du melder fejlen. Jo mere præcist du beskriver den, jo hurtigere kan den rettes.
+        **Skriv aldrig CPR-nummer, adgangskoder, karakterer eller andres navne i et issue** – det er offentligt.
+
+  - type: checkboxes
+    id: tjek
+    attributes:
+      label: Før du skriver
+      options:
+        - label: Jeg har søgt i [eksisterende issues](https://github.com/Turtlezztz/lectiomizer-extension/issues?q=is%3Aissue), og fejlen er ikke meldt.
+          required: true
+        - label: Jeg bruger [den nyeste version](https://github.com/Turtlezztz/lectiomizer-extension/releases/latest) af Lectiomizer.
+          required: true
+        - label: Det samme virker på lectio.dk (ellers er det Lectios fejl, ikke Lectiomizers).
+          required: true
+
+  - type: textarea
+    id: hvad
+    attributes:
+      label: Hvad sker der?
+      description: Hvad gjorde du, og hvad gik galt?
+      placeholder: Når jeg åbner Opgaver og klikker på en opgave, bliver siden blank.
+    validations:
+      required: true
+
+  - type: textarea
+    id: forventet
+    attributes:
+      label: Hvad burde der ske?
+    validations:
+      required: true
+
+  - type: textarea
+    id: trin
+    attributes:
+      label: Sådan gør man fejlen igen
+      placeholder: |
+        1. Åbn …
+        2. Klik på …
+        3. …
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Lectiomizer-version
+      description: Står under Indstillinger.
+      placeholder: "2.2.13"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser
+      options:
+        - Chrome
+        - Firefox
+        - Edge
+        - Safari
+        - Anden
+    validations:
+      required: true
+
+  - type: input
+    id: skole
+    attributes:
+      label: Skole
+      description: Valgfri, men nyttig – Lectio ser lidt forskelligt ud fra skole til skole.
+      placeholder: Fx Rysensteen Gymnasium
+
+  - type: textarea
+    id: billeder
+    attributes:
+      label: Skærmbilleder eller fejl fra konsollen
+      description: Slør navne og personlige oplysninger.
