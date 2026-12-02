@@ -5,6 +5,12 @@ Det, eleverne ser i "Nyt i Lectiomizer" efter en opdatering (src/features/whatsn
 hvad de kan nu, som de ikke kunne før, én linje pr. punkt. Udelad ting, de ikke mærker (hjemmesiden,
 serveren, refaktorering, tests).
 
+## 2.2.14
+
+- Nyt (preview): Du kan nu få dit skema i Proton Kalender, Apple Kalender, Outlook og andre kalendere med et kalenderlink under Indstillinger → Kalender.
+- Tekst, du er ved at skrive, forsvinder ikke længere, når Lectio logger dig ud eller siden henter nyt.
+- Ikonerne i den sammenklappede sidebjælke bliver nu i midten, når menuen scroller.
+
 ## 2.2.13
 
 - En lærers bedømmelse vises først, når mindst 5 elever har stemt – indtil da står der en streg.

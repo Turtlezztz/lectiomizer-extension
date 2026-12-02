@@ -1,7 +1,7 @@
 {
   "name": "lectiomizer",
   "license": "PolyForm-Noncommercial-1.0.0",
-  "version": "2.2.13",
+  "version": "2.2.14",
   "private": true,
   "type": "module",
   "scripts": {
