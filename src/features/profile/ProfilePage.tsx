@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, NavLink, useParams } from 'react-router';
 import { Check, ExternalLink, HandHelping, IdCard, Layers, UserRound, Users } from 'lucide-react';
 import { Page } from '@/components/ui/page';
@@ -116,14 +116,31 @@ function DetailsTab() {
   const initial = useMemo(() => Object.fromEntries((data?.fields ?? []).map((f) => [f.name, f.value])), [data]);
   const [values, setValues] = useState<Record<string, string>>(initial);
   const [saved, setSaved] = useState(false);
-  useEffect(() => setValues(initial), [initial]);
+  // A newer copy of the page (a save, or a refetch when the window gets focus again) updates
+  // the fields the student hasn't touched; what they're typing stays.
+  const shown = useRef(initial);
+  useEffect(() => {
+    const before = shown.current;
+    shown.current = initial;
+    setValues((v) => Object.fromEntries(Object.entries(initial).map(([k, x]) => [k, k in v && v[k] !== (before[k] ?? '') ? v[k] : x])));
+  }, [initial]);
   const dirty = Object.keys(initial).some((k) => (values[k] ?? '') !== initial[k]);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!data?.save) return;
     setSaved(false);
-    save.mutate({ element: data.save, fields: values }, { onSuccess: (next) => setSaved(!next.data.errors.length) });
+    save.mutate(
+      { element: data.save, fields: values },
+      {
+        onSuccess: (next) => {
+          const ok = !next.data.errors.length;
+          setSaved(ok);
+          // Saved: show the fields as Lectio now has them.
+          if (ok) setValues(Object.fromEntries(next.data.fields.map((f) => [f.name, f.value])));
+        },
+      },
+    );
   };
 
   if (isPending) {
@@ -134,7 +151,7 @@ function DetailsTab() {
       </div>
     );
   }
-  if (error) {
+  if (error && !data) {
     return (
       <Card>
         <ErrorState error={error} onRetry={() => refetch()} href={pageUrl(school, PATHS.profile)} />

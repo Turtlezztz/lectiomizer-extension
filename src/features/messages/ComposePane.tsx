@@ -53,18 +53,22 @@ export function ComposePane({
 }) {
   const draftId = draft || composeDraftId(to);
   const q = useCompose(true, to, listUrl);
+  // Only a page fetched for this composer: a cached one is the previous composer's, with its
+  // subject, text and recipients filled in (and would keep this draft from being restored).
+  const [openedAt] = useState(() => Date.now());
+  const fresh = !!q.data && q.dataUpdatedAt >= openedAt;
   const compose = q.data?.data.compose;
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <Header title={isSavedDraftId(draftId) ? 'Kladde' : 'Ny besked'} onBack={onBack} onClose={onBack} busy={q.isFetching && !q.isPending} />
-      {q.isPending ? (
+      <Header title={isSavedDraftId(draftId) ? 'Kladde' : 'Ny besked'} onBack={onBack} onClose={onBack} busy={q.isFetching && fresh} />
+      {q.error ? (
+        <ErrorState className="flex-1" error={q.error} onRetry={() => q.refetch()} href={lectioHref} />
+      ) : !fresh ? (
         <div className="space-y-4 px-5 py-5" aria-busy="true" aria-label="Indlæser">
           <Skeleton className="h-9 w-full rounded-lg" />
           <Skeleton className="h-9 w-full rounded-lg" />
           <Skeleton className="h-40 w-full rounded-lg" />
         </div>
-      ) : q.error ? (
-        <ErrorState className="flex-1" error={q.error} onRetry={() => q.refetch()} href={lectioHref} />
       ) : compose && q.data ? (
         <ComposeForm loaded={q.data} compose={compose} draftId={draftId} onSent={onSent} onClose={onBack} onDraftSaved={onDraftSaved} />
       ) : (

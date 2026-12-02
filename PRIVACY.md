@@ -1,6 +1,6 @@
 # Privatlivspolitik for Lectiomizer
 
-*Senest opdateret: 1. december 2026*
+*Senest opdateret: 2. december 2026*
 
 Lectiomizer er en browserudvidelse til Chrome og Firefox, der giver elever en ny og hurtigere brugerflade
 til Lectio. Denne politik beskriver, hvilke oplysninger udvidelsen læser, hvor de gemmes, og hvornår de sendes
@@ -39,7 +39,8 @@ For at vise dig dine sider henter udvidelsen de samme sider fra `lectio.dk`, som
 - karakterer og fravær
 - dokumenter og din skoles navn og nummer
 
-Oplysningerne vises i udvidelsen, og det meste bliver ikke gemt. Undtagelserne står i næste afsnit.
+Oplysningerne vises i udvidelsen. Det meste bliver ikke gemt, men en kopi af dine mest brugte sider gemmes
+til offline-visning. Det og de øvrige undtagelser står i næste afsnit.
 
 ## Hvad der gemmes i din browser
 
@@ -53,6 +54,7 @@ Lectiomizer gemmer følgende i browserens lager til udvidelser (`storage.local`)
 | ChatGPT-login (klient-id, konto-id, e-mail, id-token og refresh-token) | Holde dig logget ind i Assistenten |
 | Assistent-samtaler (højst de 30 seneste) | Vise dine tidligere samtaler. Der gemmes kun det, du og assistenten skrev, og *hvilke* Lectio-sider der blev læst, ikke deres indhold |
 | MCP-indstillinger (slået til/fra, port og parringsnøgle) | Forbinde til din lokale MCP-server |
+| En kopi af dine egne mest brugte Lectio-sider: forside, skema, lektier, opgaver og afleveringer, aktiviteter, fravær og karakterer (højst 30 sider, kun for den elev, der senest var logget ind) | Vise siden fra den seneste kopi, når Lectio ikke kan nås |
 | Hvilket profilbillede der hører til hvilken elev eller lærer på din skole (højst 7 dage) | Vise billeder på elev- og lærersiderne uden at hente alle klasselister igen |
 
 Selve profilbillederne (Lectios billede på 180×240 pixels) gemmes i udvidelsens egen cache (Cache Storage) i
@@ -78,8 +80,13 @@ Når du forbinder Google Kalender, logger du ind direkte hos Google. Lectiomizer
 - `email`, så udvidelsen kan vise, hvilken konto der er forbundet, og forny login uden at spørge igen.
 
 Lektionerne i dit skema sendes til Google og gemmes i din "Lectio"-kalender. Det gælder tidspunkt, titel,
-hold, lærer, lokale, lektier og noter samt om lektionen er ændret eller aflyst. Synkroniseringen kører højst
-én gang i timen, og kun mens Lectio er åben, eller når du trykker på **Synkronisér nu**. Når du trykker på
+hold, lærer, lokale, lektier og noter samt om lektionen er ændret eller aflyst. Slår du
+**Afleveringsfrister** til, sendes også dine opgaver, der ikke er afleveret endnu: titel, frist,
+opgavebeskrivelse og link til opgaven i Lectio.
+
+Synkroniseringen kører i baggrunden ved hvert tjek af Lectio, også når Lectiomizer ikke er åben, så længe
+browseren kører. Hvor tit, vælger du selv under **Indstillinger → Notifikationer** (fra hvert 3. minut til én
+gang om dagen; som standard én gang i timen). Du kan også trykke på **Synkronisér nu**. Når du trykker på
 **Afbryd**, tilbagekaldes adgangen hos Google. Selve kalenderen bliver liggende i din Google-konto, indtil du
 sletter den.
 

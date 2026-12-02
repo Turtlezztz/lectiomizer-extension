@@ -45,7 +45,7 @@ export default function QuestionnairePage() {
       </Button>
       {query.isPending ? (
         <FormSkeleton />
-      ) : query.error ? (
+      ) : !query.data ? (
         <Card><ErrorState error={query.error} onRetry={() => query.refetch()} href={url} /></Card>
       ) : (
         <Questionnaire key={id} loaded={query.data!} url={url} deadline={deadline} />
@@ -66,7 +66,15 @@ function Questionnaire({ loaded, url, deadline }: { loaded: Loaded<Questionnaire
   const { answered, total } = progress(data.questions, answers);
   const unsupported = data.questions.some((q) => q.kind === 'unsupported');
 
-  const refreshList = () => client.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'lectio' && /spoergeskema_rapport\.aspx/i.test(String(q.queryKey[1])) });
+  // The list page itself – not this page, whose address names the list in its prevurl.
+  const isList = (url: unknown) => {
+    try {
+      return new URL(String(url)).pathname.toLowerCase().endsWith('/spoergeskema_rapport.aspx');
+    } catch {
+      return false;
+    }
+  };
+  const refreshList = () => client.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'lectio' && isList(q.queryKey[1]) });
 
   const action = useMutation({
     mutationFn: async (mode: 'save' | 'submit') => {

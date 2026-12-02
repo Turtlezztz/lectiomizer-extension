@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef } from 'react';
 import { createHashRouter, Navigate, RouterProvider } from 'react-router';
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { SettingsProvider, useSettings } from '@/lib/settings';
-import { queryClient } from '@/lib/lectio/query';
+import { queryClient, readElevId } from '@/lib/lectio/query';
 import { NotLoggedInError, getPage } from '@/lib/lectio/client';
 import { pageUrl, PATHS } from '@/lib/lectio/paths';
 import { Shell } from './Shell';
@@ -115,19 +115,19 @@ const router = createHashRouter([
 /**
  * Checks the Lectio session once, then keeps an eye on every page load and
  * action: when one of them lands on Lectio's login page, the session is checked
- * again and, if it really has expired, the app is swapped for the login prompt
- * (rather than leaving each page with its own error). Once the student is back
- * in, the failed pages are reloaded.
+ * again and, if it really has expired, the login prompt is shown (rather than
+ * leaving each page with its own error). Once the app has been shown, the prompt
+ * lies on top of it instead of replacing it, so text the student hasn't saved
+ * yet (feedback, questionnaires, profile) is still there after logging in again.
+ * Then the failed pages are reloaded – or everything, if someone else logged in.
  */
 function SessionGate() {
   const { settings } = useSettings();
   const school = settings.school!;
   const session = useQuery({
     queryKey: ['session', school.id],
-    queryFn: async () => {
-      await getPage(pageUrl(school.id, PATHS.home));
-      return true;
-    },
+    // The signed-in student's elevid ('' for anyone else), so a login as someone else can be told apart.
+    queryFn: async () => readElevId(await getPage(pageUrl(school.id, PATHS.home))) ?? '',
     retry: false,
     staleTime: 5 * 60_000,
   });
@@ -162,19 +162,36 @@ function SessionGate() {
     };
   }, [loggedOut, session.refetch]);
 
-  // Logged out → back in: reload everything that failed (or was cached) under the old session.
+  // Logged out → back in: reload what failed under the old session. Pages that loaded fine
+  // keep their data (and the forms built on them). A different student – also one who logged
+  // in on lectio.dk while this tab stayed open – starts over, so nothing of the last one's shows.
+  const shown = useRef(false);
+  const owner = useRef<string | undefined>(undefined);
   const wasLoggedOut = useRef(false);
   useEffect(() => {
     if (loggedOut) wasLoggedOut.current = true;
-    else if (session.isSuccess && wasLoggedOut.current) {
-      wasLoggedOut.current = false;
-      queryClient.resetQueries({ predicate: (q) => q.queryKey[0] !== 'session' });
-    }
-  }, [loggedOut, session.isSuccess]);
+    if (loggedOut || !session.isSuccess) return;
+    // Only an id actually read counts: a page without one (an outage page) mustn't reset the forms.
+    const before = owner.current;
+    if (session.data) owner.current = session.data;
+    const others = (q: { queryKey: readonly unknown[] }) => q.queryKey[0] !== 'session';
+    if (before && session.data && before !== session.data) queryClient.resetQueries({ predicate: others });
+    else if (wasLoggedOut.current) queryClient.invalidateQueries({ predicate: (q) => others(q) && q.state.status === 'error' });
+    wasLoggedOut.current = false;
+  }, [loggedOut, session.isSuccess, session.data]);
 
   if (session.isPending) return <Loading />;
-  if (loggedOut) return <LoginGate school={school} checking={session.isFetching} onCheck={() => session.refetch()} />;
-  return <RouterProvider router={router} />;
+  const gate = loggedOut && <LoginGate school={school} checking={session.isFetching} onCheck={() => session.refetch()} overlay={shown.current} />;
+  if (gate && !shown.current) return gate;
+  shown.current = true;
+  return (
+    <>
+      <div className="contents" inert={!!gate} aria-hidden={!!gate || undefined}>
+        <RouterProvider router={router} />
+      </div>
+      {gate}
+    </>
+  );
 }
 
 function Root() {

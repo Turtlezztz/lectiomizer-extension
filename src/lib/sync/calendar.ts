@@ -57,15 +57,18 @@ export async function connectGoogle(): Promise<{ ok: boolean; message?: string }
 
 export async function disconnectGoogle() {
   const { googleToken } = (await session.get('googleToken')) as { googleToken?: { token: string } };
+  // After a browser restart there is no token in the session: get one silently, so access is
+  // still revoked at Google (revoking a token ends the whole grant), not just forgotten here.
+  const token = googleToken?.token ?? (await getToken().catch(() => null));
   await session.remove('googleToken');
   // The calendar id is kept so reconnecting reuses the same calendar.
   await savePrefs({ connected: false, email: '' });
   await saveCalendarStatus({ state: 'idle', message: '', checkedAt: 0, syncedAt: 0, reconnect: false });
-  if (googleToken) {
+  if (token) {
     await fetch('https://oauth2.googleapis.com/revoke', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ token: googleToken.token }),
+      body: new URLSearchParams({ token }),
     }).catch(() => {});
   }
   return { ok: true };

@@ -71,7 +71,7 @@ export default function DocumentPage() {
           <Skeleton className="h-[420px]" />
           <Skeleton className="h-[320px]" />
         </div>
-      ) : error || !loaded ? (
+      ) : !loaded ? (
         <Card>
           <ErrorState error={error} onRetry={() => refetch()} href={lectioUrl} />
         </Card>

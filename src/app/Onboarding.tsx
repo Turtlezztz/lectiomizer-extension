@@ -10,7 +10,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/cn';
 import { extApi, isExtension } from '@/lib/storage';
 
-function Frame({ children }: { children: React.ReactNode }) {
+function Frame({ children, overlay }: { children: React.ReactNode; overlay?: boolean }) {
+  if (overlay)
+    return (
+      <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100] flex items-center justify-center bg-bg/70 p-4 backdrop-blur-sm">
+        <div className="relative w-full max-w-[440px] animate-in">{children}</div>
+      </div>
+    );
   return (
     <div className="flex min-h-dvh items-center justify-center bg-bg p-4">
       <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(60rem_30rem_at_50%_-10%,var(--color-accent-soft),transparent)]" />
@@ -60,7 +66,18 @@ export function SchoolPicker() {
   );
 }
 
-export function LoginGate({ school, checking, onCheck }: { school: School; checking?: boolean; onCheck: () => void }) {
+export function LoginGate({
+  school,
+  checking,
+  onCheck,
+  overlay,
+}: {
+  school: School;
+  checking?: boolean;
+  onCheck: () => void;
+  /** Shown on top of the app (which stays as it was) instead of in its place. */
+  overlay?: boolean;
+}) {
   const { update } = useSettings();
   const [opened, setOpened] = useState(false);
   const returning = !pickedNow;
@@ -74,7 +91,7 @@ export function LoginGate({ school, checking, onCheck }: { school: School; check
     update({ school: null });
   };
   return (
-    <Frame>
+    <Frame overlay={overlay}>
       <div className="rounded-2xl border border-border bg-surface p-8 text-center shadow-pop">
         <div className="mx-auto mb-5 flex size-12 items-center justify-center rounded-2xl bg-accent-soft text-accent-soft-fg">
           <LogIn className="size-5" />

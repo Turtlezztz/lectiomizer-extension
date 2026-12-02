@@ -226,8 +226,11 @@ export function useFolder(id: string | null) {
 
 export function useDocument(id: string | null, folderId: string | null) {
   return useLectioPage(id ? documentPath(id, folderId) : folderId ? newDocumentPath(folderId) : null, readDocument, {
-    // A new document lives in Lectio's session until it is saved: never refetch it behind the student's back.
-    ...(id ? {} : { staleTime: Infinity, gcTime: 0, refetchOnWindowFocus: false }),
+    // The page is a form: never refetch it behind the student's back, or what they've changed is reset.
+    // (It is read again after each action and save.) A new document lives in Lectio's session until it is saved.
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    ...(id ? {} : { gcTime: 0 }),
   });
 }
 

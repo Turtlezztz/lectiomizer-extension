@@ -89,8 +89,12 @@ export function useCompose(active: boolean, to: string | null, listUrl: string) 
   const school = useSchoolId();
   const client = useQueryClient();
   const path = active ? composePath(to) : null;
+  // Fetched afresh each time a composer opens (see ComposePane): the cached page holds the last
+  // composer's subject, text and recipients, which must not end up in another draft.
   return useLectioPage<MessagesData>(path, read, {
     staleTime: Infinity,
+    gcTime: 0,
+    refetchOnMount: 'always',
     refetchOnWindowFocus: false,
     retry: false,
     queryFn: async () => {

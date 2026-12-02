@@ -51,7 +51,7 @@ export default function FolderPage() {
         </Card>
       ) : isPending ? (
         <Skeleton className="h-80" />
-      ) : error || !loaded ? (
+      ) : !loaded ? (
         <Card>
           <ErrorState error={error} onRetry={() => refetch()} href={lectioUrl} />
         </Card>
