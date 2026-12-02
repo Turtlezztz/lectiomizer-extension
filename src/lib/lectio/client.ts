@@ -31,12 +31,89 @@ export interface Transport {
   request(url: string, init?: { method?: 'GET' | 'POST'; body?: Body }): Promise<RawResponse>;
 }
 
+// ---------------------------------------------------------------- the session gate
+// Lectio's ASP.NET session ends after an hour without requests. The next request
+// then signs in again with the "stay logged in" cookie (autologinkeyV2), and
+// Lectio answers with a new key. If several requests arrive at once with the old
+// key, Lectio treats it as a stolen key: it clears the cookie and the student is
+// logged out of Lectio everywhere. So when the session may have ended, one request
+// goes alone and the rest wait for it; while it is known to be alive, requests run
+// side by side. The lock (Web Locks) is shared by every extension page, so the app
+// tab, the toolbar popup and the background check (offscreen document) take turns.
+
+const SESSION_LOCK = 'lectiomizer:lectio-session';
+const SESSION_AT_KEY = 'lectiomizer:lectioSessionAt';
+/** Well inside Lectio's hour, so a session we call alive still is. */
+const SESSION_ALIVE_MS = 15 * 60_000;
+
+let sessionAtHere = 0;
+function sessionAt(): number {
+  try {
+    return Math.max(sessionAtHere, Number(localStorage.getItem(SESSION_AT_KEY)) || 0);
+  } catch {
+    return sessionAtHere;
+  }
+}
+function markSessionAlive() {
+  sessionAtHere = Date.now();
+  try {
+    localStorage.setItem(SESSION_AT_KEY, String(sessionAtHere));
+  } catch {
+    /* no localStorage here: this page alone remembers it */
+  }
+}
+/** Lectio answered as a signed-in student: a normal response that didn't end on a login page. */
+function signedIn(response: Response): boolean {
+  if (response.type === 'opaqueredirect' || response.status >= 300) return false;
+  try {
+    const landed = new URL(response.url);
+    return /(^|\.)lectio\.dk$/i.test(landed.hostname) && !/\/login\w*\.aspx$/i.test(landed.pathname);
+  } catch {
+    return false;
+  }
+}
+
+/** At most one request to Lectio starts per this many ms from a page, so a burst is spread out. */
+const MIN_GAP_MS = 60;
+let nextStart = 0;
+async function waitTurn() {
+  const now = Date.now();
+  const at = Math.max(now, nextStart);
+  nextStart = at + MIN_GAP_MS;
+  if (at > now) await new Promise((resolve) => setTimeout(resolve, at - now));
+}
+
+/**
+ * fetch() for anything on lectio.dk sent with the student's cookies. Use it
+ * instead of fetch, so no request can start a sign-in race (see above).
+ */
+export async function lectioFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  const send = async () => {
+    await waitTurn();
+    return fetch(url, { credentials: 'include', ...init });
+  };
+  const locks: LockManager | undefined = (globalThis as any).navigator?.locks;
+  if (!locks) return send();
+  const alive = () => Date.now() - sessionAt() < SESSION_ALIVE_MS;
+  const sendAndNote = async () => {
+    const response = await send();
+    if (signedIn(response)) markSessionAlive();
+    return response;
+  };
+  if (!alive()) {
+    // The request ahead of us may have renewed the session while we waited: then join the others.
+    const alone = await locks.request(SESSION_LOCK, { mode: 'exclusive' }, async () => (alive() ? null : { response: await sendAndNote() }));
+    if (alone) return alone.response;
+  }
+  return locks.request(SESSION_LOCK, { mode: 'shared' }, sendAndNote);
+}
+
 /** Inside the extension: host permissions let us fetch Lectio with its cookies. */
 export const extensionTransport: Transport = {
   async request(url, init = {}) {
     let response: Response;
     try {
-      response = await fetch(url, {
+      response = await lectioFetch(url, {
         method: init.method ?? 'GET',
         body: init.body,
         credentials: 'include',
@@ -61,7 +138,7 @@ async function loggedOut(url: string): Promise<boolean> {
   const school = url.match(/^https:\/\/(?:www\.)?lectio\.dk\/lectio\/\d+\//i)?.[0];
   if (!school) return false;
   try {
-    const probe = await fetch(`${school}forside.aspx`, { credentials: 'include', redirect: 'manual' });
+    const probe = await lectioFetch(`${school}forside.aspx`, { redirect: 'manual' });
     return probe.type === 'opaqueredirect' || (probe.status >= 300 && probe.status < 400);
   } catch {
     return false;
@@ -150,7 +227,7 @@ async function load(url: string, init?: { method?: 'GET' | 'POST'; body?: Body }
 export async function fetchFile(url: string, signal?: AbortSignal): Promise<Blob> {
   const response = isFixtureMode()
     ? await fetch(`/__lectio?url=${encodeURIComponent(url)}`, { signal })
-    : await fetch(url, { credentials: 'include', redirect: 'follow', signal });
+    : await lectioFetch(url, { redirect: 'follow', signal });
   if (response.status >= 400) throw new LectioHttpError(response.status);
   // A logged-out request lands on Lectio's (HTML) login page instead of the file.
   if (/\/login\w*\.aspx$/i.test(new URL(response.url || url).pathname)) throw new NotLoggedInError();

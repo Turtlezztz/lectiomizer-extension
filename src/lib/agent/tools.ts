@@ -8,7 +8,7 @@
 // let the model navigate by URL. Now: no Lectio tab needed, one purpose-built
 // tool per kind of question, ids instead of URLs, message threads readable,
 // schedule weeks fetched in parallel and pages shared between calls.
-import { ORIGIN, NotLoggedInError, LectioHttpError, getPage } from '../lectio/client';
+import { ORIGIN, NotLoggedInError, LectioHttpError, getPage, lectioFetch } from '../lectio/client';
 import { pageUrl, schoolRoot } from '../lectio/paths';
 import { readHome } from '../lectio/readers/home.js';
 import { readAssignments } from '../lectio/readers/assignments.js';
@@ -522,7 +522,7 @@ export function createLectioTools(options: ToolOptions) {
   async function download(url: URL): Promise<Response> {
     let response: Response;
     try {
-      response = await (options.download ?? ((href: string) => fetch(href, { credentials: 'include' })))(url.href);
+      response = await (options.download ?? ((href: string) => lectioFetch(href)))(url.href);
     } catch (error) {
       throw new ToolError(`Lectio kunne ikke nås (${(error as Error)?.message || error}).`);
     }

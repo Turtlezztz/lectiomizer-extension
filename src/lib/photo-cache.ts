@@ -4,6 +4,7 @@
 // has which picture in storage.local. "Ryd cache" in Indstillinger empties both.
 import { useEffect, useState } from 'react';
 import { extApi, getItem, isExtension, setItem } from './storage';
+import { lectioFetch } from './lectio/client';
 
 export const PHOTO_MAX_AGE = 7 * 24 * 60 * 60_000;
 const CACHE = 'lectio-photos-v1';
@@ -36,7 +37,7 @@ async function load(url: string): Promise<string> {
   const hit = await cache.match(url);
   if (hit && isFresh(Number(hit.headers.get(SAVED_AT)))) return URL.createObjectURL(await hit.blob());
   return limited(async () => {
-    const res = await fetch(url, { credentials: 'include' });
+    const res = await lectioFetch(url);
     const type = res.headers.get('content-type') || '';
     // Logged out or an error page: show nothing rather than keeping it.
     if (!res.ok || !type.startsWith('image/')) throw new Error(`Lectio sendte ikke et billede (${res.status})`);
