@@ -5,6 +5,11 @@ Det, eleverne ser i "Nyt i Lectiomizer" efter en opdatering (src/features/whatsn
 hvad de kan nu, som de ikke kunne før, én linje pr. punkt. Udelad ting, de ikke mærker (hjemmesiden,
 serveren, refaktorering, tests).
 
+## 2.2.13
+
+- En lærers bedømmelse vises først, når mindst 5 elever har stemt – indtil da står der en streg.
+- Du bliver ikke længere logget ud af Lectio, når Lectiomizer henter flere sider på én gang.
+
 ## 2.2.12
 
 - Du kan nu skrive fed, kursiv, understreget og links i beskeder – og se dem, når andre bruger dem.
