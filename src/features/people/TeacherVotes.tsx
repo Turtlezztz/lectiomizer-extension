@@ -8,7 +8,8 @@ export const formatScore = (score: number) => (score > 0 ? `+${score}` : score <
 
 /**
  * 👍 score 👎 on a teacher's or a room's page and in their card. The score is 👍 minus 👎
- * and can be negative; until MIN_VOTES students have voted it shows a dash.
+ * and can be negative; for a teacher it shows a dash until MIN_VOTES students have voted
+ * (a room's score is shown at once).
  * The student's own vote is marked; pressing it again removes it. Until the browser has granted access to the server it shows a
  * button that asks for it. Renders nothing while turned off or when the server
  * can't be reached.

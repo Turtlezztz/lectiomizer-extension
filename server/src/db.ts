@@ -10,14 +10,16 @@ export const BURST_WINDOW_MS = 15 * 60_000;
 export type VoteValue = -1 | 0 | 1;
 /** A teacher's score is only shown once this many students have voted on them. */
 export const MIN_VOTES = 5;
+/** A room's score is shown at once. */
+export const ROOM_MIN_VOTES = 0;
 /**
  * score = 👍 minus 👎 (can be negative), or null while fewer than MIN_VOTES
  * have voted. myVote is the caller's own vote.
  */
 export type Tally = { optedOut: true } | { score: number | null; myVote: VoteValue };
 
-/** The score to show: null until MIN_VOTES students have voted. */
-const shown = (sum: unknown, count: unknown) => (Number(count ?? 0) >= MIN_VOTES ? Number(sum ?? 0) : null);
+/** The score to show: null until `min` students have voted. */
+const shown = (sum: unknown, count: unknown, min: number) => (Number(count ?? 0) >= min ? Number(sum ?? 0) : null);
 
 // The part of Cloudflare's D1 API used here (tests use a node:sqlite stand-in).
 export interface D1Result<T = unknown> {
@@ -56,7 +58,7 @@ export async function isOptedOut(db: D1Database, teacherKey: string) {
   return !!(await db.prepare('SELECT 1 AS x FROM optouts WHERE teacher_key = ?1').bind(teacherKey).first());
 }
 
-export async function tally(db: D1Database, teacherKey: string, voterKey: string): Promise<Tally> {
+export async function tally(db: D1Database, teacherKey: string, voterKey: string, min = MIN_VOTES): Promise<Tally> {
   const [opted, sum, mine] = await db.batch<Record<string, number>>([
     db.prepare('SELECT 1 AS x FROM optouts WHERE teacher_key = ?1').bind(teacherKey),
     db.prepare('SELECT COALESCE(SUM(value), 0) AS score, COUNT(*) AS votes FROM votes WHERE teacher_key = ?1').bind(teacherKey),
@@ -64,14 +66,14 @@ export async function tally(db: D1Database, teacherKey: string, voterKey: string
   ]);
   if (opted?.results?.length) return { optedOut: true };
   const myVote = (mine?.results?.[0]?.value ?? 0) as VoteValue;
-  return { score: shown(sum?.results?.[0]?.score, sum?.results?.[0]?.votes), myVote };
+  return { score: shown(sum?.results?.[0]?.score, sum?.results?.[0]?.votes, min), myVote };
 }
 
 /**
  * tally() for several teachers in one batch: pairs of [teacherKey, voterKey], at
  * most 48 (D1 allows 100 bound parameters per query). Answers in the same order.
  */
-export async function tallies(db: D1Database, pairs: Array<[teacherKey: string, voterKey: string]>): Promise<Tally[]> {
+export async function tallies(db: D1Database, pairs: Array<[teacherKey: string, voterKey: string]>, min = MIN_VOTES): Promise<Tally[]> {
   const keys = pairs.map(([t]) => t);
   const list = keys.map((_, i) => `?${i + 1}`).join(', ');
   const [opted, sums, mine] = await db.batch<Record<string, string | number>>([
@@ -82,9 +84,9 @@ export async function tallies(db: D1Database, pairs: Array<[teacherKey: string, 
       .bind(...pairs.flat()),
   ]);
   const optedOut = new Set((opted?.results ?? []).map((r) => r.teacher_key));
-  const score = new Map((sums?.results ?? []).map((r) => [r.teacher_key, shown(r.score, r.votes)]));
+  const score = new Map((sums?.results ?? []).map((r) => [r.teacher_key, shown(r.score, r.votes, min)]));
   const own = new Map((mine?.results ?? []).map((r) => [r.teacher_key, Number(r.value) as VoteValue]));
-  return keys.map((t) => (optedOut.has(t) ? { optedOut: true } : { score: score.get(t) ?? null, myVote: own.get(t) ?? 0 }));
+  return keys.map((t) => (optedOut.has(t) ? { optedOut: true } : { score: score.has(t) ? score.get(t)! : shown(0, 0, min), myVote: own.get(t) ?? 0 }));
 }
 
 /**

@@ -15,7 +15,7 @@ export const VOTES_DATA = ['personallyIdentifyingInfo'];
 const CLIENT_KEY: string = (import.meta.env.WXT_VOTES_KEY || '').trim();
 
 export type VoteValue = -1 | 0 | 1;
-/** A teacher's score is only shown once this many students have voted (the server decides). */
+/** A teacher's score is only shown once this many students have voted (the server decides). Rooms show it at once. */
 export const MIN_VOTES = 5;
 /**
  * score = 👍 minus 👎 (can be negative), or null while fewer than MIN_VOTES

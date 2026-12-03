@@ -182,12 +182,14 @@ describe('rooms', () => {
   const roomVote = (env: Env, studentId: string, value: number, roomId = '8') => env.call('PUT', '/v1/vote?hidden=1', { schoolId: '681', roomId, studentId, value });
   const roomTally = (env: Env, studentId: string, roomId = '8') => env.call('POST', '/v1/tally?hidden=1', { schoolId: '681', roomId, studentId });
 
-  it('rates a room like a teacher, with the same rules', async () => {
+  it('rates a room like a teacher, but shows the score at once', async () => {
     const env = setup();
-    for (let i = 1; i < MIN_VOTES; i++) expect(await (await roomVote(env, String(i), 1)).json()).toEqual({ score: null, myVote: 1 });
-    expect(await (await roomVote(env, String(MIN_VOTES), -1)).json()).toEqual({ score: MIN_VOTES - 2, myVote: -1 });
-    expect(await (await roomTally(env, '1')).json()).toEqual({ score: MIN_VOTES - 2, myVote: 1 });
-    expect(await (await roomVote(env, '1', 0)).json()).toEqual({ score: null, myVote: 0 });
+    expect(await (await roomTally(env, '1')).json()).toEqual({ score: 0, myVote: 0 });
+    expect(await (await roomVote(env, '1', 1)).json()).toEqual({ score: 1, myVote: 1 });
+    expect(await (await roomVote(env, '2', -1)).json()).toEqual({ score: 0, myVote: -1 });
+    expect(await (await roomVote(env, '3', -1)).json()).toEqual({ score: -1, myVote: -1 });
+    expect(await (await roomTally(env, '1')).json()).toEqual({ score: -1, myVote: 1 });
+    expect(await (await roomVote(env, '1', 0)).json()).toEqual({ score: -2, myVote: 0 });
   });
 
   it('keeps a room apart from the teacher with the same id', async () => {
@@ -202,7 +204,7 @@ describe('rooms', () => {
     const env = setup();
     await roomVote(env, '1', -1, '8');
     const res = await env.call('POST', '/v1/tallies?hidden=1', { schoolId: '681', studentId: '1', roomIds: ['8', '9'] });
-    expect(await res.json()).toEqual({ tallies: { '8': { score: null, myVote: -1 }, '9': { score: null, myVote: 0 } } });
+    expect(await res.json()).toEqual({ tallies: { '8': { score: -1, myVote: -1 }, '9': { score: 0, myVote: 0 } } });
   });
 
   it('rejects a body with both a teacher and a room', async () => {

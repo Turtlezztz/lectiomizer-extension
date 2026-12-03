@@ -126,7 +126,7 @@ Begge på én gang giver `400`.
   optællingen som nedenfor, eller `403 {optedOut: true}` for en lærer, der har fravalgt bedømmelser.
 - `POST /v1/tally` `{schoolId, teacherId, studentId}` svarer med én af:
   - `{score, myVote}`: `score` er antal 👍 minus antal 👎 (kan være negativt), eller `null`, så længe færre end
-    5 elever har stemmet på læreren (`MIN_VOTES` i `src/db.ts`). `myVote` er ens egen stemme (−1, 0 eller 1),
+    5 elever har stemmet på læreren (`MIN_VOTES` i `src/db.ts`). Et lokales `score` vises med det samme. `myVote` er ens egen stemme (−1, 0 eller 1),
     så udvidelsen kan markere den
   - `{optedOut: true}` for en lærer, der har fravalgt
 

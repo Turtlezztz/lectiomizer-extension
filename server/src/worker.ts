@@ -5,7 +5,7 @@
 // than a year and feeds the extension stopped refreshing.
 // No request logging, no analytics. Raw ids are hashed at once and never
 // stored or logged; client IPs only reach the in-memory rate limiter.
-import { BURST_VOTES, bump, countInstall, today, expireVotes, installTotal, migrate, setVote, tallies, tally, type D1Database, type Tally } from './db.ts';
+import { BURST_VOTES, MIN_VOTES, ROOM_MIN_VOTES, bump, countInstall, today, expireVotes, installTotal, migrate, setVote, tallies, tally, type D1Database, type Tally } from './db.ts';
 import { roomKey, safeEqual, teacherKey, voterKey } from './keys.ts';
 import { clientHash, RateLimiter } from './rate-limit.ts';
 import { deleteFeed, expireFeeds, MAX_ICS, parseFeed, parseFeedKeys, putFeed, readFeed } from './feeds.ts';
@@ -198,6 +198,8 @@ export function createWorker() {
         // Extensions up to 2.2.12 drop a tally whose score is null (and with it the
         // 👍/👎 buttons), so they get 0 for a hidden score. Newer ones ask with ?hidden=1.
         const old = url.searchParams.get('hidden') !== '1';
+        // Rooms show their score at once; teachers only after MIN_VOTES votes.
+        const minOf = (ids: { kind: Ids['kind'] }) => (ids.kind === 'room' ? ROOM_MIN_VOTES : MIN_VOTES);
         const out = (t: Tally): Tally => (old && !('optedOut' in t) && t.score === null ? { ...t, score: 0 } : t);
 
         if (route === 'POST /v1/tallies') {
@@ -208,7 +210,7 @@ export function createWorker() {
             const { tKey, vKey } = await keysOf({ schoolId: input.schoolId, kind: input.kind, teacherId, studentId: input.studentId });
             return [tKey, vKey] as [string, string];
           }));
-          const answers = await tallies(env.DB, pairs);
+          const answers = await tallies(env.DB, pairs, minOf(input));
           return json({ tallies: Object.fromEntries(input.teacherIds.map((id, i) => [id, out(answers[i])])) });
         }
 
@@ -216,7 +218,7 @@ export function createWorker() {
           const input = parseIds(body);
           if (!input) return json({ error: 'invalid' }, 400);
           const { tKey, vKey } = await keysOf(input);
-          return json(out(await tally(env.DB, tKey, vKey)));
+          return json(out(await tally(env.DB, tKey, vKey, minOf(input))));
         }
 
         const input = parseVote(body);
@@ -228,7 +230,7 @@ export function createWorker() {
         // Burst limit per teacher: many votes on one teacher in a short time looks like ballot stuffing.
         if ((await bump(env.DB, tKey)) > BURST_VOTES) return json({ error: 'busy' }, 429);
         if (!(await setVote(env.DB, tKey, vKey, input.value))) return json({ optedOut: true }, 403);
-        return json(out(await tally(env.DB, tKey, vKey)));
+        return json(out(await tally(env.DB, tKey, vKey, minOf(input))));
       } catch (error) {
         // Never log the request or the error's message (it could quote input), only its kind.
         console.error(`Fejl: ${(error as Error)?.name ?? 'ukendt'}`);
