@@ -5,6 +5,11 @@ Det, eleverne ser i "Nyt i Lectiomizer" efter en opdatering (src/features/whatsn
 hvad de kan nu, som de ikke kunne før, én linje pr. punkt. Udelad ting, de ikke mærker (hjemmesiden,
 serveren, refaktorering, tests).
 
+## 2.2.15
+
+- Du kan nu give skolens lokaler 👍 eller 👎, ligesom lærerne – på lokalets side, i lokalekortet og i lokalelisten.
+- Bedømmelser af lærere og lokaler slås til og fra hver for sig under Indstillinger → Bedømmelser.
+
 ## 2.2.14
 
 - Nyt (preview): Du kan nu få dit skema i Proton Kalender, Apple Kalender, Outlook og andre kalendere med et kalenderlink under Indstillinger → Kalender.
