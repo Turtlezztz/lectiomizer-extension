@@ -1,6 +1,7 @@
-// Chat settings, the ChatGPT account state the UI shows, and saved
-// conversations. Tokens are not here: only the background reads them
-// (session.ts). Shared by the background, the app and the settings page.
+// Chat settings, the account state the UI shows (Sign in with ChatGPT or the
+// student's own API key), and saved conversations. Tokens and the API key are
+// not here: only the background reads them (session.ts, api-key.ts). Shared
+// by the background, the app and the settings page.
 import { extApi, getItem, isExtension, setItem } from '../storage';
 
 export const USAGE_URL = 'https://chatgpt.com/settings/usage';
@@ -15,7 +16,11 @@ export interface Model {
   name: string;
 }
 
+export type ChatMode = 'chatgpt' | 'key';
+
 export interface ChatAccount {
+  /** Which way the assistant answers: Sign in with ChatGPT, or the student's own API key. */
+  mode: ChatMode;
   connected: boolean;
   email: string;
   planEnabled: boolean;
@@ -27,10 +32,25 @@ export interface ChatAccount {
   reconnect: boolean;
   message: string;
   pending: boolean;
+  // Own API key (Chat Completions). The key itself is in api-key.ts's storage.
+  keyProvider: string;
+  keyBaseUrl: string;
+  /** A key (or a keyless local server) is saved. */
+  keySaved: boolean;
+  /** The key's last characters, for the settings page. */
+  keyHint: string;
+  keyModels: Model[];
+  keyModelsAt: number;
+  /** The model id; may be one the provider didn't list (typed by the student). */
+  keyModel: string;
+  keyMessage: string;
 }
 
 export const ACCOUNT_KEY = 'chatAccount';
-export const ACCOUNT_DEFAULTS: ChatAccount = { connected: false, email: '', planEnabled: false, models: [], modelsAt: 0, model: '', effort: '', reconnect: false, message: '', pending: false };
+export const ACCOUNT_DEFAULTS: ChatAccount = {
+  mode: 'chatgpt', connected: false, email: '', planEnabled: false, models: [], modelsAt: 0, model: '', effort: '', reconnect: false, message: '', pending: false,
+  keyProvider: '', keyBaseUrl: '', keySaved: false, keyHint: '', keyModels: [], keyModelsAt: 0, keyModel: '', keyMessage: '',
+};
 
 export const loadAccount = async (): Promise<ChatAccount> => ({ ...ACCOUNT_DEFAULTS, ...(await getItem<Partial<ChatAccount>>(ACCOUNT_KEY, {})) });
 export async function saveAccount(patch: Partial<ChatAccount>): Promise<ChatAccount> {
@@ -45,8 +65,20 @@ export const EFFORTS = [
   { value: 'high', label: 'Grundig' },
 ] as const;
 
-/** The model the student picked, if the plan still offers it, else the plan's first. */
-export const modelOf = (account: ChatAccount) => account.models.find((m) => m.slug === account.model) || account.models[0] || null;
+/**
+ * The model the student picked, if the plan still offers it, else the plan's
+ * first. With an own key, a typed model counts even if the provider didn't list it.
+ */
+export function modelOf(account: ChatAccount): Model | null {
+  if (account.mode === 'key') {
+    const typed = account.keyModel.trim();
+    return account.keyModels.find((m) => m.slug === typed) || (typed ? { slug: typed, name: typed } : account.keyModels[0] || null);
+  }
+  return account.models.find((m) => m.slug === account.model) || account.models[0] || null;
+}
+
+/** The assistant can answer: signed in with plan access, or a key is saved. */
+export const chatReady = (account: ChatAccount) => (account.mode === 'key' ? account.keySaved : account.connected && account.planEnabled);
 
 /** Host permissions (and Firefox data consent). Must run in a click handler. */
 export async function requestChatPermissions(): Promise<boolean> {
@@ -57,6 +89,25 @@ export async function requestChatPermissions(): Promise<boolean> {
     // Chrome, and Firefox without built-in data consent, don't know data_collection.
     try {
       return await extApi.permissions.request({ origins: CHAT_ORIGINS });
+    } catch {
+      return false;
+    }
+  }
+}
+
+/**
+ * The provider's host (a pattern like https://openrouter.ai/*) and Firefox
+ * data consent. Must be the first await in a click handler: Firefox drops the
+ * user gesture after any other await.
+ */
+export async function requestKeyPermissions(origin: string): Promise<boolean> {
+  if (!isExtension) return true;
+  try {
+    return await extApi.permissions.request({ origins: [origin], data_collection: CHAT_DATA });
+  } catch {
+    // Chrome, and Firefox without built-in data consent, don't know data_collection.
+    try {
+      return await extApi.permissions.request({ origins: [origin] });
     } catch {
       return false;
     }

@@ -9,6 +9,7 @@ import { connectGoogle, disconnectGoogle, syncToGoogle } from '@/lib/sync/calend
 import { disableFeed, enableFeed, feedReadFailed, syncFeed } from '@/lib/sync/feed';
 import { intervalOf, loadPrefs, nextDigestAt, SYNC_KEY, typeEnabled } from '@/lib/sync/store';
 import { cancelSignIn, onTabRemoved, onTabUpdated, pasteCallback, refreshModels, signOut, signedOut, startSignIn, tokenForApp } from '@/lib/agent/session';
+import { keyForApp, refreshKeyModels, removeKey, saveKey } from '@/lib/agent/api-key';
 import { BRIDGE_KEY, loadBridge, startBridge, type BridgeRunner } from '@/lib/agent/bridge';
 import { runToolHere } from '@/lib/agent/run-tool';
 import { getItem, setItem } from '@/lib/storage';
@@ -247,6 +248,15 @@ export default defineBackground(() => {
         return reply(tokenForApp(!!message.force));
       case 'chat:signed-out':
         return reply(signedOut(String(message.message || 'Log ind med ChatGPT igen.')));
+      // Assistent with the student's own API key (src/lib/agent/api-key.ts).
+      case 'chat:key-save':
+        return reply(saveKey(message));
+      case 'chat:key-remove':
+        return reply(removeKey());
+      case 'chat:key-models':
+        return reply(refreshKeyModels());
+      case 'chat:key':
+        return reply(keyForApp());
       case 'mcp:start':
         bridge();
         return reply(Promise.resolve({ ok: true }));

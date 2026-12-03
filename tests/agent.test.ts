@@ -214,7 +214,7 @@ describe('a chat turn', () => {
     const { stream } = script([new ChatGPTError('nej', { kind: 'unsupported', status: 400 }), message('m1', 'Filen kunne ikke læses.')]);
     const parts = await runTurn({ input, stream, runTool: async () => ({ ok: true, text: '', label: '' }) });
     expect((parts.at(-1) as any).text).toBe('Filen kunne ikke læses.');
-    expect(input[2].output).toMatch(/Dokument: a\.pdf\n\(Filens indhold kunne ikke sendes til ChatGPT\.\)/);
+    expect(input[2].output).toMatch(/Dokument: a\.pdf\n\(Filens indhold kunne ikke sendes til modellen\.\)/);
     expect(withoutFiles(input)).toBe(false);
 
     const controller = new AbortController();

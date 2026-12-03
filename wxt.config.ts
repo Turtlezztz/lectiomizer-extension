@@ -2,7 +2,10 @@ import { defineConfig } from 'wxt';
 import tailwindcss from '@tailwindcss/vite';
 import { VOTES_ORIGINS } from './src/lib/votes-host';
 
-const OPTIONAL_HOSTS = ['https://auth.openai.com/*', 'https://api.openai.com/*', 'http://127.0.0.1/*', ...VOTES_ORIGINS];
+// https://*/* is the Assistent with an own API key: only the provider the
+// student types in is asked for (src/lib/agent/completions.ts). Plain http
+// only for a model server on this computer (Ollama, LM Studio).
+const OPTIONAL_HOSTS = ['https://auth.openai.com/*', 'https://api.openai.com/*', 'http://127.0.0.1/*', 'http://localhost/*', 'https://*/*', ...VOTES_ORIGINS];
 
 export default defineConfig({
   srcDir: 'src',
@@ -35,8 +38,8 @@ export default defineConfig({
       'https://oauth2.googleapis.com/*',
     ],
     // Asked for when the student turns them on: the Assistent (Sign in with
-    // ChatGPT + Responses API), the MCP bridge to a local MCP server and the
-    // teacher-ratings server (server/).
+    // ChatGPT + Responses API, or the host of their own AI provider), the MCP
+    // bridge to a local MCP server and the teacher-ratings server (server/).
     ...(manifestVersion === 2 ? { optional_permissions: OPTIONAL_HOSTS as any } : { optional_host_permissions: OPTIONAL_HOSTS }),
     action: { default_title: 'Åbn Lectiomizer' },
     ...(browser === 'firefox'

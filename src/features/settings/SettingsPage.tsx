@@ -19,6 +19,8 @@ import { FEED_KEY, FEED_STATUS_KEY, feedUrl, webcalUrl, type FeedPrefs, type Fee
 import { cn } from '@/lib/cn';
 import { BRIDGE_DEFAULTS, BRIDGE_KEY, BRIDGE_ORIGINS, BRIDGE_STATUS_KEY, DEFAULT_PORT, newToken, saveBridge, type BridgePrefs, type BridgeStatus } from '@/lib/agent/bridge';
 import { connectChatGPT, useChatAccount, useStored } from '@/features/chat/hooks';
+import { requestKeyPermissions, saveAccount, type ChatAccount } from '@/lib/agent/account';
+import { CUSTOM_PROVIDER, PROVIDERS, checkBaseUrl, isLocalUrl, providerOf } from '@/lib/agent/completions';
 import { clearPhotoCache, photoCacheStats } from '@/lib/photo-cache';
 import { clearSavedPages, savedPageCount } from '@/lib/lectio/offline';
 import { requestVotesPermissions } from '@/lib/votes';
@@ -382,28 +384,166 @@ function AssistantSettings() {
     setError(await action().catch((e: Error) => e.message));
     setBusy(false);
   };
+  const byKey = account.mode === 'key';
   return (
     <Section
       icon={<Sparkles />}
       title="Assistent"
-      description="Assistenten svarer med din egen ChatGPT-plan – det kræver et betalt ChatGPT-abonnement (fx Plus) – og kan læse – men ikke ændre – dit skema, opgaver, lektioner, beskeder, karakterer og fravær."
+      description="Assistenten kan læse – men ikke ændre – dit skema, opgaver, lektioner, beskeder, karakterer og fravær. Den svarer med din egen ChatGPT-plan (kræver et betalt abonnement, fx Plus) eller med din egen API-nøgle fra en AI-udbyder."
     >
+      <Row label="Svar med" hint={byKey ? 'Din egen API-nøgle. Udbyderen tager betaling for brugen.' : 'Din ChatGPT-plan.'}>
+        <Segmented
+          value={account.mode}
+          onChange={(mode) => {
+            setError('');
+            saveAccount({ mode });
+          }}
+          options={[
+            { value: 'chatgpt', label: 'ChatGPT-login' },
+            { value: 'key', label: <><KeyRound className="size-3.5" /> Egen API-nøgle</> },
+          ]}
+        />
+      </Row>
+      {byKey ? (
+        <ApiKeySettings account={account} />
+      ) : (
+        <>
+          <Row
+            label="ChatGPT"
+            hint={account.connected ? `Logget ind som ${account.email || 'din ChatGPT-konto'}${account.planEnabled ? '' : ' – uden adgang til planen'}.` : account.pending ? 'Venter på login i ChatGPT-fanen…' : 'Ikke forbundet.'}
+          >
+            {account.connected ? (
+              <Button onClick={() => run(async () => ((await send({ type: 'chat:disconnect' }))?.ok ? '' : 'Kunne ikke logge ud.'))} disabled={busy}>
+                <LogOut /> Log ud
+              </Button>
+            ) : (
+              <Button variant="primary" onClick={() => run(() => connectChatGPT())} disabled={busy || account.pending}>
+                Fortsæt med ChatGPT
+              </Button>
+            )}
+          </Row>
+          {(error || account.message) && <div className="bg-danger-soft px-5 py-3 text-[13px] text-danger-soft-fg">{error || account.message}</div>}
+        </>
+      )}
+    </Section>
+  );
+}
+
+/** "Egen API-nøgle": any OpenAI-compatible provider. The key goes to the background and is never shown again, only its last characters. */
+function ApiKeySettings({ account }: { account: ChatAccount }) {
+  const [provider, setProvider] = useState(account.keyProvider || providerOf(account.keyBaseUrl) || PROVIDERS[0].id);
+  const [baseUrl, setBaseUrl] = useState(account.keyBaseUrl || PROVIDERS[0].baseUrl);
+  const [key, setKey] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  // The account loads from storage after the first render, and changes when a save lands.
+  useEffect(() => {
+    if (!account.keyBaseUrl) return;
+    setBaseUrl(account.keyBaseUrl);
+    setProvider(account.keyProvider || providerOf(account.keyBaseUrl));
+  }, [account.keyBaseUrl, account.keyProvider]);
+  const typed = checkBaseUrl(baseUrl);
+  const sameAsSaved = account.keySaved && typed.ok && typed.baseUrl === account.keyBaseUrl;
+  const local = isLocalUrl(baseUrl);
+
+  const pick = (id: string) => {
+    setProvider(id);
+    const preset = PROVIDERS.find((p) => p.id === id);
+    if (preset) setBaseUrl(preset.baseUrl);
+  };
+  const save = async () => {
+    setError('');
+    // Checked before any await: the permission request below must come first in the click.
+    const checked = checkBaseUrl(baseUrl);
+    if (!checked.ok) return setError(checked.message);
+    if (!key.trim() && !checked.local && !sameAsSaved) return setError('Skriv din API-nøgle.');
+    // First await in the click: Firefox only grants permissions during the student's click.
+    if (!(await requestKeyPermissions(checked.origin))) return setError(`Lectiomizer skal have lov til at kontakte ${checked.host} for at kunne svare.`);
+    setBusy(true);
+    const result = await send({ type: 'chat:key-save', provider, baseUrl: checked.baseUrl, key }).catch((e: Error) => ({ ok: false, message: e.message }));
+    setBusy(false);
+    if (!result?.ok) return setError(result?.message || 'Kunne ikke gemme nøglen.');
+    setKey('');
+    setBaseUrl(checked.baseUrl);
+  };
+  const remove = async () => {
+    setError('');
+    setBusy(true);
+    await send({ type: 'chat:key-remove' }).catch(() => {});
+    setBusy(false);
+  };
+
+  const host = (() => {
+    try {
+      return new URL(account.keyBaseUrl).host;
+    } catch {
+      return account.keyBaseUrl;
+    }
+  })();
+  return (
+    <>
+      <Row label="Udbyder" hint="Alle udbydere med en OpenAI-kompatibel API virker. Vælg Anden, og skriv adressen, hvis din ikke er på listen.">
+        <Select value={provider} onChange={(e) => pick(e.target.value)} aria-label="Udbyder" className="w-56">
+          {PROVIDERS.map((p) => (
+            <option key={p.id} value={p.id}>{p.name}</option>
+          ))}
+          <option value={CUSTOM_PROVIDER}>Anden</option>
+        </Select>
+      </Row>
+      <Row label="Adresse" hint="Udbyderens API-adresse (base URL).">
+        <Input
+          value={baseUrl}
+          onChange={(e) => {
+            setBaseUrl(e.target.value);
+            setProvider(providerOf(e.target.value.trim()));
+          }}
+          placeholder="https://…/v1"
+          spellCheck={false}
+          aria-label="Adresse"
+          className="w-72 font-mono text-[12px]"
+        />
+      </Row>
       <Row
-        label="ChatGPT"
-        hint={account.connected ? `Logget ind som ${account.email || 'din ChatGPT-konto'}${account.planEnabled ? '' : ' – uden adgang til planen'}.` : account.pending ? 'Venter på login i ChatGPT-fanen…' : 'Ikke forbundet.'}
+        label={<span className="flex items-center gap-1.5"><KeyRound className="size-3.5" /> API-nøgle</span>}
+        hint={sameAsSaved && account.keyHint ? `Gemt (${account.keyHint}). Lad feltet stå tomt for at beholde den.` : local ? 'Ikke nødvendig for en server på din computer.' : 'Lav en nøgle hos udbyderen, og indsæt den her.'}
       >
-        {account.connected ? (
-          <Button onClick={() => run(async () => ((await send({ type: 'chat:disconnect' }))?.ok ? '' : 'Kunne ikke logge ud.'))} disabled={busy}>
-            <LogOut /> Log ud
-          </Button>
-        ) : (
-          <Button variant="primary" onClick={() => run(() => connectChatGPT())} disabled={busy || account.pending}>
-            Fortsæt med ChatGPT
+        <Input
+          type="password"
+          value={key}
+          onChange={(e) => setKey(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && save()}
+          placeholder={sameAsSaved && account.keyHint ? account.keyHint : local ? 'Valgfri' : 'sk-…'}
+          autoComplete="off"
+          spellCheck={false}
+          aria-label="API-nøgle"
+          className="w-56 font-mono text-[12px]"
+        />
+      </Row>
+      <div className="flex flex-wrap items-center justify-end gap-2 px-5 py-3">
+        {account.keySaved && (
+          <Button variant="ghost" onClick={remove} disabled={busy}>
+            <Trash2 /> Fjern
           </Button>
         )}
-      </Row>
-      {(error || account.message) && <div className="bg-danger-soft px-5 py-3 text-[13px] text-danger-soft-fg">{error || account.message}</div>}
-    </Section>
+        <Button variant="primary" onClick={save} disabled={busy}>
+          {busy && <Loader2 className="animate-spin" />} Gem
+        </Button>
+      </div>
+      {account.keySaved && (
+        <StatusLine state={account.keyModels.length ? 'ok' : 'error'}>
+          {`Gemt til ${host}${account.keyHint ? ` med nøglen ${account.keyHint}` : ''}. `}
+          {account.keyModels.length ? `${account.keyModels.length} modeller at vælge mellem i assistenten.` : account.keyMessage}
+        </StatusLine>
+      )}
+      <div className="flex items-start gap-2 bg-surface-2/60 px-5 py-3 text-[12.5px] leading-relaxed text-fg-muted">
+        <ShieldCheck className="mt-[3px] size-3.5 shrink-0" />
+        <p>
+          Nøglen gemmes ukrypteret i din browser på denne computer og synkroniseres ikke. Lectio-indhold sendes direkte til udbyderen, når du stiller et spørgsmål,
+          og udbyderen tager betaling for brugen efter sine egne priser. Fjern nøglen her, og slet den hos udbyderen, hvis den er kommet i forkerte hænder.
+        </p>
+      </div>
+      {error && <div className="bg-danger-soft px-5 py-3 text-[13px] text-danger-soft-fg">{error}</div>}
+    </>
   );
 }
 
