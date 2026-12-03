@@ -86,23 +86,22 @@ async function* streamOnce(body: string, signal: AbortSignal | undefined, getTok
 }
 
 /**
- * A Responses request as a stream of events. Busy servers and dropped
- * connections are retried while nothing has been shown, with an
- * 'lx.retrying' event so the chat can say so.
+ * Retries a request while nothing has been shown: busy servers and dropped
+ * connections ('retry' errors), with an 'lx.retrying' event so the chat can
+ * say so. Shared with the Chat Completions adapter (completions.ts).
  */
-export async function* responses(request: { model: string; effort?: string; instructions: string; input: any[]; tools: any[] }, signal: AbortSignal | undefined, getToken: GetToken) {
-  const body = JSON.stringify(requestBody({ ...request, effort: request.effort || '' }));
+export async function* retrying(once: () => AsyncIterable<any>, signal: AbortSignal | undefined, offline = 'Kunne ikke nå ChatGPT. Tjek din forbindelse og prøv igen.') {
   for (let attempt = 0; ; attempt++) {
     let shown = false;
     try {
-      for await (const event of streamOnce(body, signal, getToken)) {
+      for await (const event of once()) {
         if (event.type !== 'response.completed') shown = true;
         yield event;
       }
       return;
     } catch (error: any) {
       if (signal?.aborted) throw aborted();
-      const known = error instanceof ChatGPTError ? error : new ChatGPTError('Kunne ikke nå ChatGPT. Tjek din forbindelse og prøv igen.', { kind: 'retry' });
+      const known = error instanceof ChatGPTError ? error : new ChatGPTError(offline, { kind: 'retry' });
       if (!(error instanceof ChatGPTError)) console.warn('Lectiomizer:', error);
       if (shown || (known as any).kind !== 'retry' || attempt >= retry.delays.length) throw known;
       yield { type: 'lx.retrying', attempt: attempt + 1 };
@@ -110,6 +109,12 @@ export async function* responses(request: { model: string; effort?: string; inst
       if (signal?.aborted) throw aborted();
     }
   }
+}
+
+/** A Responses request as a stream of events, retried like retrying() says. */
+export function responses(request: { model: string; effort?: string; instructions: string; input: any[]; tools: any[] }, signal: AbortSignal | undefined, getToken: GetToken) {
+  const body = JSON.stringify(requestBody({ ...request, effort: request.effort || '' }));
+  return retrying(() => streamOnce(body, signal, getToken), signal);
 }
 
 // ------------------------------------------------------------------ a turn
@@ -147,6 +152,7 @@ export async function runTurn({
   onUpdate = () => {},
   signal,
   maxRounds = 12,
+  via = 'ChatGPT',
 }: {
   input: any[];
   stream: Stream;
@@ -154,6 +160,8 @@ export async function runTurn({
   onUpdate?: (parts: Part[], status: string) => void;
   signal?: AbortSignal;
   maxRounds?: number;
+  /** Who answers, for the status lines: 'ChatGPT', or 'udbyderen' with the student's own key. */
+  via?: string;
 }): Promise<Part[]> {
   const parts: Part[] = [];
   const update = (status: string) => onUpdate(parts.map((p) => ({ ...p })), status);
@@ -193,9 +201,9 @@ export async function runTurn({
             part.done = true;
           }
         } else if (event.type === 'lx.retrying') {
-          update('ChatGPT har travlt – prøver igen…');
+          update(`${via[0].toUpperCase()}${via.slice(1)} har travlt – prøver igen…`);
         } else if (event.type === 'response.incomplete') {
-          parts.push({ type: 'notice', text: 'Svaret blev afkortet af ChatGPT.' });
+          parts.push({ type: 'notice', text: `Svaret blev afkortet af ${via}.` });
         }
       }
     } catch (error: any) {
@@ -252,7 +260,7 @@ export function withoutFiles(input: any[]) {
   let changed = false;
   for (const item of input) {
     if (item.type !== 'function_call_output' || !Array.isArray(item.output)) continue;
-    item.output = item.output.filter((part: any) => part.type === 'input_text').map((part: any) => part.text).join('\n') + '\n(Filens indhold kunne ikke sendes til ChatGPT.)';
+    item.output = item.output.filter((part: any) => part.type === 'input_text').map((part: any) => part.text).join('\n') + '\n(Filens indhold kunne ikke sendes til modellen.)';
     changed = true;
   }
   return changed;

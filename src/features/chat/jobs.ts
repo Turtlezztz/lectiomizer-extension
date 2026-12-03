@@ -3,8 +3,9 @@
 // tools run right here in the app page: it has the Lectio session and a DOM,
 // so unlike v1 no Lectio tab has to be open.
 import { useSyncExternalStore } from 'react';
-import { loadConversations, saveConversation, type Conversation, type Part } from '@/lib/agent/account';
+import { loadConversations, saveConversation, type ChatMode, type Conversation, type Part } from '@/lib/agent/account';
 import { RESPONSES_TOOLS, failedReply, inputFromTurns, instructions, responses, runTurn, savedParts, type GetToken } from '@/lib/agent/agent';
+import { completions, type GetKey } from '@/lib/agent/completions';
 import { createLectioTools } from '@/lib/agent/tools';
 import { send } from '@/lib/sync/hooks';
 
@@ -20,11 +21,13 @@ export interface Context {
   name: string;
   model: string;
   effort: string;
+  mode: ChatMode;
 }
 
 const jobs = new Map<string, Job>();
-// Full histories (tool results and files included) for follow-up questions.
-const memory = new Map<string, any[]>();
+// Full histories (tool results and files included) for follow-up questions,
+// with the mode that made them: items from one API don't replay in the other.
+const memory = new Map<string, { mode: ChatMode; input: any[] }>();
 const REMEMBER = 5;
 const listeners = new Set<() => void>();
 let version = 0;
@@ -33,21 +36,26 @@ const emit = () => {
   for (const l of listeners) l();
 };
 
-function remember(id: string, input: any[]) {
+function remember(id: string, input: any[], mode: ChatMode) {
   memory.delete(id);
-  memory.set(id, input);
+  memory.set(id, { mode, input });
   while (memory.size > REMEMBER) memory.delete(memory.keys().next().value!);
 }
 
 const getToken: GetToken = (force) => send({ type: 'chat:token', force });
+// The key stays in the background's storage; it comes over for each request.
+const getKey: GetKey = () => send({ type: 'chat:key' });
 
 async function run(id: string, input: any[], context: Context) {
   const job: Job = { parts: [], status: 'Tænker…', controller: new AbortController() };
   jobs.set(id, job);
   emit();
   const tools = createLectioTools({ schoolId: context.schoolId, links: 'relative' });
-  const stream = (history: any[], signal?: AbortSignal) =>
-    responses({ model: context.model, effort: context.effort, tools: RESPONSES_TOOLS, input: history, instructions: instructions({ name: context.name, school: context.school }) }, signal, getToken);
+  const request = (history: any[]) => ({ model: context.model, effort: context.effort, input: history, instructions: instructions({ name: context.name, school: context.school }) });
+  const stream =
+    context.mode === 'key'
+      ? (history: any[], signal?: AbortSignal) => completions(request(history), signal, getKey)
+      : (history: any[], signal?: AbortSignal) => responses({ ...request(history), tools: RESPONSES_TOOLS }, signal, getToken);
   let reply;
   try {
     const parts = await runTurn({
@@ -55,6 +63,7 @@ async function run(id: string, input: any[], context: Context) {
       stream,
       runTool: (name, args) => tools.run(name, args),
       signal: job.controller.signal,
+      via: context.mode === 'key' ? 'udbyderen' : 'ChatGPT',
       onUpdate: (parts, status) => {
         job.parts = parts;
         job.status = status;
@@ -80,9 +89,10 @@ export async function ask(id: string, question: string, context: Context): Promi
   const saved = (await loadConversations()).find((c) => c.id === id);
   const title = question.replace(/\s+/g, ' ').trim();
   const conversation: Conversation = saved || { id, title: title.length > 60 ? title.slice(0, 57).trimEnd() + '…' : title, created: Date.now(), updated: Date.now(), turns: [] };
-  const input = memory.get(id) || inputFromTurns(conversation.turns);
+  const kept = memory.get(id);
+  const input = kept?.mode === context.mode ? kept.input : inputFromTurns(conversation.turns);
   input.push({ role: 'user', content: question });
-  remember(id, input);
+  remember(id, input, context.mode);
   await saveConversation({ ...conversation, turns: [...conversation.turns, { role: 'user', text: question }], updated: Date.now() });
   run(id, input, context);
   return null;
@@ -99,7 +109,7 @@ export async function retryAnswer(id: string, context: Context): Promise<string 
   if (turns !== conversation.turns) await saveConversation({ ...conversation, turns, updated: Date.now() });
   // The remembered history may hold the failed attempt; start from what was written.
   const input = inputFromTurns(turns);
-  remember(id, input);
+  remember(id, input, context.mode);
   run(id, input, context);
   return null;
 }

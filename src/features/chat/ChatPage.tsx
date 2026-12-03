@@ -1,10 +1,10 @@
-// Assistent: a ChatGPT conversation that reads the student's Lectio through
-// the tools in lib/agent. Answers run in jobs.ts, so they keep going while the
+// Assistent: a conversation with ChatGPT (or a model from the student's own
+// API key) that reads the student's Lectio through the tools in lib/agent. Answers run in jobs.ts, so they keep going while the
 // student uses the rest of the app.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import {
-  ArrowUp, ArrowUpRight, BookOpenText, CalendarDays, CircleAlert, ClipboardList, FileText, GraduationCap, History, LoaderCircle, Mail, MessagesSquare, RotateCcw, Sparkles, Square, SquarePen, Trash2, UserX,
+  ArrowUp, ArrowUpRight, BookOpenText, CalendarDays, CircleAlert, ClipboardList, FileText, GraduationCap, History, KeyRound, LoaderCircle, Mail, MessagesSquare, RotateCcw, Sparkles, Square, SquarePen, Trash2, UserX,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
@@ -16,8 +16,9 @@ import { useLectioPage } from '@/lib/lectio/query';
 import { readMe } from '@/lib/lectio/readers/thread.js';
 import { send } from '@/lib/sync/hooks';
 import {
-  EFFORTS, USAGE_URL, deleteConversation, modelOf, saveAccount, type AssistantTurn, type ChatAccount, type Conversation, type Part,
+  EFFORTS, USAGE_URL, chatReady, deleteConversation, modelOf, saveAccount, type AssistantTurn, type ChatAccount, type Conversation, type Part,
 } from '@/lib/agent/account';
+import { supportsEffort } from '@/lib/agent/completions';
 import { Markdown } from './Markdown';
 import { connectChatGPT, useChatAccount, useConversations } from './hooks';
 import { ask, forget, retryAnswer, stop, useJobs, type Context } from './jobs';
@@ -68,7 +69,30 @@ function PendingSignIn() {
   );
 }
 
+/** Own-key mode without a saved key: the key is entered under Indstillinger. */
+function KeySetup() {
+  const navigate = useNavigate();
+  return (
+    <div className="mx-auto flex max-w-lg flex-col items-center px-6 py-16 text-center">
+      <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-accent-soft text-accent-soft-fg">
+        <KeyRound className="size-6" />
+      </div>
+      <h2 className="text-[20px] font-semibold tracking-[-0.02em]">Tilføj din API-nøgle</h2>
+      <p className="mt-2 text-[14px] text-fg-muted">
+        Assistenten skal bruge en API-nøgle fra en AI-udbyder (fx OpenAI, OpenRouter eller Google Gemini), før den kan svare. Du tilføjer den under Indstillinger.
+      </p>
+      <Button className="mt-6" size="lg" variant="primary" onClick={() => navigate('/settings')}>
+        Gå til Indstillinger
+      </Button>
+      <Button className="mt-2" variant="ghost" onClick={() => saveAccount({ mode: 'chatgpt' })}>
+        Brug ChatGPT-login i stedet
+      </Button>
+    </div>
+  );
+}
+
 function SignIn({ account }: { account: ChatAccount }) {
+  const navigate = useNavigate();
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const planOnly = account.connected && !account.planEnabled;
@@ -101,6 +125,18 @@ function SignIn({ account }: { account: ChatAccount }) {
         </Button>
       )}
       {(notice || account.message) && <p className="mt-3 text-[13px] text-danger" role="alert">{notice || account.message}</p>}
+      {!account.pending && !planOnly && (
+        <Button
+          className="mt-2"
+          variant="ghost"
+          onClick={async () => {
+            await saveAccount({ mode: 'key' });
+            navigate('/settings');
+          }}
+        >
+          Eller brug din egen API-nøgle
+        </Button>
+      )}
       <p className="mt-6 text-[12px] text-fg-subtle">
         Lectio-indhold sendes kun til OpenAI, når du stiller et spørgsmål. Assistenten kan kun læse – den kan ikke aflevere, sende eller ændre noget. Samtaler gemmes kun i din browser, uden indholdet af de sider og dokumenter, der blev læst.
       </p>
@@ -122,7 +158,7 @@ function ToolLine({ part }: { part: Extract<Part, { type: 'tool' }> }) {
   );
 }
 
-function Assistant({ turn, base, status, onRetry }: { turn: AssistantTurn; base: string; status?: string; onRetry?: () => void }) {
+function Assistant({ turn, base, status, onRetry, usage = true }: { turn: AssistantTurn; base: string; status?: string; onRetry?: () => void; usage?: boolean }) {
   const tools = turn.parts.filter((p) => p.type === 'tool');
   return (
     <div className="space-y-2">
@@ -151,7 +187,7 @@ function Assistant({ turn, base, status, onRetry }: { turn: AssistantTurn; base:
             {turn.error}
             {turn.errorInfo && <div className="mt-0.5 font-mono text-[11.5px] text-fg-subtle">{turn.errorInfo}</div>}
           </div>
-          {turn.limit && (
+          {turn.limit && usage && (
             <Button size="sm" asChild>
               <a href={USAGE_URL} target="_blank" rel="noreferrer">Forbrug <ArrowUpRight /></a>
             </Button>
@@ -249,20 +285,57 @@ function ConversationList({ conversations, current, running, onOpen, onDelete }:
   );
 }
 
+/** Own key: a model from the provider's list, or one the student types (some providers don't list theirs). */
+function KeyModelInput({ account }: { account: ChatAccount }) {
+  const current = modelOf(account)?.slug || '';
+  const [draft, setDraft] = useState(current);
+  useEffect(() => setDraft(current), [current]);
+  const commit = () => {
+    if (draft.trim() !== current) saveAccount({ keyModel: draft.trim() });
+  };
+  return (
+    <>
+      <Input
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === 'Enter' && commit()}
+        list="lx-key-models"
+        placeholder="Model, fx gpt-4.1-mini"
+        aria-label="Model"
+        className="h-8 w-44 text-[12.5px] sm:w-56"
+      />
+      <datalist id="lx-key-models">
+        {account.keyModels.map((m) => (
+          <option key={m.slug} value={m.slug}>{m.name !== m.slug ? m.name : undefined}</option>
+        ))}
+      </datalist>
+    </>
+  );
+}
+
 function ModelPicker({ account }: { account: ChatAccount }) {
   const model = modelOf(account);
+  const key = account.mode === 'key';
   return (
     <div className="flex items-center gap-2">
-      <Select value={model?.slug || ''} onChange={(e) => saveAccount({ model: e.target.value })} aria-label="Model" className="h-8 text-[12.5px]">
-        {account.models.map((m) => (
-          <option key={m.slug} value={m.slug}>{m.name}</option>
-        ))}
-      </Select>
-      <Select value={account.effort} onChange={(e) => saveAccount({ effort: e.target.value as ChatAccount['effort'] })} aria-label="Tænketid" className="h-8 text-[12.5px]">
-        {EFFORTS.map((e) => (
-          <option key={e.value} value={e.value}>{e.label}</option>
-        ))}
-      </Select>
+      {key ? (
+        <KeyModelInput account={account} />
+      ) : (
+        <Select value={model?.slug || ''} onChange={(e) => saveAccount({ model: e.target.value })} aria-label="Model" className="h-8 text-[12.5px]">
+          {account.models.map((m) => (
+            <option key={m.slug} value={m.slug}>{m.name}</option>
+          ))}
+        </Select>
+      )}
+      {/* Other providers may reject reasoning_effort, so it's only offered where it's known to work. */}
+      {(!key || supportsEffort(account.keyBaseUrl, model?.slug || '')) && (
+        <Select value={account.effort} onChange={(e) => saveAccount({ effort: e.target.value as ChatAccount['effort'] })} aria-label="Tænketid" className="h-8 text-[12.5px]">
+          {EFFORTS.map((e) => (
+            <option key={e.value} value={e.value}>{e.label}</option>
+          ))}
+        </Select>
+      )}
     </div>
   );
 }
@@ -307,14 +380,17 @@ export default function ChatPage() {
   const base = schoolRoot(school.id);
   const me = useLectioPage(PATHS.home, readMe as (doc: Document) => { name: string }, { staleTime: 10 * 60_000 });
   const model = modelOf(account);
-  const ready = account.connected && account.planEnabled;
+  const ready = chatReady(account);
+  const byKey = account.mode === 'key';
+  const message = byKey ? account.keyMessage : account.message;
 
-  // Plans change; keep the model list fresh.
+  // Plans and providers change; keep the model list fresh.
+  const [models, modelsAt] = byKey ? [account.keyModels.length, account.keyModelsAt] : [account.models.length, account.modelsAt];
   useEffect(() => {
-    if (ready && (!account.models.length || Date.now() - account.modelsAt > MODELS_TTL)) send({ type: 'chat:models' }).catch(() => {});
-  }, [ready, account.models.length, account.modelsAt]);
+    if (ready && (!models || Date.now() - modelsAt > MODELS_TTL)) send({ type: byKey ? 'chat:key-models' : 'chat:models' }).catch(() => {});
+  }, [ready, byKey, models, modelsAt]);
 
-  const context = (): Context => ({ schoolId: school.id, school: school.name, name: me.data?.data.name || '', model: model?.slug || '', effort: account.effort });
+  const context = (): Context => ({ schoolId: school.id, school: school.name, name: me.data?.data.name || '', model: model?.slug || '', effort: account.effort, mode: account.mode });
 
   const onSend = async (question: string) => {
     setNotice('');
@@ -357,7 +433,7 @@ export default function ChatPage() {
 
   const running = useMemo(() => new Set(jobs.keys()), [jobs, job?.parts, job?.status]);
 
-  if (!ready) return <SignIn account={account} />;
+  if (!ready) return byKey ? <KeySetup /> : <SignIn account={account} />;
 
   return (
     <div className="flex h-[calc(100dvh-3.5rem)] min-h-0 md:h-dvh">
@@ -398,7 +474,7 @@ export default function ChatPage() {
                     <div className="max-w-[85%] rounded-2xl rounded-br-md bg-accent-soft px-3.5 py-2 text-[14.5px] whitespace-pre-wrap text-accent-soft-fg">{turn.text}</div>
                   </div>
                 ) : (
-                  <Assistant key={i} turn={turn} base={base} onRetry={i === lastIndex && !job && (turn.retry || turn.stopped) ? onRetry : undefined} />
+                  <Assistant key={i} turn={turn} base={base} usage={!byKey} onRetry={i === lastIndex && !job && (turn.retry || turn.stopped) ? onRetry : undefined} />
                 ),
               )}
               {job && <Assistant turn={{ role: 'assistant', parts: job.parts }} base={base} status={job.status} />}
@@ -406,9 +482,9 @@ export default function ChatPage() {
           )}
         </div>
         <div className="mx-auto w-full max-w-[760px] px-4 pb-4 sm:px-6">
-          {(notice || (!model && account.message)) && <p className="mb-2 text-[13px] text-danger" role="alert">{notice || account.message}</p>}
+          {(notice || (!model && message)) && <p className="mb-2 text-[13px] text-danger" role="alert">{notice || message}</p>}
           <Composer onSend={onSend} onStop={() => stop(id)} running={!!job} disabled={!model} />
-          <p className="mt-1.5 text-center text-[11.5px] text-fg-subtle">Svarene kommer fra ChatGPT og kan tage fejl. Tjek vigtige frister i Lectio.</p>
+          <p className="mt-1.5 text-center text-[11.5px] text-fg-subtle">Svarene kommer fra {byKey ? 'en AI-model' : 'ChatGPT'} og kan tage fejl. Tjek vigtige frister i Lectio.</p>
         </div>
       </div>
     </div>
