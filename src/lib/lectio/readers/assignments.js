@@ -18,6 +18,11 @@ export function absencePercent(value) {
   return match ? Number(match[1].replace(',', '.')) : null;
 }
 
+/** Handed in and answered by the teacher: a grade, or Lectio no longer waits on the teacher. */
+export function isAnswered(item) {
+  return item.statusKind === 'delivered' && (!!item.grade || (!!item.awaiting && !/lærer/i.test(item.awaiting)));
+}
+
 export function readAssignments(doc) {
   const table = doc.querySelector('[id$="ExerciseGV"]');
   if (!table) throw new ReaderError('Opgavelisten blev ikke fundet');

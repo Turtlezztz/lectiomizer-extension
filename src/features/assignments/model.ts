@@ -59,11 +59,6 @@ export interface AssignmentData {
 // ------------------------------------------------------------------ grouping
 
 export type Group = 'upcoming' | 'missing' | 'delivered';
-export const GROUPS: Array<{ id: Group; title: string }> = [
-  { id: 'upcoming', title: 'Kommende' },
-  { id: 'missing', title: 'Mangler' },
-  { id: 'delivered', title: 'Afleveret' },
-];
 
 /** Missing = Lectio says so, or still waiting on the student after the deadline. */
 export function groupOf(a: Pick<AssignmentItem, 'statusKind' | 'deadline'>, now = new Date()): Group {
@@ -73,10 +68,34 @@ export function groupOf(a: Pick<AssignmentItem, 'statusKind' | 'deadline'>, now 
   return 'upcoming';
 }
 
+/** The list splits Afleveret further: a recent answer from the teacher, and hand-ins still waiting on one. */
+export type ListGroup = Group | 'answered' | 'waiting';
+/** In list order: what needs the student first. */
+export const LIST_GROUPS: Array<{ id: ListGroup; title: string }> = [
+  { id: 'missing', title: 'Mangler' },
+  { id: 'answered', title: 'Nyt svar' },
+  { id: 'upcoming', title: 'Kommende' },
+  { id: 'waiting', title: 'Venter på svar' },
+  { id: 'delivered', title: 'Afleveret' },
+];
+
+/**
+ * `answered` holds the exerciseids the teacher answered lately (from the
+ * notifications); other hand-ins without a grade that Lectio says wait on the
+ * teacher are "Venter på svar".
+ */
+export function listGroupOf(a: AssignmentItem, now = new Date(), answered: ReadonlySet<string> = new Set()): ListGroup {
+  const group = groupOf(a, now);
+  if (group !== 'delivered') return group;
+  const id = exerciseId(a.href);
+  if (id && answered.has(id)) return 'answered';
+  return !a.grade && /lærer/i.test(a.awaiting) ? 'waiting' : 'delivered';
+}
+
 const time = (d: Date | null, fallback: number) => (d ? d.getTime() : fallback);
 
-/** Upcoming: soonest first (no deadline last). Missing/delivered: most recent first. */
-export function sortGroup(items: AssignmentItem[], group: Group): AssignmentItem[] {
+/** Upcoming: soonest first (no deadline last). The rest: most recent first. */
+export function sortGroup(items: AssignmentItem[], group: ListGroup): AssignmentItem[] {
   return [...items].sort((a, b) =>
     group === 'upcoming' ? time(a.deadline, Infinity) - time(b.deadline, Infinity) : time(b.deadline, -Infinity) - time(a.deadline, -Infinity),
   );
@@ -89,10 +108,18 @@ export function matches(a: AssignmentItem, query: string, hold: string): boolean
   return [a.title, a.hold, a.note, a.status].join(' ').toLocaleLowerCase('da').includes(q);
 }
 
-export function groupAssignments(items: AssignmentItem[], now = new Date()): Record<Group, AssignmentItem[]> {
-  const out: Record<Group, AssignmentItem[]> = { upcoming: [], missing: [], delivered: [] };
-  for (const a of items) out[groupOf(a, now)].push(a);
-  for (const g of Object.keys(out) as Group[]) out[g] = sortGroup(out[g], g);
+export function groupAssignments(items: AssignmentItem[], now = new Date(), answered: ReadonlySet<string> = new Set()): Record<ListGroup, AssignmentItem[]> {
+  const out = Object.fromEntries(LIST_GROUPS.map((g) => [g.id, [] as AssignmentItem[]])) as Record<ListGroup, AssignmentItem[]>;
+  for (const a of items) out[listGroupOf(a, now, answered)].push(a);
+  for (const g of LIST_GROUPS) out[g.id] = sortGroup(out[g.id], g.id);
+  return out;
+}
+
+/** Assignments the student hid (exerciseids), apart from the rest. Items without an id can't be hidden. */
+export function splitHiddenAssignments(items: AssignmentItem[], hidden: readonly string[]): { shown: AssignmentItem[]; hidden: AssignmentItem[] } {
+  const set = new Set(hidden);
+  const out = { shown: [] as AssignmentItem[], hidden: [] as AssignmentItem[] };
+  for (const a of items) out[set.has(exerciseId(a.href) ?? '') ? 'hidden' : 'shown'].push(a);
   return out;
 }
 
@@ -165,4 +192,10 @@ export function deadlineHint(deadline: Date, week: string, now = new Date()): st
   if (Math.abs(days) < 14) return relativeDay(deadline, now);
   const w = week.match(/\d+/)?.[0];
   return w ? `Uge ${w}` : fmtWeekday(deadline);
+}
+
+/** exerciseids the teacher answered in the last `days` days, from the "Svar på afleveringer" notifications. */
+export function recentAnswers(notices: ReadonlyArray<{ kind: string; createdAt: number; item?: { id: string } }>, now = new Date(), days = 7): Set<string> {
+  const since = now.getTime() - days * 86_400_000;
+  return new Set(notices.flatMap((n) => (n.kind === 'feedback' && n.createdAt >= since && n.item ? [n.item.id] : [])));
 }

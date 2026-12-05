@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { CalendarDays, CheckCircle2, ChevronRight, ClipboardList, ExternalLink, List, LoaderCircle, PartyPopper, Search, SearchX, X } from 'lucide-react';
+import { CalendarDays, CheckCircle2, ChevronRight, ClipboardList, Eye, EyeOff, ExternalLink, Hourglass, List, LoaderCircle, MessageSquareText, PartyPopper, Search, SearchX, X } from 'lucide-react';
 import { Page, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -13,15 +13,16 @@ import { PATHS, appRoute, pageUrl } from '@/lib/lectio/paths';
 import { readAssignments } from '@/lib/lectio/readers/assignments.js';
 import { fmtDate, fmtTime } from '@/lib/format';
 import { cn } from '@/lib/cn';
-import { GROUPS, checkboxTarget, deadlineHint, groupAssignments, groupOf, holdsOf, hoursLabel, matches, type AssignmentItem, type AssignmentsData, type Group } from './model';
+import { LIST_GROUPS, checkboxTarget, deadlineHint, exerciseId, groupAssignments, groupOf, holdsOf, hoursLabel, matches, recentAnswers, splitHiddenAssignments, type AssignmentItem, type AssignmentsData, type ListGroup } from './model';
 import { getTerm, isPastTerm, termLabel } from '@/lib/lectio/term';
 import { markCurrentFilterOff } from '@/lib/lectio/assignment-filter';
 import { useTerm } from '@/lib/lectio/useTerm';
 import { InlineError, StatusBadge, SubjectDot, UrgencyBadge } from './parts';
 import { MonthCalendar } from './MonthCalendar';
 import { useStudentStore } from '@/features/messages/store';
+import { useNotices } from '@/lib/sync/hooks';
 
-type View = 'all' | Group;
+type View = 'all' | 'hidden' | ListGroup;
 type Layout = 'list' | 'calendar';
 
 /** Liste or Kalender: remembered on wider screens; phones always start with the list. */
@@ -39,16 +40,24 @@ function useLayout() {
 
 const read = readAssignments as (doc: Document) => AssignmentsData;
 
+/** Assignments the student hid (exerciseids), e.g. another year's on a team they are still on. */
+function useHiddenAssignments() {
+  const store = useStudentStore<string[]>('hidden-assignments', []);
+  const toggle = (id: string) => store.update((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+  return { ids: store.value, toggle };
+}
+
 export default function AssignmentsPage() {
   const school = useSchoolId();
   const { data: loaded, isPending, error, refetch } = useLectioPage(PATHS.assignments, read);
   const lectioUrl = pageUrl(school, PATHS.assignments);
+  const hidden = useHiddenAssignments();
 
   return (
     <Page>
       <PageHeader
         title="Opgaver"
-        description={loaded ? <Summary items={loaded.data.assignments} /> : 'Dine afleveringer fra Lectio'}
+        description={loaded ? <Summary items={splitHiddenAssignments(loaded.data.assignments, hidden.ids).shown} /> : 'Dine afleveringer fra Lectio'}
         actions={
           loaded && (
             <Button variant="ghost" size="sm" asChild>
@@ -66,7 +75,7 @@ export default function AssignmentsPage() {
           <ErrorState error={error} onRetry={() => refetch()} href={lectioUrl} />
         </Card>
       ) : (
-        <AssignmentList loaded={loaded!} />
+        <AssignmentList loaded={loaded!} hidden={hidden} />
       )}
     </Page>
   );
@@ -90,15 +99,18 @@ function Summary({ items }: { items: AssignmentItem[] }) {
   );
 }
 
-function AssignmentList({ loaded }: { loaded: Loaded<AssignmentsData> }) {
+function AssignmentList({ loaded, hidden }: { loaded: Loaded<AssignmentsData>; hidden: ReturnType<typeof useHiddenAssignments> }) {
   const data = loaded.data;
   const [view, setView] = useState<View>('all');
   const [search, setSearch] = useState('');
   const [hold, setHold] = useState('');
   const now = useMemo(() => new Date(), [data]);
+  const { notices } = useNotices();
+  const answered = useMemo(() => recentAnswers(notices, now), [notices, now]);
   const holds = useMemo(() => holdsOf(data.assignments), [data.assignments]);
-  const visible = useMemo(() => data.assignments.filter((a) => matches(a, search, hold)), [data.assignments, search, hold]);
-  const grouped = useMemo(() => groupAssignments(visible, now), [visible, now]);
+  const split = useMemo(() => splitHiddenAssignments(data.assignments.filter((a) => matches(a, search, hold)), hidden.ids), [data.assignments, search, hold, hidden.ids]);
+  const visible = view === 'hidden' ? split.hidden : split.shown;
+  const grouped = useMemo(() => groupAssignments(split.shown, now, answered), [split.shown, now, answered]);
   const filtered = search.trim() !== '' || hold !== '';
   const [layout, setLayout] = useLayout();
   const filters = useFilterToggle(loaded);
@@ -107,13 +119,15 @@ function AssignmentList({ loaded }: { loaded: Loaded<AssignmentsData> }) {
   // "Vis kun aktuelle" (…CurrentExerciseFilterCB): in an earlier school year nothing is current.
   const onlyCurrent = data.filters.find((f) => /CurrentExercise/i.test(f.source.id) || /aktuelle/i.test(f.label));
 
+  // Kommende, Mangler and Afleveret always; the others only when they have something (or are open).
+  const always: View[] = ['missing', 'upcoming', 'delivered'];
   const options = [
-    { value: 'all' as View, label: 'Alle', count: visible.length },
-    ...GROUPS.map((g) => ({ value: g.id as View, label: g.title, count: grouped[g.id].length })),
+    { value: 'all' as View, label: 'Alle', count: split.shown.length },
+    ...LIST_GROUPS.filter((g) => always.includes(g.id) || grouped[g.id].length > 0 || view === g.id).map((g) => ({ value: g.id as View, label: g.title, count: grouped[g.id].length })),
+    ...(split.hidden.length || view === 'hidden' ? [{ value: 'hidden' as View, label: 'Skjulte', count: split.hidden.length }] : []),
   ];
-  // Kommende first in the list; Mangler gets attention from its colour instead.
-  const order: Group[] = ['upcoming', 'missing', 'delivered'];
-  const shown = order.filter((g) => grouped[g].length > 0 && (view === 'all' || view === g));
+  // Mangler first: it is what needs doing now.
+  const shown = view === 'hidden' ? [] : LIST_GROUPS.map((g) => g.id).filter((g) => grouped[g].length > 0 && (view === 'all' || view === g));
 
   return (
     <div className="space-y-5">
@@ -178,6 +192,14 @@ function AssignmentList({ loaded }: { loaded: Loaded<AssignmentsData> }) {
         <Card>
           <EmptyState icon={<ClipboardList />} title={data.empty || 'Der er ingen opgaver'} description="Når dine lærere stiller opgaver i Lectio, dukker de op her." />
         </Card>
+      ) : view === 'hidden' ? (
+        visible.length ? (
+          <GroupSection group="hidden" items={visible} now={now} onHide={hidden.toggle} hiddenIds={hidden.ids} />
+        ) : (
+          <Card>
+            <EmptyState icon={<EyeOff />} title="Ingen skjulte opgaver" description="Skjul en opgave med øjet ud for den. Den ligger så her, så du kan finde den igen." />
+          </Card>
+        )
       ) : !visible.length ? (
         <Card>
           <EmptyState
@@ -195,18 +217,20 @@ function AssignmentList({ loaded }: { loaded: Loaded<AssignmentsData> }) {
         </Card>
       ) : !shown.length ? (
         <Card>
-          <GroupEmpty group={view as Group} />
+          <GroupEmpty group={view as ListGroup} />
         </Card>
       ) : layout === 'calendar' ? (
         <MonthCalendar items={view === 'all' ? visible : grouped[view]} now={now} />
       ) : (
-        shown.map((g) => <GroupSection key={g} group={g} items={grouped[g]} now={now} />)
+        shown.map((g) => <GroupSection key={g} group={g} items={grouped[g]} now={now} onHide={hidden.toggle} hiddenIds={hidden.ids} />)
       )}
     </div>
   );
 }
 
-function GroupEmpty({ group }: { group: Group }) {
+function GroupEmpty({ group }: { group: ListGroup }) {
+  if (group === 'answered') return <EmptyState icon={<MessageSquareText />} title="Ingen nye svar" description="Opgaver, du har fået karakter eller feedback på den seneste uge, samles her." />;
+  if (group === 'waiting') return <EmptyState icon={<Hourglass />} title="Du venter ikke på svar" description="Afleverede opgaver, som læreren endnu ikke har svaret på, samles her." />;
   if (group === 'missing') return <EmptyState icon={<PartyPopper />} title="Intet mangler" description="Du er helt med – der er ingen overskredne afleveringer." />;
   if (group === 'upcoming') return <EmptyState icon={<CheckCircle2 />} title="Ingen kommende opgaver" description="Der er ingen åbne afleveringer lige nu." />;
   return <EmptyState icon={<ClipboardList />} title="Intet afleveret endnu" description="Afleverede opgaver samles her." />;
@@ -276,13 +300,17 @@ function LectioFilters({ loaded, filters }: { loaded: Loaded<AssignmentsData>; f
   );
 }
 
-const groupStyle: Record<Group, { title: string; accent: string }> = {
-  upcoming: { title: 'Kommende', accent: 'bg-info' },
+type Section = ListGroup | 'hidden';
+const groupStyle: Record<Section, { title: string; accent: string }> = {
   missing: { title: 'Mangler', accent: 'bg-danger' },
+  answered: { title: 'Nyt svar · seneste uge', accent: 'bg-accent' },
+  upcoming: { title: 'Kommende', accent: 'bg-info' },
+  waiting: { title: 'Venter på svar', accent: 'bg-warning' },
   delivered: { title: 'Afleveret', accent: 'bg-success' },
+  hidden: { title: 'Skjulte', accent: 'bg-fg-subtle' },
 };
 
-function GroupSection({ group, items, now }: { group: Group; items: AssignmentItem[]; now: Date }) {
+function GroupSection({ group, items, now, onHide, hiddenIds }: { group: Section; items: AssignmentItem[]; now: Date; onHide: (id: string) => void; hiddenIds: string[] }) {
   const style = groupStyle[group];
   return (
     <section aria-labelledby={`group-${group}`} className="animate-in">
@@ -293,18 +321,43 @@ function GroupSection({ group, items, now }: { group: Group; items: AssignmentIt
       </h2>
       <Card className="overflow-hidden">
         <ul className="divide-y divide-border">
-          {items.map((item, i) => (
-            <li key={(item.href || item.title) + i}>
-              <AssignmentRow item={item} group={group} now={now} />
-            </li>
-          ))}
+          {items.map((item, i) => {
+            const id = exerciseId(item.href);
+            return (
+              <li key={(item.href || item.title) + i} className="group/row flex items-center">
+                <div className="min-w-0 flex-1">
+                  <AssignmentRow item={item} group={group === 'hidden' ? groupOf(item, now) : group} now={now} />
+                </div>
+                {id && <HideButton hidden={hiddenIds.includes(id)} title={item.title} onClick={() => onHide(id)} />}
+              </li>
+            );
+          })}
         </ul>
       </Card>
     </section>
   );
 }
 
-function AssignmentRow({ item, group, now }: { item: AssignmentItem; group: Group; now: Date }) {
+/** Outside the row's link, so it never opens the assignment. Shown on hover on wide screens. */
+function HideButton({ hidden, title, onClick }: { hidden: boolean; title: string; onClick: () => void }) {
+  const label = hidden ? `Vis ${title || 'opgaven'} igen` : `Skjul ${title || 'opgaven'}`;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={hidden ? 'Vis igen' : 'Skjul opgaven'}
+      className={cn(
+        'mr-2 flex size-8 shrink-0 items-center justify-center rounded-lg text-fg-subtle transition-[opacity,color,background-color] hover:bg-surface-2 hover:text-fg focus-visible:opacity-100 sm:mr-3',
+        !hidden && 'sm:opacity-0 sm:group-hover/row:opacity-100',
+      )}
+    >
+      {hidden ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
+    </button>
+  );
+}
+
+function AssignmentRow({ item, group, now }: { item: AssignmentItem; group: ListGroup; now: Date }) {
   const route = appRoute(item.href);
   const hours = hoursLabel(item.studentTime);
   const content = (

@@ -18,6 +18,8 @@ export function noticeTitle(notice: Notice): string {
       return `Ny aflevering: ${item?.title}`;
     case 'deadline':
       return `${notice.reminder === '2h' ? 'Frist om under 2 timer' : 'Frist inden for et døgn'}: ${item?.title}`;
+    case 'feedback':
+      return item?.value ? `Karakter ${item.value} på ${item.title}` : `Svar på ${item?.title}`;
     case 'grade':
       return `Ny karakter i ${item?.title}: ${item?.value}`;
     case 'absence':
