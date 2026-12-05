@@ -5,7 +5,7 @@ import { fmtTime } from '@/lib/format';
 import { subjectColor } from '@/lib/subjects';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { hourRange, layoutDay, splitPerson, type Lesson } from './lessons';
+import { brickName, hourRange, layoutDay, splitPerson, type Lesson } from './lessons';
 import { LessonHover, LessonLink } from './LessonLink';
 import { dayKey, WEEKDAYS_SHORT } from './week';
 import { minText, minutesText, type Span } from './free-time';
@@ -116,6 +116,7 @@ function LessonBlock({ lesson, col, cols, from }: { lesson: Lesson; col: number;
   const size = height >= 76 ? 'lg' : height >= 44 ? 'md' : 'sm';
   const room = lesson.rooms.join(', ');
   const teacher = lesson.teachers.map((t) => splitPerson(t).code).join(', ');
+  const label = brickName(lesson);
   const style: CSSProperties = {
     top,
     height,
@@ -152,7 +153,8 @@ function LessonBlock({ lesson, col, cols, from }: { lesson: Lesson; col: number;
         <span aria-hidden className="absolute inset-y-0 left-0 w-[3px]" style={{ background: c.bar }} />
         <span className="flex min-w-0 items-start gap-1">
           <span className={cn('min-w-0 flex-1 text-[12.5px] leading-[1.35] font-semibold', size === 'lg' ? 'line-clamp-2 break-words' : 'truncate', cancelled && 'line-through decoration-1')}>
-            {lesson.name}
+            {label.main}
+            {label.rest && <span className="font-normal opacity-75"> · {label.rest}</span>}
             {size === 'sm' && room && <span className="font-normal opacity-75"> · {room}</span>}
           </span>
           {icons}

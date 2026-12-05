@@ -1,5 +1,5 @@
 import { readHome } from '../lectio/readers/home.js';
-import { readAssignments } from '../lectio/readers/assignments.js';
+import { isAnswered, readAssignments } from '../lectio/readers/assignments.js';
 import { readGrades } from '../lectio/readers/grades.js';
 import { readAbsence } from '../lectio/readers/absence.js';
 import { readMe } from '../lectio/readers/thread.js';
@@ -42,7 +42,7 @@ export function absenceItems(absence, href) {
 }
 
 /**
- * Messages and assignments are always read; grades and absence only when asked
+ * Messages and assignments (with the teacher's answers) are always read; grades and absence only when asked
  * (their notice type is on), so a check costs no more pages than it needs.
  * A feed that fails to read is null; one that wasn't asked for is undefined.
  */
@@ -69,10 +69,13 @@ export async function readFeeds(context, load, { grades = false, absence = false
       const id = itemId(item.href, 'exerciseid');
       if (!id) throw new Error('Afleveringens id blev ikke fundet');
       const delivered = item.statusKind === 'delivered';
-      return { id, title: item.title, href: item.href, deadline: item.deadline?.toISOString() || '', delivered, notify: !delivered && (!item.deadline || item.deadline.getTime() >= Date.now()), description: [item.hold, item.deadlineText && `Frist: ${item.deadlineText}`].filter(Boolean).join(' · ') };
+      // The teacher's answer (grade or feedback); the grade is the revision, so a later grade notifies too.
+      const answer = isAnswered(item) ? { id, title: item.title, href: item.href, revision: item.grade || 'svar', value: item.grade || undefined, description: item.hold } : null;
+      return { id, title: item.title, href: item.href, deadline: item.deadline?.toISOString() || '', delivered, notify: !delivered && (!item.deadline || item.deadline.getTime() >= Date.now()), description: [item.hold, item.deadlineText && `Frist: ${item.deadlineText}`].filter(Boolean).join(' · '), answer };
     })),
     grades ? read(GRADES_PATH, doc => gradeItems(readGrades(doc), new URL(GRADES_PATH, root).href)) : undefined,
     absence ? read(ABSENCE_PATH, doc => absenceItems(readAbsence(doc), new URL(ABSENCE_PATH, root).href)) : undefined,
   ]);
-  return { lectioMessages, assignments, grades: gradeFeed, absence: absenceFeed };
+  const feedback = assignments && assignments.flatMap(item => (item.answer ? [item.answer] : []));
+  return { lectioMessages, assignments: assignments && assignments.map(({ answer, ...item }) => item), feedback, grades: gradeFeed, absence: absenceFeed };
 }

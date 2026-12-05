@@ -6,7 +6,7 @@ import { subjectColor } from '@/lib/subjects';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/states';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { Lesson } from './lessons';
+import { brickName, type Lesson } from './lessons';
 import { LessonLink, StatusBadge } from './LessonLink';
 import type { Day } from './WeekGrid';
 import { DayNotesList, type NotesControl } from './day-notes';
@@ -70,6 +70,7 @@ function Gap({ minutes, between = true }: { minutes: number; /** Both sides are 
 
 function AgendaItem({ lesson, now }: { lesson: Lesson; now: Date }) {
   const c = lesson.private ? PRIVATE_COLOR : subjectColor(lesson.hold);
+  const label = brickName(lesson);
   const cancelled = lesson.status === 'cancelled';
   const ongoing = !cancelled && lesson.startDate <= now && now < lesson.endDate;
   const past = lesson.endDate <= now;
@@ -91,7 +92,7 @@ function AgendaItem({ lesson, now }: { lesson: Lesson; now: Date }) {
       <span aria-hidden className="w-1 shrink-0 rounded-full" style={{ background: c.bar }} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <p className={cn('truncate text-[14.5px] font-semibold text-fg', cancelled && 'line-through decoration-fg-subtle')}>{lesson.name}</p>
+          <p className={cn('truncate text-[14.5px] font-semibold text-fg', cancelled && 'line-through decoration-fg-subtle')}>{label.main}{label.rest && <span className="font-normal text-fg-muted"> · {label.rest}</span>}</p>
           {lesson.private && <Lock aria-label="Privat aftale" className="size-3.5 shrink-0 text-fg-subtle" />}
           {ongoing && <Badge tone="accent">Nu</Badge>}
           <StatusBadge status={lesson.status} />

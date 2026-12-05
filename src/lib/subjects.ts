@@ -41,7 +41,18 @@ export const SUBJECT_COLOR_CHOICES: { id: string; label: string; hue: number; ch
   { id: 'gray', label: 'Grå', hue: 260, chroma: 0.12 },
 ];
 
+/** A colour the student picked freely is stored as its hex value ("#2a9d8f"). */
+export const isOwnColor = (id: string | undefined) => !!id && /^#[0-9a-f]{6}$/i.test(id);
+
 function choiceColors(id: string) {
+  // Own colour: the picked colour is the bar; the tile and text take its hue at the palette's lightness.
+  if (isOwnColor(id)) {
+    return {
+      bg: `light-dark(oklch(from ${id} 0.95 min(c, 0.06) h), oklch(from ${id} 0.32 min(c, 0.06) h))`,
+      fg: `light-dark(oklch(from ${id} 0.43 min(c, 0.14) h), oklch(from ${id} 0.95 min(c, 0.06) h))`,
+      bar: id,
+    };
+  }
   const c = SUBJECT_COLOR_CHOICES.find((x) => x.id === id);
   if (!c) return null;
   const { hue: h, chroma: k } = c;
@@ -82,7 +93,7 @@ export function subjectColor(hold = '') {
   };
 }
 
-/** Subject key (see subjectKey) → colour choice id. */
+/** Subject key (see subjectKey) → colour choice id, or an own colour as hex (see isOwnColor). */
 export type SubjectColors = Record<string, string>;
 
 /** Apply the user's colour choices as CSS variables on :root. */
