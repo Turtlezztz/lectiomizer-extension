@@ -145,4 +145,68 @@ html.density-compact { --spacing: 0.215rem; }
   .prose-editor img { @apply cursor-default; }
   .prose-editor a[data-lc-display-linktype='file'] {
     @apply inline-flex items-center gap-1 rounded-md border border-border bg-surface-2 px-1.5 py-px text-[13px] no-underline;
-  }}
+  }
+
+  /* An iBog page in the reader (src/features/books/ReaderPage.tsx): long-form text, so larger and airier. */
+  .prose-book { @apply text-fg break-words; font-size: var(--book-size, 16px); line-height: var(--book-leading, 1.7); font-family: var(--book-font, inherit); }
+  .prose-book .ib-text, .prose-book .ib-box, .prose-book figure, .prose-book .ib-embed { scroll-margin-top: 6rem; }
+  .prose-book p { @apply my-3; }
+  .prose-book a { @apply text-accent-soft-fg underline decoration-accent/40 underline-offset-2 hover:decoration-accent; }
+  .prose-book ul { @apply list-disc pl-6 my-3; }
+  .prose-book ol { @apply list-decimal pl-6 my-3; }
+  .prose-book li { @apply my-1; }
+  .prose-book li::marker { @apply text-fg-subtle; }
+  .prose-book h2, .prose-book h3, .prose-book h4, .prose-book h5 { @apply font-semibold text-fg tracking-[-0.01em]; }
+  .prose-book h2 { @apply mt-8 mb-3 text-[1.25em] leading-snug; }
+  .prose-book h3 { @apply mt-6 mb-2 text-[1.0625em] leading-snug; }
+  .prose-book h4, .prose-book h5 { @apply mt-5 mb-2 text-[1em]; }
+  .prose-book blockquote { @apply my-4 border-l-2 border-border-strong pl-4 text-fg-muted italic; }
+  .prose-book blockquote .ib-source, .prose-book .ib-source { @apply not-italic text-[13px] text-fg-subtle; }
+  .prose-book cite { @apply italic; }
+  .prose-book table { @apply my-4 w-full border-collapse text-[0.875em] leading-snug; }
+  .prose-book td, .prose-book th { @apply border border-border px-2.5 py-1.5 align-top; }
+  .prose-book th { @apply bg-surface-2 text-left font-semibold; }
+  .prose-book td p, .prose-book th p { @apply my-0; }
+  .prose-book img { @apply max-w-full h-auto; }
+  .prose-book .ib-images img { @apply mx-auto rounded-md bg-white; }
+  .prose-book figure { @apply my-5; }
+  .prose-book figcaption { @apply mt-2 text-center text-[13px] leading-snug text-fg-muted; }
+  .prose-book .ib-credits { @apply mt-2 text-[12px] text-fg-subtle; }
+  .prose-book .ib-credits p { @apply my-0 inline; }
+  .prose-book sub, .prose-book sup { @apply text-[0.75em]; }
+  .prose-book hr { @apply my-6 border-border; }
+  /* Formulas are SVG images with black ink. */
+  .prose-book img.ib-math { @apply inline rounded-none bg-transparent; }
+  .prose-book .ib-math-block { @apply my-4 overflow-x-auto text-center; }
+  .prose-book img.ib-math-display { @apply mx-auto block; }
+  .dark .prose-book img.ib-math { filter: invert(0.92); }
+  /* Line numbers in texts (noveller, digte). */
+  .prose-book .ib-num { @apply mr-2 inline-block min-w-[1.6em] select-none text-right text-[11px] text-fg-subtle tabular-nums; }
+  .prose-book .ib-header { @apply flex flex-wrap items-baseline gap-x-2; }
+  .prose-book .ib-label { @apply text-[11.5px] font-semibold tracking-[0.04em] uppercase text-fg-subtle; }
+
+  /* The student's highlights (anchor.ts) and notes; --hl is the colour. */
+  .prose-book mark.ib-hl { background: color-mix(in srgb, var(--hl) 55%, transparent); color: inherit; border-radius: 2px; cursor: pointer; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .dark .prose-book mark.ib-hl { background: color-mix(in srgb, var(--hl) 32%, transparent); }
+  .prose-book mark.ib-hl:hover { background: color-mix(in srgb, var(--hl) 80%, transparent); }
+  .prose-book mark.ib-hl[data-note]::after { content: ''; display: inline-block; width: 0.5em; height: 0.5em; margin-left: 2px; vertical-align: super; border-radius: 9999px; background: var(--hl); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25); }
+  /* Read aloud: the paragraph being read. */
+  .ib-reader [data-speaking] { background: color-mix(in srgb, var(--color-accent) 12%, transparent); border-radius: 4px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 12%, transparent); transition: background 0.2s; }
+  /* Jumped to from search, assignments or notes. */
+  .prose-book .ib-flash { animation: ib-flash 1.8s ease-out; border-radius: 0.75rem; }
+  @keyframes ib-flash { 0%, 30% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 35%, transparent); } 100% { box-shadow: 0 0 0 4px transparent; } }
+  .ib-hit mark { @apply rounded-sm bg-accent-soft px-0.5 text-accent-soft-fg; }
+
+  /* Boxes: opgaver, eksempler, sætninger … */
+  .prose-book .ib-box { @apply my-5 rounded-xl border border-border bg-surface px-4 py-3 sm:px-5; }
+  .prose-book .ib-box > .ib-header:first-child { @apply mt-1 mb-2 text-[1em]; }
+  .prose-book .ib-box .ib-box { @apply my-3 border-0 bg-transparent p-0; }
+  .prose-book .ib-assignment { @apply border-accent/30 bg-accent-soft/40; }
+  .prose-book .ib-assignment .ib-label { @apply text-accent-soft-fg; }
+  .prose-book .ib-example { @apply border-info/30 bg-info-soft/50; }
+  .prose-book .ib-example .ib-label { @apply text-info-soft-fg; }
+  .prose-book .ib-rule { @apply border-l-4 border-success/50 bg-success-soft/40; }
+  .prose-book .ib-rule .ib-label { @apply text-success-soft-fg; }
+  .prose-book .ib-facts, .prose-book .ib-overview { @apply bg-surface-2; }
+  .prose-book .ib-source-text { @apply bg-surface; }
+}

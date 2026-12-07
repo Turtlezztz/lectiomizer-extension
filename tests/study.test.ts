@@ -202,7 +202,7 @@ describe('routes', () => {
     expect(r('studieplan/forloeb_vis.aspx?phaseid=9102&prevurl=x')).toBe('/studyplan/9102');
     expect(r('studieplan/forloeb_vis.aspx?phaseid=9102&lectab=uvb')).toBeNull();
     expect(r('studieplan/undervisningsbeskrivelse.aspx?sel_fag_id=507')).toBe('/descriptions?fag=507');
-    expect(r('BD/UserReservations.aspx')).toBe('/books');
+    expect(r('BD/UserReservations.aspx')).toBe('/books?tab=lent');
     expect(r('Elev_SPS.aspx')).toBe('/profile/sps');
     expect(r('indstillinger/studentIndstillinger.aspx')).toBe('/profile');
     expect(r('digitaltStudiekort.aspx')).toBe('/profile/studentcard');

@@ -85,7 +85,7 @@ export function appRoute(href: string | null | undefined): string | null {
   // Only the forside of a forløb; its other tabs (quiz, undervisningsbeskrivelse) stay on Lectio.
   if (/studieplan\/forloeb_vis\.aspx$/.test(path) && q.get('phaseid') && !q.get('lectab')) return `/studyplan/${q.get('phaseid')}`;
   if (/studieplan\/undervisningsbeskrivelse\.aspx$/.test(path)) return q.get('sel_fag_id') ? `/descriptions?fag=${q.get('sel_fag_id')}` : '/descriptions';
-  if (/bd\/userreservations\.aspx$/.test(path)) return '/books';
+  if (/bd\/userreservations\.aspx$/.test(path)) return '/books?tab=lent';
   if (/elev_sps\.aspx$/.test(path)) return '/profile/sps';
   if (/digitaltstudiekort\.aspx$/.test(path)) return '/profile/studentcard';
   if (/indstillinger\/studentindstillinger\.aspx$/.test(path)) return '/profile';

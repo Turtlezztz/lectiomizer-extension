@@ -1,11 +1,12 @@
 import { defineConfig } from 'wxt';
 import tailwindcss from '@tailwindcss/vite';
 import { VOTES_ORIGINS } from './src/lib/votes-host';
+import { IBOG_ORIGINS } from './src/lib/ibog/origins';
 
 // https://*/* is the Assistent with an own API key: only the provider the
 // student types in is asked for (src/lib/agent/completions.ts). Plain http
 // only for a model server on this computer (Ollama, LM Studio).
-const OPTIONAL_HOSTS = ['https://auth.openai.com/*', 'https://api.openai.com/*', 'http://127.0.0.1/*', 'http://localhost/*', 'https://*/*', ...VOTES_ORIGINS];
+const OPTIONAL_HOSTS = ['https://auth.openai.com/*', 'https://api.openai.com/*', 'http://127.0.0.1/*', 'http://localhost/*', 'https://*/*', ...VOTES_ORIGINS, ...IBOG_ORIGINS];
 
 export default defineConfig({
   srcDir: 'src',
@@ -39,7 +40,8 @@ export default defineConfig({
     ],
     // Asked for when the student turns them on: the Assistent (Sign in with
     // ChatGPT + Responses API, or the host of their own AI provider), the MCP
-    // bridge to a local MCP server and the teacher-ratings server (server/).
+    // bridge to a local MCP server, the teacher-ratings server (server/) and
+    // iBøger (ibog.dk and the publishers' book sites, src/lib/ibog).
     ...(manifestVersion === 2 ? { optional_permissions: OPTIONAL_HOSTS as any } : { optional_host_permissions: OPTIONAL_HOSTS }),
     action: { default_title: 'Åbn Lectiomizer' },
     ...(browser === 'firefox'

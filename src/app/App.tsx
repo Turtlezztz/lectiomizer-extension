@@ -36,6 +36,7 @@ const StudyPlanPage = lazy(() => import('@/features/studyplan/StudyPlanPage'));
 const PhasePage = lazy(() => import('@/features/studyplan/PhasePage'));
 const DescriptionsPage = lazy(() => import('@/features/descriptions/DescriptionsPage'));
 const BooksPage = lazy(() => import('@/features/books/BooksPage'));
+const ReaderPage = lazy(() => import('@/features/books/ReaderPage'));
 const DocumentsPage = lazy(() => import('@/features/documents/DocumentsPage'));
 const DocumentPage = lazy(() => import('@/features/documents/DocumentPage'));
 const FolderPage = lazy(() => import('@/features/documents/FolderPage'));
@@ -74,6 +75,7 @@ const router = createHashRouter([
       { path: 'studyplan/:id', element: lazyRoute(PhasePage) },
       { path: 'descriptions', element: lazyRoute(DescriptionsPage) },
       { path: 'books', element: lazyRoute(BooksPage) },
+      { path: 'books/read/:host', element: lazyRoute(ReaderPage) },
       { path: 'documents', element: lazyRoute(DocumentsPage) },
       { path: 'documents/new', element: lazyRoute(DocumentPage) },
       { path: 'documents/folders/new', element: lazyRoute(FolderPage) },

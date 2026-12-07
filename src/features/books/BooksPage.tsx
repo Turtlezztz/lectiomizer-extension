@@ -13,6 +13,8 @@ import { dayDiff, fmtDate } from '@/lib/format';
 import { subjectColor } from '@/lib/subjects';
 import { cn } from '@/lib/cn';
 import { useDarkClass } from '@/features/schedule/hooks';
+import { useSearchParams } from 'react-router';
+import { IBooks } from './IBooks';
 
 export interface Book {
   title: string;
@@ -36,8 +38,7 @@ const read = readBooks as (doc: Document) => BooksData;
 const fmtFull = (d: Date) => `${fmtDate(d)} ${d.getFullYear()}`;
 const kr = (n: number) => n.toLocaleString('da-DK', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' kr.';
 
-export default function BooksPage() {
-  useDarkClass();
+function LentBooks() {
   const school = useSchoolId();
   const { data: loaded, isPending, error, refetch } = useLectioPage(PATHS.books, read);
   const action = useLectioAction(loaded, read);
@@ -55,30 +56,29 @@ export default function BooksPage() {
   };
 
   return (
-    <Page>
-      <PageHeader
-        title="Bøger"
-        description={data ? (out.length ? `${out.length} ${out.length === 1 ? 'bog' : 'bøger'} lånt${value ? ` · ${kr(value)} i alt` : ''}` : 'Ingen lånte bøger') : 'Bøger du har lånt af skolen'}
-        actions={
-          <>
-            {data?.activeOnly != null && (
-              <Segmented
-                value={data.activeOnly ? 'active' : 'all'}
-                onChange={(v) => setActiveOnly(v === 'active')}
-                options={[
-                  { value: 'active', label: 'Aktive' },
-                  { value: 'all', label: 'Alle' },
-                ]}
-              />
-            )}
-            <Button variant="ghost" size="sm" asChild>
-              <a href={lectioUrl} target="_blank" rel="noreferrer">
-                <ExternalLink /> Åbn i Lectio
-              </a>
-            </Button>
-          </>
-        }
-      />
+    <>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[14px] text-fg-muted">
+          {data ? (out.length ? `${out.length} ${out.length === 1 ? 'bog' : 'bøger'} lånt${value ? ` · ${kr(value)} i alt` : ''}` : 'Ingen lånte bøger') : 'Bøger du har lånt af skolen'}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          {data?.activeOnly != null && (
+            <Segmented
+              value={data.activeOnly ? 'active' : 'all'}
+              onChange={(v) => setActiveOnly(v === 'active')}
+              options={[
+                { value: 'active', label: 'Aktive' },
+                { value: 'all', label: 'Alle' },
+              ]}
+            />
+          )}
+          <Button variant="ghost" size="sm" asChild>
+            <a href={lectioUrl} target="_blank" rel="noreferrer">
+              <ExternalLink /> Åbn i Lectio
+            </a>
+          </Button>
+        </div>
+      </div>
       {isPending ? (
         <div className="space-y-2" aria-busy="true" aria-label="Indlæser bøger">
           {Array.from({ length: 3 }, (_, i) => (
@@ -101,6 +101,33 @@ export default function BooksPage() {
         </Card>
       )}
       {action.error && <p className="mt-3 text-[13px] text-danger">{action.error.message}</p>}
+    </>
+  );
+}
+
+type Tab = 'ibog' | 'lent';
+
+export default function BooksPage() {
+  useDarkClass();
+  const [params, setParams] = useSearchParams();
+  const tab: Tab = params.get('tab') === 'lent' ? 'lent' : 'ibog';
+  return (
+    <Page wide={tab === 'ibog'}>
+      <PageHeader
+        title="Bøger"
+        description={tab === 'ibog' ? 'Dine iBøger fra Systime, Gyldendal, Praxis m.fl. – læs dem her' : 'Bøger du har lånt af skolen'}
+        actions={
+          <Segmented
+            value={tab}
+            onChange={(v) => setParams(v === 'lent' ? { tab: 'lent' } : {}, { replace: true })}
+            options={[
+              { value: 'ibog', label: 'iBøger' },
+              { value: 'lent', label: 'Lånte bøger' },
+            ]}
+          />
+        }
+      />
+      {tab === 'ibog' ? <IBooks /> : <LentBooks />}
     </Page>
   );
 }
