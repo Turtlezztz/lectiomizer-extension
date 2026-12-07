@@ -40,7 +40,10 @@ Den stopper kun tilfældige scripts. Skal den skiftes, så sæt en ny i både Wo
 version af udvidelsen. Gamle versioner holder op med at kunne stemme.
 
 Valgfrie Worker-variabler: `ALLOWED_ORIGINS` (kommasepareret, `*` til sidst er jokertegn), `RATE_PER_MINUTE`
-(60), `VOTES_PER_HOUR` (20), `INSTALLS_PER_HOUR` (60) og `FEEDS_PER_HOUR` (120).
+(60), `VOTES_PER_HOUR` (20), `VOTES_PER_HOUR_V6` (30), `STUDENTS_PER_IP` (100), `STUDENTS_PER_IP_V6` (3),
+`TURNSTILE` (`optional`/`required`), `INSTALLS_PER_HOUR` (60) og `FEEDS_PER_HOUR` (120). Tallene i parentes er
+standarderne i koden. De rigtige grænser sættes kun i dashboardet (Settings → Variables and Secrets), ikke i
+`wrangler.toml`, så det offentlige repo ikke viser dem. `keep_vars = true` gør, at `npm run deploy` lader dem stå.
 
 ## Sådan virker det
 
@@ -204,7 +207,7 @@ kommer ikke igen.
   i Lectio for alle på skolen, så nogen kan stemme i en andens navn eller finde på id'er og stemme mange gange.
   Rate limiting per IP gør det kun langsommere.
   `CLIENT_KEY` ændrer ikke på det. Den ligger i den udgivne udvidelse.
-- Mange elever på samme skolenetværk deler ofte én offentlig IP. `VOTES_PER_HOUR=20` kan derfor ramme ærlige
+- Mange elever på samme skolenetværk deler ofte én offentlig IP. `VOTES_PER_HOUR` kan derfor ramme ærlige
   elever. Hæv grænsen, hvis det sker.
 - Burst-grænsen (100 per 15 minutter per lærer) er høj nok til, at flere klasser kan stemme på samme tid, men
   stopper derfor også kun store angreb. Afviste stemmer fortrydes stille i udvidelsen.

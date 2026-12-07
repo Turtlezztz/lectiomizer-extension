@@ -14,3 +14,12 @@ fixtures/
 server/data/
 server/dist/
 server/.wrangler/
+# Lokale værktøjsfiler: browser-snapshots, agent-worktrees og Xcode-buildet
+.playwright-mcp/
+.claude/worktrees/
+safari/build/
+*.pem
+*.p8
+*.p12
+.dev.vars
+*.har

@@ -6,23 +6,16 @@ compatibility_date = "2026-11-30"
 workers_dev = false
 routes = [{ pattern = "lectiomizer.turtlezz.dk", custom_domain = true }]
 
-# Same as the dashboard (Settings → Variables and Secrets). `wrangler deploy` replaces the
-# dashboard's plain variables with these, so keep both in sync. Secrets are not touched.
+# Rate limits and the Turnstile mode live only in the dashboard (Settings → Variables and Secrets),
+# so the public repo doesn't show how much one address may send: RATE_PER_MINUTE, VOTES_PER_HOUR,
+# VOTES_PER_HOUR_V6, STUDENTS_PER_IP, STUDENTS_PER_IP_V6 and TURNSTILE ("optional"/"required").
+# keep_vars stops `wrangler deploy` from deleting them; the defaults in src/worker.ts apply without them.
 # ALLOWED_ORIGINS: the Web Store id, the unpacked Chrome builds of .output/chrome-mv3-dev and
 # .output/chrome-mv3 on the maintainer's machine, and every Firefox/Safari install.
-# The per-IP limits are high because a whole school often shares one IP.
+keep_vars = true
+
 [vars]
 ALLOWED_ORIGINS = "chrome-extension://bcjodfpidkofibnfmdobgdmgdelekhdc,chrome-extension://fdpngbahckpgmhlmojfkapomahkpogbk,chrome-extension://lfamnhifplfgohhaabfcpnkmpclolpph,moz-extension://*,safari-web-extension://*"
-RATE_PER_MINUTE = "600"
-# Per IPv4 (a school behind one address) and per IPv6 (one device).
-VOTES_PER_HOUR = "300"
-VOTES_PER_HOUR_V6 = "30"
-# Different students one address may vote as per day: a script making up elev-ids is stopped here.
-STUDENTS_PER_IP = "100"
-STUDENTS_PER_IP_V6 = "3"
-# Turnstile on votes (src/session.ts): "optional" checks a session when the extension sends one,
-# "required" turns away votes without one (old extensions too). The secret is TURNSTILE_SECRET.
-TURNSTILE = "optional"
 
 # Daily at 03:17 UTC: delete votes not changed for a year (scheduled() in src/worker.ts).
 # Same as the dashboard (Settings → Trigger events → Cron trigger).
