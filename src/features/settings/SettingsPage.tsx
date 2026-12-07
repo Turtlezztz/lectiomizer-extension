@@ -390,8 +390,9 @@ function AssistantSettings() {
       icon={<Sparkles />}
       title="Assistent"
       description="Assistenten kan læse – men ikke ændre – dit skema, opgaver, lektioner, beskeder, karakterer og fravær. Den svarer med din egen ChatGPT-plan (kræver et betalt abonnement, fx Plus) eller med din egen API-nøgle fra en AI-udbyder."
+      aside={byKey && <Badge tone="info" title="Egen API-nøgle er ny og kan ændre sig. Sig til, hvis noget ikke virker.">Preview</Badge>}
     >
-      <Row label="Svar med" hint={byKey ? 'Din egen API-nøgle. Udbyderen tager betaling for brugen.' : 'Din ChatGPT-plan.'}>
+      <Row label="Svar med" hint={byKey ? 'Din egen API-nøgle. Udbyderen tager betaling for brugen. Funktionen er ny (preview), så sig til, hvis noget ikke virker.' : 'Din ChatGPT-plan.'}>
         <Segmented
           value={account.mode}
           onChange={(mode) => {
@@ -400,7 +401,7 @@ function AssistantSettings() {
           }}
           options={[
             { value: 'chatgpt', label: 'ChatGPT-login' },
-            { value: 'key', label: <><KeyRound className="size-3.5" /> Egen API-nøgle</> },
+            { value: 'key', label: <><KeyRound className="size-3.5" /> Egen API-nøgle (preview)</> },
           ]}
         />
       </Row>
