@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Dialog } from 'radix-ui';
-import { AlarmClock, ArrowRight, Bell, BellOff, BookOpen, CalendarClock, CalendarPlus, CalendarX2, CheckCheck, ClipboardList, DoorOpen, GraduationCap, LogIn, Mail, RefreshCw, Settings, Sunrise, UserX, X } from 'lucide-react';
+import { AlarmClock, ArrowRight, Bell, BellOff, BookOpen, CalendarClock, CalendarPlus, CalendarX2, Check, CheckCheck, ClipboardList, DoorOpen, GraduationCap, LogIn, Mail, MessageSquareText, RefreshCw, Settings, Sunrise, UserX, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/states';
@@ -21,6 +21,7 @@ const KIND: Record<NoticeKind, { icon: typeof Bell; tone: string; label: string 
   room: { icon: DoorOpen, tone: 'bg-warning-soft text-warning-soft-fg', label: 'Lokale' },
   homework: { icon: BookOpen, tone: 'bg-info-soft text-info-soft-fg', label: 'Lektier' },
   deadline: { icon: AlarmClock, tone: 'bg-accent-soft text-accent-soft-fg', label: 'Frist' },
+  feedback: { icon: MessageSquareText, tone: 'bg-success-soft text-success-soft-fg', label: 'Svar' },
   grade: { icon: GraduationCap, tone: 'bg-success-soft text-success-soft-fg', label: 'Karakter' },
   absence: { icon: UserX, tone: 'bg-surface-3 text-fg-muted', label: 'Fravær' },
   digest: { icon: Sunrise, tone: 'bg-surface-3 text-fg-muted', label: 'Din dag' },
@@ -54,31 +55,47 @@ function Item({ notice, onOpen }: { notice: Notice; onOpen: (n: Notice) => void 
   const Icon = kind.icon;
   const changes = noticeChanges(notice);
   return (
-    <button type="button" onClick={() => onOpen(notice)} className="group flex w-full gap-3 rounded-xl px-3 py-3 text-left transition-colors hover:bg-surface-2">
-      <span className={cn('mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg', kind.tone)}>
-        <Icon className="size-4" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="flex items-start gap-2">
-          <span className={cn('flex-1 text-[13.5px] leading-snug', notice.read ? 'text-fg-muted' : 'font-medium text-fg')}>{noticeTitle(notice)}</span>
-          {!notice.read && <span aria-label="Ulæst" className="mt-1.5 size-2 shrink-0 rounded-full bg-accent" />}
+    <div className="group/item relative">
+      <button type="button" onClick={() => onOpen(notice)} className="group flex w-full gap-3 rounded-xl px-3 py-3 text-left transition-colors hover:bg-surface-2">
+        <span className={cn('mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg', kind.tone)}>
+          <Icon className="size-4" />
         </span>
-        {noticeBody(notice) && <span className={cn('mt-0.5 block text-[12.5px] text-fg-muted', notice.kind === 'digest' || notice.kind === 'homework' ? 'line-clamp-2' : 'truncate')}>{noticeBody(notice)}</span>}
-        {changes.length > 0 && (
-          <span className="mt-1.5 block space-y-0.5 rounded-lg bg-surface-2 px-2.5 py-1.5 text-[12px] group-hover:bg-surface-3">
-            {changes.map((c) => (
-              <span key={c.label} className="block">
-                <span className="text-fg-subtle">{c.label}: </span>
-                {c.before && <span className="text-fg-subtle line-through">{c.before}</span>}
-                {c.before && <ArrowRight className="mx-1 inline size-3 text-fg-subtle" />}
-                <span className="font-medium text-fg">{c.after}</span>
-              </span>
-            ))}
+        <span className="min-w-0 flex-1">
+          <span className="flex items-start gap-2">
+            <span className={cn('flex-1 text-[13.5px] leading-snug', notice.read ? 'text-fg-muted' : 'font-medium text-fg')}>{noticeTitle(notice)}</span>
+            {!notice.read && <span className="sr-only">Ulæst</span>}
+            {!notice.read && <span aria-hidden className="size-5 shrink-0" />}
           </span>
-        )}
-        <span className="mt-1 block text-[11.5px] text-fg-subtle">{ago(notice.createdAt)}</span>
-      </span>
-    </button>
+          {noticeBody(notice) && <span className={cn('mt-0.5 block text-[12.5px] text-fg-muted', notice.kind === 'digest' || notice.kind === 'homework' ? 'line-clamp-2' : 'truncate')}>{noticeBody(notice)}</span>}
+          {changes.length > 0 && (
+            <span className="mt-1.5 block space-y-0.5 rounded-lg bg-surface-2 px-2.5 py-1.5 text-[12px] group-hover:bg-surface-3">
+              {changes.map((c) => (
+                <span key={c.label} className="block">
+                  <span className="text-fg-subtle">{c.label}: </span>
+                  {c.before && <span className="text-fg-subtle line-through">{c.before}</span>}
+                  {c.before && <ArrowRight className="mx-1 inline size-3 text-fg-subtle" />}
+                  <span className="font-medium text-fg">{c.after}</span>
+                </span>
+              ))}
+            </span>
+          )}
+          <span className="mt-1 block text-[11.5px] text-fg-subtle">{ago(notice.createdAt)}</span>
+        </span>
+      </button>
+      {/* The unread dot doubles as "Markér som læst", so a notice can be cleared without opening it. */}
+      {!notice.read && (
+        <button
+          type="button"
+          aria-label={`Markér som læst: ${noticeTitle(notice)}`}
+          title="Markér som læst"
+          onClick={() => send({ type: 'mark-read', ids: [notice.id] })}
+          className="absolute top-2.5 right-2 flex size-7 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-surface-3 hover:text-fg"
+        >
+          <span aria-hidden className="size-2 rounded-full bg-accent group-hover/item:hidden" />
+          <Check aria-hidden className="hidden size-4 group-hover/item:block" />
+        </button>
+      )}
+    </div>
   );
 }
 

@@ -42,8 +42,8 @@ const keepHistory = (notices, previous, now) =>
 // a feed that wasn't asked for (undefined, its type is off) drops it, so
 // turning the type on again starts from a fresh, silent baseline. A message's
 // stable Lectio link plus timestamp catches replies in old threads; a grade's
-// value catches a changed grade.
-const FEEDS = [['lectioMessages', 'message', true], ['assignments', 'assignment', false], ['grades', 'grade', true], ['absence', 'absence', false]];
+// value catches a changed grade (also a grade given after written feedback).
+const FEEDS = [['lectioMessages', 'message', true], ['assignments', 'assignment', false], ['feedback', 'feedback', true], ['grades', 'grade', true], ['absence', 'absence', false]];
 export function compareFeeds(previous, feeds, now = Date.now()) {
   const value = { ...previous, feeds: { ...previous.feeds } };
   const notifications = [];

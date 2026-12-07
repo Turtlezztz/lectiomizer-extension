@@ -22,7 +22,7 @@ export interface LectioRead {
   context: Context;
   weeks: Week[];
   /** null: the page couldn't be read. undefined: not asked for (that notice type is off). */
-  feeds: { lectioMessages: FeedItem[] | null; assignments: FeedItem[] | null; grades?: FeedItem[] | null; absence?: FeedItem[] | null };
+  feeds: { lectioMessages: FeedItem[] | null; assignments: FeedItem[] | null; feedback: FeedItem[] | null; grades?: FeedItem[] | null; absence?: FeedItem[] | null };
 }
 /** Optional pages: only read when their notice type is on. */
 export interface ReadExtras {

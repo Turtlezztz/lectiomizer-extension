@@ -82,6 +82,20 @@ describe('grade and absence feeds', () => {
   });
 });
 
+describe('answers on assignments', () => {
+  const now = Date.UTC(2026, 9, 5, 12);
+  const answer = (grade?: string) => ({ id: '42', title: 'Rapport', href: 'x', revision: grade || 'svar', value: grade, description: '3a Fy' });
+  it('baselines silently, then reports a new answer and a later grade', () => {
+    const first = compareFeeds({}, { lectioMessages: null, assignments: null, feedback: [] }, now);
+    expect(first.messages).toHaveLength(0);
+    const answered = compareFeeds(first, { lectioMessages: null, assignments: null, feedback: [answer()] }, now + 1);
+    expect(answered.messages.map((m: { kind: string }) => m.kind)).toEqual(['feedback']);
+    const graded = compareFeeds(answered, { lectioMessages: null, assignments: null, feedback: [answer('10')] }, now + 2);
+    expect(graded.messages[0]).toMatchObject({ kind: 'feedback', item: { value: '10' } });
+    expect(compareFeeds(graded, { lectioMessages: null, assignments: null, feedback: [answer('10')] }, now + 3).messages).toHaveLength(2);
+  });
+});
+
 describe('deadline reminders', () => {
   const deadline = '2030-01-08T22:59:00.000Z'; // Tuesday 23:59 in Copenhagen
   const item = (patch = {}) => ({ id: '9', title: 'Rapport', href: 'h', deadline, delivered: false, description: '3a Fy · Frist: 8/1-2030 23:59', ...patch });

@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Popover } from 'radix-ui';
-import { Check, Link2, Plus, RotateCcw, X } from 'lucide-react';
+import { Check, Link2, Palette, Plus, RotateCcw, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useSettings } from '@/lib/settings';
 import { useLectioPage } from '@/lib/lectio/query';
 import { PATHS } from '@/lib/lectio/paths';
 import { readSchedule } from '@/lib/lectio/readers/schedule.js';
 import {
-  MAX_SUBJECT_LINKS, SUBJECT_COLOR_CHOICES, choicePreview, customSubjectName, defaultSubjectColor, makeSubjectLink, subjectColor, subjectKey, subjectLinks, withSubjectValue,
+  MAX_SUBJECT_LINKS, SUBJECT_COLOR_CHOICES, choicePreview, isOwnColor, customSubjectName, defaultSubjectColor, makeSubjectLink, subjectColor, subjectKey, subjectLinks, withSubjectValue,
 } from '@/lib/subjects';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -29,6 +29,42 @@ function Swatch({ color, selected, label, onClick }: { color: { bg: string; bar:
     >
       {selected && <Check className="size-3.5 text-white" strokeWidth={3} />}
     </button>
+  );
+}
+
+/** Any colour, through the browser's colour picker. Saved when the picker closes, not on every drag. */
+function OwnColor({ value, onChange }: { value: string | null; onChange: (hex: string) => void }) {
+  const [draft, setDraft] = useState(value ?? '#3b82f6');
+  useEffect(() => setDraft(value ?? '#3b82f6'), [value]);
+  // React's onChange fires on every input event; the native change event fires once, when the picker closes.
+  const input = useRef<HTMLInputElement>(null);
+  const save = useRef(onChange);
+  save.current = onChange;
+  useEffect(() => {
+    const el = input.current;
+    const done = () => el && save.current(el.value);
+    el?.addEventListener('change', done);
+    return () => el?.removeEventListener('change', done);
+  }, []);
+  return (
+    <label
+      title="Egen farve"
+      className={cn(
+        'relative flex size-7 cursor-pointer items-center justify-center rounded-full border-2 transition-transform focus-within:outline-2 focus-within:outline-accent hover:scale-110',
+        value ? 'border-fg' : 'border-transparent',
+      )}
+      style={{ background: value ? draft : 'conic-gradient(from 0deg, #ef4444, #f59e0b, #84cc16, #14b8a6, #3b82f6, #a855f7, #ef4444)' }}
+    >
+      {value ? <Check className="size-3.5 text-white" strokeWidth={3} /> : <Palette className="size-3.5 text-white" strokeWidth={2.5} />}
+      <input
+        type="color"
+        aria-label="Egen farve"
+        value={draft}
+        ref={input}
+        onChange={(e) => setDraft(e.target.value)}
+        className="absolute inset-0 size-full cursor-pointer opacity-0"
+      />
+    </label>
   );
 }
 
@@ -158,6 +194,7 @@ export function SubjectEditor({ hold, showColors = true }: { hold: string; showC
             {SUBJECT_COLOR_CHOICES.map((o) => (
               <Swatch key={o.id} color={choicePreview(o.id)} label={o.label} selected={chosen === o.id} onClick={() => setColor(o.id)} />
             ))}
+            <OwnColor value={isOwnColor(chosen) ? chosen! : null} onChange={setColor} />
           </div>
           <button
             type="button"

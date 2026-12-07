@@ -23,12 +23,13 @@ export const NOTICE_TYPES = [
   { type: 'message', label: 'Nye beskeder', on: true },
   { type: 'assignment', label: 'Nye opgaver', on: true },
   { type: 'deadline', label: 'Frister (24 og 2 timer før)', on: true },
+  { type: 'feedback', label: 'Svar på afleveringer', on: true },
   { type: 'grade', label: 'Nye karakterer', on: true },
   { type: 'absence', label: 'Nyt fravær', on: true },
   { type: 'digest', label: 'Din dag', on: false },
 ] as const;
 export type NoticeType = (typeof NOTICE_TYPES)[number]['type'];
-export type NoticeKind = 'changed' | 'cancelled' | 'removed' | 'restored' | 'room' | 'homework' | 'message' | 'assignment' | 'deadline' | 'grade' | 'absence' | 'digest';
+export type NoticeKind = 'changed' | 'cancelled' | 'removed' | 'restored' | 'room' | 'homework' | 'message' | 'assignment' | 'deadline' | 'feedback' | 'grade' | 'absence' | 'digest';
 
 export const typeOfKind = (kind: NoticeKind): NoticeType => (kind === 'removed' || kind === 'restored' ? 'cancelled' : kind);
 export function typeEnabled(prefs: Pick<SyncPrefs, 'types'>, type: NoticeType): boolean {
@@ -132,7 +133,7 @@ export interface FeedItem {
   /** Assignments: ISO deadline and whether it is handed in. */
   deadline?: string;
   delivered?: boolean;
-  /** Grades: the grade itself ("10") and its kind ("1.standpunkt"). */
+  /** Grades and answered assignments: the grade itself ("10"); grades also their kind ("1.standpunkt"). */
   value?: string;
   type?: string;
 }

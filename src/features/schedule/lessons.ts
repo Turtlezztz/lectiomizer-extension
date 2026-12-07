@@ -128,6 +128,16 @@ export function toLesson(raw: RawLesson): Lesson | null {
   };
 }
 
+/**
+ * The module's name for a schedule brick: its own title first when it has one
+ * ("Fællesforedrag"), then the holds in a quieter style. Long hold names
+ * (year-wide modules) would otherwise push the title out of sight.
+ */
+export function brickName(lesson: Pick<Lesson, 'name' | 'title' | 'holds' | 'private'>): { main: string; rest: string } {
+  if (lesson.private || !lesson.title || !lesson.holds.length) return { main: lesson.name, rest: '' };
+  return { main: lesson.title, rest: lesson.holds.map((h) => activeSubjectName(h) || h).join(', ') };
+}
+
 export function toLessons(raw: RawLesson[] | undefined): Lesson[] {
   return (raw || []).map(toLesson).filter((l): l is Lesson => !!l).sort((a, b) => a.startDate.getTime() - b.startDate.getTime() || b.endMin - a.endMin);
 }

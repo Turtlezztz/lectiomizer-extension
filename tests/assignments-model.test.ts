@@ -2,10 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { parseDocument } from '@/lib/lectio/client';
-import { readAssignments } from '@/lib/lectio/readers/assignments.js';
+import { isAnswered, readAssignments } from '@/lib/lectio/readers/assignments.js';
 import { readAssignment, readDocumentChooser } from '@/lib/lectio/readers/assignment.js';
 import {
-  checkboxTarget, displayName, documentLabel, exerciseId, groupAssignments, groupOf, hoursLabel, matches, splitStudentStatus,
+  checkboxTarget, displayName, documentLabel, exerciseId, groupAssignments, groupOf, hoursLabel, listGroupOf, matches, recentAnswers, splitHiddenAssignments, splitStudentStatus,
   type AssignmentItem,
 } from '@/features/assignments/model';
 
@@ -31,6 +31,39 @@ describe('assignment grouping', () => {
     const g = groupAssignments([a, b, c, d], now);
     expect(g.upcoming.map((x) => x.title)).toEqual(['b', 'a']);
     expect(g.delivered.map((x) => x.title)).toEqual(['d', 'c']);
+  });
+  it('splits hand-ins into a recent answer, waiting on the teacher and the rest', () => {
+    const href = (id: string) => `https://www.lectio.dk/lectio/1/ElevAflevering.aspx?exerciseid=${id}`;
+    const delivered = (id: string, over: Partial<AssignmentItem> = {}) => item({ href: href(id), statusKind: 'delivered', status: 'Afleveret', ...over });
+    const recent = new Set(['1']);
+    expect(listGroupOf(delivered('1', { grade: '7' }), now, recent)).toBe('answered');
+    expect(listGroupOf(delivered('2', { awaiting: 'Lærer' }), now, recent)).toBe('waiting');
+    expect(listGroupOf(delivered('3', { awaiting: 'Lærer', grade: '4' }), now, recent)).toBe('delivered');
+    expect(listGroupOf(delivered('4', { awaiting: 'Elev' }), now, recent)).toBe('delivered');
+    expect(listGroupOf(item({ href: href('1'), deadline: new Date(2026, 9, 9) }), now, recent)).toBe('missing');
+  });
+  it('knows when the teacher has answered a hand-in', () => {
+    expect(isAnswered(item({ statusKind: 'delivered', awaiting: 'Lærer' }))).toBe(false);
+    expect(isAnswered(item({ statusKind: 'delivered', awaiting: 'Lærer', grade: '10' }))).toBe(true);
+    expect(isAnswered(item({ statusKind: 'delivered', awaiting: 'Elev' }))).toBe(true);
+    expect(isAnswered(item({ statusKind: 'waiting', awaiting: 'Elev' }))).toBe(false);
+  });
+  it('takes the answers of the last week from the notifications', () => {
+    const day = 86_400_000;
+    const notices = [
+      { kind: 'feedback', createdAt: now.getTime() - 2 * day, item: { id: '1' } },
+      { kind: 'feedback', createdAt: now.getTime() - 8 * day, item: { id: '2' } },
+      { kind: 'grade', createdAt: now.getTime(), item: { id: '3' } },
+    ];
+    expect([...recentAnswers(notices, now)]).toEqual(['1']);
+  });
+  it('keeps hidden assignments apart by exerciseid', () => {
+    const a = item({ title: 'a', href: 'https://www.lectio.dk/lectio/1/ElevAflevering.aspx?exerciseid=7' });
+    const b = item({ title: 'b', href: 'https://www.lectio.dk/lectio/1/ElevAflevering.aspx?exerciseid=8' });
+    const c = item({ title: 'c', href: null });
+    const split = splitHiddenAssignments([a, b, c], ['8']);
+    expect(split.shown.map((x) => x.title)).toEqual(['a', 'c']);
+    expect(split.hidden.map((x) => x.title)).toEqual(['b']);
   });
   it('filters on text and hold', () => {
     const a = item({ title: 'Novelleanalyse', hold: '3a Da', note: 'PDF' });

@@ -56,6 +56,7 @@ const demoAccount: AccountState = {
       id: 'd0', kind: 'deadline', reminder: '24h', createdAt: t0 - 0.1 * h, read: false,
       item: { id: 'a1', title: 'Rapport om energi', href: 'https://www.lectio.dk/lectio/123/ElevAflevering.aspx?exerciseid=1001', description: '3a Fy · Frist: 27/11-2026 23:59', deadline: new Date(t0 + 20 * h).toISOString(), delivered: false },
     },
+    { id: 'd01', kind: 'feedback', createdAt: t0 - 3 * h, read: false, item: { id: '1002', title: 'Novelleanalyse', value: '7', href: 'https://www.lectio.dk/lectio/123/ElevAflevering.aspx?exerciseid=1002', description: '3a Da' } },
     { id: 'd00', kind: 'grade', createdAt: t0 - 0.2 * h, read: false, item: { id: 'g1', title: 'Dansk A, Skriftlig', value: '10', type: '1.standpunkt', href: 'https://www.lectio.dk/lectio/123/grades/grade_report.aspx' } },
     {
       id: 'd1', kind: 'changed', createdAt: t0 - 0.3 * h, read: false,
