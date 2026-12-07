@@ -3,7 +3,7 @@
 // installs per day (see countInstall()) and encrypted calendar feeds (feeds.ts).
 
 /** Burst limit: at most this many vote changes per teacher… */
-export const BURST_VOTES = 100;
+export const BURST_VOTES = 30;
 /** …per window of this length. */
 export const BURST_WINDOW_MS = 15 * 60_000;
 

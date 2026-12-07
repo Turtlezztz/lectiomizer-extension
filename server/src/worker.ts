@@ -1,4 +1,4 @@
-// The Cloudflare Worker: PUT /v1/vote, POST /v1/tally and POST /v1/tallies (teachers and rooms), POST /v1/install
+// The Cloudflare Worker: PUT /v1/vote, POST /v1/session (Turnstile, see session.ts), POST /v1/tally and POST /v1/tallies (teachers and rooms), POST /v1/install
 // (the extension counts a new install), GET /v1/stats (the website reads the count), and the
 // calendar feeds: PUT and DELETE /v1/feed (the extension) and GET /v1/feed/<token>.ics (a
 // calendar app). Nothing else, plus a daily Cron Trigger (scheduled) that deletes votes older
@@ -7,7 +7,8 @@
 // stored or logged; client IPs only reach the in-memory rate limiter.
 import { BURST_VOTES, MIN_VOTES, ROOM_MIN_VOTES, bump, countInstall, today, expireVotes, installTotal, migrate, setVote, tallies, tally, type D1Database, type Tally } from './db.ts';
 import { roomKey, safeEqual, teacherKey, voterKey } from './keys.ts';
-import { clientHash, RateLimiter } from './rate-limit.ts';
+import { clientHash, DistinctLimiter, RateLimiter } from './rate-limit.ts';
+import { checkSession, makeSession, SESSION_HEADER, turnstileMode, verifyTurnstile } from './session.ts';
 import { deleteFeed, expireFeeds, MAX_ICS, parseFeed, parseFeedKeys, putFeed, readFeed } from './feeds.ts';
 import { parseIds, parseMany, parseVote, type Ids } from './validate.ts';
 
@@ -20,7 +21,18 @@ export interface Env {
   /** Optional: comma-separated origins, `*` at the end as a wildcard. */
   ALLOWED_ORIGINS?: string;
   RATE_PER_MINUTE?: string;
+  /** Votes per IPv4 address per hour. A whole school often shares one. */
   VOTES_PER_HOUR?: string;
+  /** Votes per IPv6 address per hour. Each device has its own address. */
+  VOTES_PER_HOUR_V6?: string;
+  /** Different students one IPv4 address may vote as per day (a school shares one). */
+  STUDENTS_PER_IP?: string;
+  /** Different students one IPv6 address may vote as per day (one device). */
+  STUDENTS_PER_IP_V6?: string;
+  /** Turnstile for votes: off (default), optional or required (see session.ts). */
+  TURNSTILE?: string;
+  /** Secret: the Turnstile widget's secret key. Without it Turnstile is off. */
+  TURNSTILE_SECRET?: string;
   INSTALLS_PER_HOUR?: string;
   /** Feed uploads per IP per hour. A school shares one IP, and each student uploads after each change. */
   FEEDS_PER_HOUR?: string;
@@ -39,7 +51,14 @@ const MAX_MANY_BODY = 1024;
 /** PUT /v1/feed: the .ics plus JSON escaping (CRLF and the .ics's own backslashes). */
 const MAX_FEED_BODY = Math.ceil(MAX_ICS * 1.3) + 256;
 const FEED_PATH = /^\/v1\/feed\/([A-Za-z0-9_-]{43})\.ics$/;
-const ROUTES = new Set(['PUT /v1/vote', 'POST /v1/tally', 'POST /v1/tallies', 'POST /v1/install', 'PUT /v1/feed', 'DELETE /v1/feed']);
+/** POST /v1/session carries a Turnstile token (at most 2048 characters). */
+const MAX_SESSION_BODY = 2300;
+/** Different students one Turnstile session may vote as. */
+export const STUDENTS_PER_SESSION = 2;
+/** Votes per Turnstile session per hour (the session's lifetime). */
+export const VOTES_PER_SESSION = 60;
+const DAY_MS = 24 * 60 * 60_000;
+const ROUTES = new Set(['PUT /v1/vote', 'POST /v1/session', 'POST /v1/tally', 'POST /v1/tallies', 'POST /v1/install', 'PUT /v1/feed', 'DELETE /v1/feed']);
 
 /** Exact origins, or a prefix ending in * (moz-extension://* — Firefox ids are random per install). */
 export const originAllowed = (origin: string, allowed: string[]) => allowed.some((a) => (a.endsWith('*') ? origin.startsWith(a.slice(0, -1)) : origin === a));
@@ -49,9 +68,15 @@ const int = (value: string | undefined, fallback: number) => {
   return Number.isInteger(n) && n > 0 ? n : fallback;
 };
 
-export function createWorker() {
+/** Tests pass a stand-in for Cloudflare's siteverify. */
+export function createWorker({ turnstileFetch }: { turnstileFetch?: typeof fetch } = {}) {
   let calls: RateLimiter | null = null;
   let votes: RateLimiter | null = null;
+  let votesV6: RateLimiter | null = null;
+  let sessions: RateLimiter | null = null;
+  const sessionVotes = new RateLimiter(VOTES_PER_SESSION, 60 * 60_000);
+  const studentsPerIp = new DistinctLimiter(DAY_MS);
+  const studentsPerSession = new DistinctLimiter(60 * 60_000);
   let installs: RateLimiter | null = null;
   let feeds: RateLimiter | null = null;
   let migrated: Promise<void> | null = null;
@@ -82,7 +107,7 @@ export function createWorker() {
       const origin = request.headers.get('Origin');
       const cors: Record<string, string> =
         origin && originAllowed(origin, allowed)
-          ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'PUT, POST, DELETE', 'Access-Control-Allow-Headers': `Content-Type, ${KEY_HEADER}`, 'Access-Control-Max-Age': '86400', Vary: 'Origin' }
+          ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'PUT, POST, DELETE', 'Access-Control-Allow-Headers': `Content-Type, ${KEY_HEADER}, ${SESSION_HEADER}`, 'Access-Control-Max-Age': '86400', Vary: 'Origin' }
           : {};
       const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors } });
       const route = `${request.method} ${url.pathname}`;
@@ -141,7 +166,10 @@ export function createWorker() {
 
       calls ??= new RateLimiter(int(env.RATE_PER_MINUTE, 60), 60_000);
       votes ??= new RateLimiter(int(env.VOTES_PER_HOUR, 20), 60 * 60_000);
-      const client = await clientHash(request.headers.get('CF-Connecting-IP') ?? 'unknown');
+      votesV6 ??= new RateLimiter(int(env.VOTES_PER_HOUR_V6, 30), 60 * 60_000);
+      const ip = request.headers.get('CF-Connecting-IP');
+      const v6 = !!ip?.includes(':');
+      const client = await clientHash(ip ?? 'unknown');
       if (!calls.hit(client)) return json({ error: 'rate_limited' }, 429);
 
       // A new install: no body, nothing stored but today's count. A whole class may install
@@ -159,7 +187,7 @@ export function createWorker() {
         }
       }
 
-      const maxBody = route === 'PUT /v1/feed' ? MAX_FEED_BODY : route === 'POST /v1/tallies' ? MAX_MANY_BODY : MAX_BODY;
+      const maxBody = route === 'PUT /v1/feed' ? MAX_FEED_BODY : route === 'POST /v1/session' ? MAX_SESSION_BODY : route === 'POST /v1/tallies' ? MAX_MANY_BODY : MAX_BODY;
       if (Number(request.headers.get('Content-Length') ?? 0) > maxBody) return json({ error: 'too_large' }, 413);
       const text = await request.text();
       if (text.length > maxBody) return json({ error: 'too_large' }, 413);
@@ -168,6 +196,23 @@ export function createWorker() {
         body = JSON.parse(text);
       } catch {
         return json({ error: 'invalid' }, 400);
+      }
+
+      const turnstile = turnstileMode(env.TURNSTILE, env.TURNSTILE_SECRET);
+      // A Turnstile token from website/verify.html, traded for a signed session (session.ts).
+      if (route === 'POST /v1/session') {
+        if (turnstile === 'off') return json({ error: 'turnstile_off' }, 503);
+        const token = (body as { token?: unknown } | null)?.token;
+        if (typeof token !== 'string' || !token || token.length > 2048) return json({ error: 'invalid' }, 400);
+        sessions ??= new RateLimiter(30, 60 * 60_000);
+        if (!sessions.hit(client)) return json({ error: 'rate_limited' }, 429);
+        try {
+          if (!(await verifyTurnstile(env.TURNSTILE_SECRET!, token, ip, url.hostname, turnstileFetch))) return json({ error: 'turnstile' }, 403);
+          return json(await makeSession(env.PEPPER));
+        } catch (error) {
+          console.error(`Fejl: ${(error as Error)?.name ?? 'ukendt'}`);
+          return json({ error: 'server' }, 500);
+        }
       }
 
       // Calendar feeds (feeds.ts). The token and write key are dropped after the call.
@@ -223,7 +268,15 @@ export function createWorker() {
 
         const input = parseVote(body);
         if (!input) return json({ error: 'invalid' }, 400);
-        if (!votes.hit(client)) return json({ error: 'rate_limited' }, 429);
+        // Turnstile: a sent session must be valid; without one, only while it isn't required.
+        const sent = request.headers.get(SESSION_HEADER);
+        const session = sent && turnstile !== 'off' ? await checkSession(env.PEPPER, sent) : null;
+        if ((sent && turnstile !== 'off' && !session) || (turnstile === 'required' && !session)) return json({ error: 'session' }, 401);
+        if (!(v6 ? votesV6 : votes).hit(client)) return json({ error: 'rate_limited' }, 429);
+        // One device votes as one student. Many made-up elev-ids from one IP or session is ballot stuffing.
+        const student = await clientHash(`student:${input.schoolId}:${input.studentId}`);
+        if (!studentsPerIp.hit(client, student, v6 ? int(env.STUDENTS_PER_IP_V6, 3) : int(env.STUDENTS_PER_IP, 100))) return json({ error: 'rate_limited' }, 429);
+        if (session && (!sessionVotes.hit(session) || !studentsPerSession.hit(session, student, STUDENTS_PER_SESSION))) return json({ error: 'session' }, 401);
         const { tKey, vKey } = await keysOf(input);
         const current = await tally(env.DB, tKey, vKey);
         if ('optedOut' in current) return json({ optedOut: true }, 403);

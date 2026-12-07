@@ -3,6 +3,7 @@
 // server hashes them at once. On by default, but nothing is sent until the
 // browser has granted the host permission, which is asked for in a click.
 import { extApi, isExtension } from './storage';
+import { turnstileToken } from './turnstile';
 import { VOTES_API, VOTES_ORIGINS } from './votes-host';
 
 export { VOTES_ORIGINS };
@@ -61,11 +62,11 @@ export function applyVote(tally: Tally, value: VoteValue): Tally {
 const ID = /^\d{1,15}$/;
 export const validIds = (ids: Partial<VoteIds>): ids is VoteIds => /^\d{1,6}$/.test(ids.schoolId ?? '') && ID.test(ids.teacherId ?? '') && ID.test(ids.studentId ?? '');
 
-const request = (method: 'PUT' | 'POST', path: string, body: object) =>
+const request = (method: 'PUT' | 'POST', path: string, body: object, headers: Record<string, string> = {}) =>
   // ?hidden=1: this version understands score: null (older ones get 0 instead).
   fetch(`${VOTES_API}${path}?hidden=1`, {
     method,
-    headers: { 'Content-Type': 'application/json', 'X-Lectiomizer-Key': CLIENT_KEY },
+    headers: { 'Content-Type': 'application/json', 'X-Lectiomizer-Key': CLIENT_KEY, ...headers },
     body: JSON.stringify(body),
     credentials: 'omit',
     cache: 'no-store',
@@ -73,10 +74,15 @@ const request = (method: 'PUT' | 'POST', path: string, body: object) =>
     signal: AbortSignal.timeout(10_000),
   });
 
-async function call(method: 'PUT' | 'POST', path: string, body: object): Promise<Tally> {
-  const response = await request(method, path, body);
+/** The server turned the Turnstile session away (missing, expired or used up). */
+class SessionError extends Error {}
+
+async function call(method: 'PUT' | 'POST', path: string, body: object, headers?: Record<string, string>): Promise<Tally> {
+  const response = await request(method, path, body, headers);
+  const json = await response.json().catch(() => null);
+  if (response.status === 401 && (json as { error?: unknown } | null)?.error === 'session') throw new SessionError('Bedømmelser: bekræftelse mangler');
   // 403 with { optedOut: true } is an answer too (a vote on a teacher who opted out).
-  const tally = parseTally(await response.json().catch(() => null));
+  const tally = parseTally(json);
   if (!tally || (!response.ok && !('optedOut' in tally))) throw new Error(`Bedømmelser: ${response.status}`);
   return tally;
 }
@@ -99,8 +105,52 @@ export async function fetchTallies({ schoolId, studentId, kind }: Omit<VoteIds, 
   return out;
 }
 
-/** 0 removes the vote. Answers with the new tally. */
-export const castVote = (ids: VoteIds, value: VoteValue) => call('PUT', '/v1/vote', { ...idsBody(ids), value });
+const SESSION_HEADER = 'X-Lectiomizer-Session';
+/** The Turnstile session from POST /v1/session (server/src/session.ts), kept while this page is open. */
+let session: { value: string; expiresAt: number } | null = null;
+let pendingSession: Promise<string | null> | null = null;
+
+/** A valid session, getting a new one through Turnstile when needed. null when that fails: the server decides whether a vote without one is allowed. */
+function getSession(): Promise<string | null> {
+  if (session && session.expiresAt - Date.now() > 60_000) return Promise.resolve(session.value);
+  if (typeof document === 'undefined') return Promise.resolve(null);
+  return (pendingSession ??= (async () => {
+    try {
+      const token = await turnstileToken();
+      const response = await fetch(`${VOTES_API}/v1/session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Lectiomizer-Key': CLIENT_KEY },
+        body: JSON.stringify({ token }),
+        credentials: 'omit',
+        cache: 'no-store',
+        referrerPolicy: 'no-referrer',
+        signal: AbortSignal.timeout(10_000),
+      });
+      const json = (await response.json().catch(() => null)) as { session?: unknown; expiresAt?: unknown } | null;
+      if (!response.ok || typeof json?.session !== 'string' || typeof json.expiresAt !== 'number') return null;
+      session = { value: json.session, expiresAt: json.expiresAt };
+      return session.value;
+    } catch {
+      return null;
+    } finally {
+      pendingSession = null;
+    }
+  })());
+}
+
+/** 0 removes the vote. Answers with the new tally. Asks Turnstile for a new session once if the server turns the old one away. */
+export async function castVote(ids: VoteIds, value: VoteValue): Promise<Tally> {
+  const body = { ...idsBody(ids), value };
+  for (let attempt = 0; ; attempt++) {
+    const sent = await getSession();
+    try {
+      return await call('PUT', '/v1/vote', body, sent ? { [SESSION_HEADER]: sent } : {});
+    } catch (error) {
+      if (attempt || !(error instanceof SessionError)) throw error;
+      session = null;
+    }
+  }
+}
 
 /** Whether the browser lets the extension reach the server (and, in Firefox, send the elev-id). */
 export async function hasVotesPermissions(): Promise<boolean> {

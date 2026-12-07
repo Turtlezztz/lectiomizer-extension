@@ -40,11 +40,11 @@ export function fakeD1(sqlite = new DatabaseSync(':memory:')): D1Database & { sq
   };
 }
 
-export function setup(vars: Partial<Env> = {}) {
+export function setup(vars: Partial<Env> = {}, turnstileFetch?: typeof fetch) {
   const db = fakeD1();
-  const worker = createWorker();
+  const worker = createWorker({ turnstileFetch });
   let ip = '10.0.0.1';
-  const env: Env = { DB: db, PEPPER, CLIENT_KEY, VOTES_PER_HOUR: '1000', RATE_PER_MINUTE: '1000', ...vars };
+  const env: Env = { DB: db, PEPPER, CLIENT_KEY, VOTES_PER_HOUR: '1000', VOTES_PER_HOUR_V6: '1000', STUDENTS_PER_IP: '1000', STUDENTS_PER_IP_V6: '1000', RATE_PER_MINUTE: '1000', ...vars };
   const call = (method: string, path: string, body: unknown, headers: Record<string, string | null> = {}) => {
     const h: Record<string, string> = {};
     for (const [k, v] of Object.entries({ 'Content-Type': 'application/json', Origin: ORIGIN, 'X-Lectiomizer-Key': CLIENT_KEY, 'CF-Connecting-IP': ip, ...headers })) if (v !== null) h[k] = v;

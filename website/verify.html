@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Lectiomizer – bekræftelse</title>
+  <!-- Shown in a frame by the extension before a vote (src/lib/turnstile.ts). The Turnstile
+       token goes only to an extension page that asked for it, and the server trades it for
+       a short session (server/src/session.ts). -->
+  <style>html, body { margin: 0; background: transparent; overflow: hidden; }</style>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=lectiomizerTurnstile&render=explicit" async defer></script>
+</head>
+<body>
+  <div id="widget"></div>
+  <script>
+    const EXTENSION = /^(chrome-extension|moz-extension|safari-web-extension):\/\/[A-Za-z0-9-]+$/;
+    let asker = null;
+    let queued = [];
+    const send = (message) => {
+      if (asker) parent.postMessage(message, asker);
+      else queued.push(message);
+    };
+    addEventListener('message', (event) => {
+      if (event.source !== parent || event.data !== 'lectiomizer-turnstile' || !EXTENSION.test(event.origin)) return;
+      asker = event.origin;
+      for (const message of queued) parent.postMessage(message, asker);
+      queued = [];
+    });
+    window.lectiomizerTurnstile = () => {
+      turnstile.render('#widget', {
+        sitekey: '0x4AAAAAAGk76BT-uy3xFzhN',
+        action: 'vote',
+        appearance: 'interaction-only',
+        // The extension says which theme the app uses (src/lib/turnstile.ts).
+        theme: ['light', 'dark'].includes(new URLSearchParams(location.search).get('theme')) ? new URLSearchParams(location.search).get('theme') : 'auto',
+        language: 'da',
+        callback: (token) => send({ type: 'lectiomizer-turnstile', token }),
+        'before-interactive-callback': () => send({ type: 'lectiomizer-turnstile', interactive: true }),
+        'error-callback': () => { send({ type: 'lectiomizer-turnstile', error: true }); return true; },
+        'expired-callback': () => send({ type: 'lectiomizer-turnstile', error: true }),
+      });
+    };
+  </script>
+</body>
+</html>
