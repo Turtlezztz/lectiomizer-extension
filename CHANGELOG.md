@@ -5,6 +5,10 @@ Det, eleverne ser i "Nyt i Lectiomizer" efter en opdatering (src/features/whatsn
 hvad de kan nu, som de ikke kunne før, én linje pr. punkt. Udelad ting, de ikke mærker (hjemmesiden,
 serveren, refaktorering, tests).
 
+## 2.3.1
+
+- Bedømmelser af lærere og lokaler er nu beskyttet mod snyd. En sjælden gang skal du lige bekræfte, at du er et menneske, før din stemme tæller.
+
 ## 2.3.0
 
 - Nyt: Læs dine iBøger fra ibog.dk, Systime, Gyldendal og Praxis direkte i Lectiomizer under Bøger – log ind med Unilogin.
