@@ -5,6 +5,13 @@ Det, eleverne ser i "Nyt i Lectiomizer" efter en opdatering (src/features/whatsn
 hvad de kan nu, som de ikke kunne før, én linje pr. punkt. Udelad ting, de ikke mærker (hjemmesiden,
 serveren, refaktorering, tests).
 
+## 2.3.0
+
+- Nyt: Læs dine iBøger fra ibog.dk, Systime, Gyldendal og Praxis direkte i Lectiomizer under Bøger – log ind med Unilogin.
+- Du kan søge i dine bøger og se alle bogens opgaver samlet ét sted.
+- Nyt (preview): Assistenten kan nu bruge din egen API-nøgle fra fx OpenAI, Gemini, Anthropic eller OpenRouter under Indstillinger.
+- Lokalers bedømmelser vises nu med det samme, uden at der først skal være 5 stemmer.
+
 ## 2.2.15
 
 - Du kan nu give skolens lokaler 👍 eller 👎, ligesom lærerne – på lokalets side, i lokalekortet og i lokalelisten.
