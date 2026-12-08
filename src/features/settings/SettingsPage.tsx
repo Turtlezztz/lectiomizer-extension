@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Bell, CalendarDays, HardDrive, Trash2, Check, CheckCircle2, CirclePause, Copy, ExternalLink, KeyRound, Loader2, MessageSquare, LogOut, Monitor, Moon, Palette, Plug, RefreshCw, School, ShieldCheck, Sparkles, Sun, ThumbsUp, TriangleAlert } from 'lucide-react';
+import { Bell, CalendarDays, HardDrive, Trash2, Check, CheckCircle2, CirclePause, Copy, ExternalLink, KeyRound, Library, Loader2, MessageSquare, LogOut, Monitor, Moon, Palette, Plug, RefreshCw, School, ShieldCheck, Sparkles, Sun, ThumbsUp, TriangleAlert } from 'lucide-react';
 import { Page, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,8 @@ import { Select } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
 import { Badge } from '@/components/ui/badge';
-import { roomVotesOn, teacherVotesOn, useSettings } from '@/lib/settings';
+import { roomVotesOn, studienetOn, teacherVotesOn, useSettings } from '@/lib/settings';
+import { useStudienetAccess } from '@/features/studienet/StudienetRelated';
 import { originalLectioUrl } from '@/lib/takeover';
 import { extApi, isExtension } from '@/lib/storage';
 import { fmtTime, relativeDay } from '@/lib/format';
@@ -375,6 +376,34 @@ function TeacherVotesSettings() {
   );
 }
 
+function StudienetSettings() {
+  const { settings, update } = useSettings();
+  const { grant } = useStudienetAccess();
+  const [error, setError] = useState('');
+  const on = studienetOn(settings);
+  const toggle = async (next: boolean) => {
+    setError('');
+    // In the click: the extension needs permission to search studienet.dk.
+    if (next && isExtension && !(await grant())) return setError('Lectiomizer skal have lov til at søge på studienet.dk for at vise relaterede artikler.');
+    update({ studienet: next });
+  };
+  return (
+    <Section icon={<Library />} title="Studienet.dk" description="Find noter og artikler om det, du har for, med studienet.dks egen søgning.">
+      <Row
+        label="Relateret på studienet.dk"
+        hint={on ? 'Slået til. Du ser relaterede artikler på moduler, opgaver, lektier og i iBøger.' : 'Slået fra. Du ser ingen forslag fra studienet.dk.'}
+      >
+        <Switch label="Relateret på studienet.dk" checked={on} onChange={(next) => void toggle(next)} />
+      </Row>
+      <div className="flex items-start gap-2 bg-surface-2/60 px-5 py-3 text-[12.5px] leading-relaxed text-fg-muted">
+        <ShieldCheck className="mt-[3px] size-3.5 shrink-0" />
+        <p>Lectiomizer sender kun modulets, opgavens eller sidens titel og faget til studienet.dks søgning – aldrig dit navn, dit login eller andet fra Lectio. Mange artikler på studienet.dk kræver et abonnement.</p>
+      </div>
+      {error && <div className="bg-danger-soft px-5 py-3 text-[13px] text-danger-soft-fg">{error}</div>}
+    </Section>
+  );
+}
+
 function AssistantSettings() {
   const account = useChatAccount();
   const [busy, setBusy] = useState(false);
@@ -700,6 +729,7 @@ export default function SettingsPage() {
           </Row>
         </Section>
         <TeacherVotesSettings />
+        <StudienetSettings />
         {/* The technical integrations last, so everyday settings stay at the top. */}
         <AssistantSettings />
         <McpSettings />

@@ -21,6 +21,7 @@ import { useBook, useBookPage, useFavorites, useHighlights, useProgress, useRead
 import { IbogAccessCard } from './IBooks';
 import { CloseButton, HighlightPopover, SettingsMenu, SidePanel, SpeechBar, type PanelTab, type Pop } from './ReaderTools';
 import { useReadAloud } from './speech';
+import { StudienetRelated } from '@/features/studienet/StudienetRelated';
 
 const FONT_FAMILY: Record<ReaderSettings['font'], string> = {
   sans: 'inherit',
@@ -328,6 +329,13 @@ export default function ReaderPage() {
                     </a>
                     .
                   </p>
+                )}
+                {pageId !== book.data?.frontId && page.data.blocks.length > 0 && (
+                  <StudienetRelated
+                    className="mt-10"
+                    topics={[page.data.title, ...page.data.crumbs.slice(1, -1).map((c) => c.title).reverse(), book.data?.title]}
+                    subjects={[book.data?.title]}
+                  />
                 )}
                 {pageId === book.data?.frontId && flat.length > 0 && (
                   <Card className="mt-8 p-3">

@@ -24,6 +24,7 @@ import { groupByDay, type HomeworkData, type HomeworkRow } from './model';
 import { homeworkKey, mergeTodos, type PlanDay, type Todo } from './todo-model';
 import { useHideDone, useHomeworkTicks, useTodos } from './store';
 import { CheckButton, TodoForm } from './parts';
+import { StudienetRelated } from '@/features/studienet/StudienetRelated';
 
 const read = readHomework as (doc: Document) => HomeworkData;
 
@@ -239,6 +240,7 @@ function HomeworkBody({ row, absid }: { row: HomeworkRow; absid: string | null }
           <p className="min-w-0 text-[13.5px] whitespace-pre-line text-fg">{note}</p>
         </aside>
       )}
+      <StudienetRelated variant="inline" topics={[row.lesson.title, ...(activity?.phases.map((p) => p.label) ?? [])]} subjects={row.lesson.holds} className="mt-3" />
     </div>
   );
 }

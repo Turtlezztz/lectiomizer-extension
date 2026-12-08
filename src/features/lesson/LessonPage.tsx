@@ -26,6 +26,7 @@ import { LessonTabs } from './LessonTabs';
 import { People } from '@/features/people/PersonPopover';
 import { Rooms } from '@/features/rooms/RoomPopover';
 import { dateFromShort } from '@/features/rooms/room';
+import { StudienetRelated } from '@/features/studienet/StudienetRelated';
 
 export default function LessonPage() {
   const { id = '' } = useParams();
@@ -219,6 +220,8 @@ function LessonContent({ loaded, href }: { loaded: Loaded<ActivityData>; href: s
           <EmptyState icon={<BookOpen />} title="Intet indhold" description={data.empty || 'Der er ikke lagt lektier eller materialer på denne lektion.'} />
         </Card>
       )}
+
+      <StudienetRelated topics={[lesson?.title, ...data.phases.map((p) => p.label)]} subjects={lesson?.holds} />
 
       {extras.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-[12.5px]">

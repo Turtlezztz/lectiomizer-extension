@@ -24,6 +24,7 @@ import { HandInCard, HandInClosed } from './HandInCard';
 import { GroupCard } from './GroupCard';
 import { Person } from '@/features/people/PersonPopover';
 import { usePinnedCountdowns } from '@/features/home/personal';
+import { StudienetRelated } from '@/features/studienet/StudienetRelated';
 
 const read = readAssignment as (doc: Document) => AssignmentData;
 
@@ -130,6 +131,7 @@ function AssignmentDetail({ id, loaded, lectioUrl }: { id: string; loaded: Loade
         <aside className="min-w-0 space-y-5">
           <Details data={data} absence={absence} me={me} />
           {data.group && <GroupCard group={data.group} mutate={groupAction.mutateAsync} pending={groupAction.isPending} error={groupAction.error} busy={busy} />}
+          <StudienetRelated topics={[data.title]} subjects={[hold]} />
         </aside>
       </div>
     </div>

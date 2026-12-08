@@ -37,12 +37,18 @@ export interface Settings {
   teacherVotes?: boolean;
   /** Anonymous 👍/👎 on rooms, the same way. On unless turned off (see roomVotesOn). */
   roomVotes?: boolean;
+  /** "Relateret på studienet.dk" on lessons, assignments, homework and books. On unless turned off; still needs the host permission. */
+  studienet?: boolean;
+  /** "Relateret på studienet.dk" is folded in to its heading (on every page at once). */
+  studienetCollapsed?: boolean;
 }
 
 /** Teacher ratings are on unless the student turned them off. */
 export const teacherVotesOn = (settings: Pick<Settings, 'teacherVotes'>) => settings.teacherVotes !== false;
 /** Room ratings are on unless the student turned them off. */
 export const roomVotesOn = (settings: Pick<Settings, 'roomVotes'>) => settings.roomVotes !== false;
+/** "Relateret på studienet.dk" is shown unless the student turned it off. */
+export const studienetOn = (settings: Pick<Settings, 'studienet'>) => settings.studienet !== false;
 
 // Outside the extension (dev harness) the fixtures belong to a demo school.
 const DEFAULTS: Settings = { school: isExtension ? null : { id: '123', name: 'Demo Gymnasium' }, theme: 'system', sidebarCollapsed: false, subjectColors: {}, messageSignature: true };
