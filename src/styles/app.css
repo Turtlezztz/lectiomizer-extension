@@ -171,6 +171,8 @@ html.density-compact { --spacing: 0.215rem; }
   .prose-book .ib-images img { @apply mx-auto rounded-md bg-white; }
   .prose-book figure { @apply my-5; }
   .prose-book figcaption { @apply mt-2 text-center text-[13px] leading-snug text-fg-muted; }
+  .prose-book .ib-video-source { @apply mt-1.5 inline-flex items-center gap-1 text-[12px] text-fg-subtle no-underline hover:text-fg-muted; }
+  .prose-book .ib-video + figcaption { @apply mt-1; }
   .prose-book .ib-credits { @apply mt-2 text-[12px] text-fg-subtle; }
   .prose-book .ib-credits p { @apply my-0 inline; }
   .prose-book sub, .prose-book sup { @apply text-[0.75em]; }

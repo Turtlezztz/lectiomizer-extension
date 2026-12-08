@@ -4,6 +4,7 @@
 // book kept inside the reader and formulas (SVG images) kept in line.
 
 import type { RawElement, RawPage } from './client';
+import { videoFor, type BookVideo } from './video';
 
 export type Tone = 'assignment' | 'example' | 'rule' | 'definition' | 'facts' | 'overview' | 'source' | 'box';
 
@@ -18,7 +19,7 @@ export interface BookImage {
 export type Block =
   | { kind: 'text'; id: number; header: string; html: string; images: BookImage[]; imagesBelow: boolean; tone: Tone | null; credits: string }
   | { kind: 'image'; id: number; header: string; label: string; caption: string; images: BookImage[]; credits: string }
-  | { kind: 'embed'; id: number; header: string; url: string; credits: string }
+  | { kind: 'embed'; id: number; header: string; url: string; video: BookVideo | null; label: string; caption: string; credits: string }
   | { kind: 'group'; id: number; header: string; tone: Tone | null; children: Block[]; credits: string };
 
 export interface ReaderPage {
@@ -215,7 +216,10 @@ function toBlock(el: RawElement, host: string): Block | null {
     }
     case 'systime_embed_pi1': {
       const url = absolute(String(c.url || ''), host);
-      return url ? { kind: 'embed', id: el.id, header, url, credits: credit } : null;
+      if (!url) return null;
+      const meta = c.imageMetaData || {};
+      const caption = [c.elementMetaData?.caption, meta.imagecaption].map((x) => (typeof x === 'string' ? inlineHtml(x, host) : '')).find(Boolean) || '';
+      return { kind: 'embed', id: el.id, header, url, video: videoFor(url, String(c.template || '')), label: String(meta.medialabels || ''), caption, credits: credit };
     }
     case 'systimenews_newsfeed':
     case 'menu_subpages':

@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmbedView } from '@/components/LinkEmbeds';
 import { embedFor } from '@/components/embeds';
+import { BookVideoView } from './BookVideo';
 import { flattenToc, type TocNode } from '@/lib/ibog/client';
 import { TONE_LABEL, type Block, type BookImage, type Tone } from '@/lib/ibog/render';
 import { colorHex, type Highlight } from '@/lib/ibog/services';
@@ -566,19 +567,27 @@ function BlockView({ block: b }: { block: Block }) {
         </figure>
       );
     case 'embed': {
-      const embed = embedFor(b.url, b.header.replace(/<[^>]+>/g, ''));
+      const title = b.header.replace(/<[^>]+>/g, '');
+      const embed = b.video ? null : embedFor(b.url, title);
       return (
-        <div data-cid={b.id} className="ib-embed">
+        <figure data-cid={b.id} className="ib-embed">
           {b.header && <Header html={b.header} tone={null} level={3} />}
-          {embed ? (
+          {b.video ? (
+            <BookVideoView video={b.video} title={title} />
+          ) : embed ? (
             <EmbedView embed={embed} />
           ) : (
             <a href={b.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5">
               <ExternalLink className="size-4" /> {new URL(b.url).hostname.replace(/^www\./, '')}
             </a>
           )}
+          {(b.label || b.caption) && (
+            <figcaption>
+              {b.label && <strong>{b.label}</strong>} {b.caption && <span data-hl-root="" dangerouslySetInnerHTML={{ __html: b.caption }} />}
+            </figcaption>
+          )}
           <Credits html={b.credits} />
-        </div>
+        </figure>
       );
     }
     case 'text': {
