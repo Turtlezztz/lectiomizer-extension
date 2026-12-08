@@ -212,3 +212,20 @@ html.density-compact { --spacing: 0.215rem; }
   .prose-book .ib-facts, .prose-book .ib-overview { @apply bg-surface-2; }
   .prose-book .ib-source-text { @apply bg-surface; }
 }
+
+/* Lectio Wrapped (src/features/wrapped/Story.tsx). */
+@keyframes wr-rise { from { opacity: 0; transform: translateY(28px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes wr-pop { 0% { opacity: 0; transform: scale(0.6) rotate(-6deg); } 70% { opacity: 1; transform: scale(1.04) rotate(1deg); } 100% { opacity: 1; transform: none; } }
+@keyframes wr-float { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(8%, -6%) scale(1.12); } }
+@keyframes wr-grow-x { from { transform: scaleX(0); } }
+@keyframes wr-grow-y { from { transform: scaleY(0); } }
+@keyframes wr-spin { to { transform: rotate(360deg); } }
+.wr-rise { animation: wr-rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.wr-pop { animation: wr-pop 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.wr-grow-x { transform-origin: left; animation: wr-grow-x 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.wr-grow-y { transform-origin: bottom; animation: wr-grow-y 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.wr-float { animation: wr-float 11s ease-in-out infinite; }
+.wr-spin { animation: wr-spin 60s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .wr-rise, .wr-pop, .wr-grow-x, .wr-grow-y, .wr-float, .wr-spin { animation: none; }
+}

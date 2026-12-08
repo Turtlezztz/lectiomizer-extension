@@ -71,6 +71,27 @@ export interface LessonStats {
   topSubject: { subject: string; count: number; hours: number } | null;
   topRoom: { room: string; count: number } | null;
   topTeacher: { name: string; count: number } | null;
+  /** Held lessons Lectio marked as changed. */
+  changed: number;
+  /** Hours that were cancelled. */
+  cancelledHours: number;
+  /** Up to five subjects with the most hours. */
+  topSubjects: { subject: string; count: number; hours: number }[];
+  /** Up to three teachers seen most often. */
+  topTeachers: { name: string; count: number }[];
+  subjectCount: number;
+  teacherCount: number;
+  roomCount: number;
+  /** Held lessons that started before 9:00. */
+  early: number;
+  /** Days with at least one held lesson. */
+  days: number;
+  /** The day with the most held lessons. */
+  longestDay: { date: string; count: number; from: string; to: string } | null;
+  /** Hours per weekday, Monday first (Saturday/Sunday left out). */
+  weekdays: number[];
+  /** Hours per calendar month, in order. */
+  months: { year: number; month: number; hours: number }[];
 }
 
 export function lessonStats(lessons: SlimLesson[], now = new Date()): LessonStats {
@@ -84,6 +105,12 @@ export function lessonStats(lessons: SlimLesson[], now = new Date()): LessonStat
   const subjectMinutes = new Map<string, number>();
   const rooms = new Map<string, number>();
   const teachers = new Map<string, number>();
+  let changed = 0;
+  let cancelledMinutes = 0;
+  let early = 0;
+  const perDay = new Map<string, { count: number; from: number; to: number }>();
+  const weekdayMinutes = [0, 0, 0, 0, 0];
+  const monthMinutes = new Map<string, number>();
   for (const l of lessons) {
     const key = l.id || `${l.start}|${l.holds.join()}`;
     if (seen.has(key)) continue;
@@ -97,11 +124,24 @@ export function lessonStats(lessons: SlimLesson[], now = new Date()): LessonStat
     if (l.status === 'cancelled') {
       cancelled++;
       bump(cancelledBy, subject);
+      cancelledMinutes += Math.max(0, (end.getTime() - start.getTime()) / 60_000);
       continue;
     }
     held++;
+    if (l.status === 'changed') changed++;
     const length = Math.max(0, (end.getTime() - start.getTime()) / 60_000);
     minutes += length;
+    if (start.getHours() < 9) early++;
+    const day = dayKey(start);
+    const d = perDay.get(day);
+    if (d) {
+      d.count++;
+      d.from = Math.min(d.from, start.getTime());
+      d.to = Math.max(d.to, end.getTime());
+    } else perDay.set(day, { count: 1, from: start.getTime(), to: end.getTime() });
+    const weekday = (start.getDay() + 6) % 7;
+    if (weekday < 5) weekdayMinutes[weekday] += length;
+    bump(monthMinutes, `${start.getFullYear()}-${String(start.getMonth()).padStart(2, '0')}`, length);
     const { week, year } = isoWeek(start);
     bump(perWeek, `${year}-${String(week).padStart(2, '0')}`);
     bump(subjects, subject);
@@ -114,6 +154,12 @@ export function lessonStats(lessons: SlimLesson[], now = new Date()): LessonStat
   const cancelledTop = top(cancelledBy);
   const room = top(rooms);
   const teacher = top(teachers);
+  let longest: [string, { count: number; from: number; to: number }] | null = null;
+  for (const entry of perDay) {
+    const [key, d] = entry;
+    if (!longest || d.count > longest[1].count || (d.count === longest[1].count && (d.to - d.from > longest[1].to - longest[1].from || (d.to - d.from === longest[1].to - longest[1].from && key < longest[0]))))
+      longest = entry;
+  }
   return {
     held,
     hours: Math.round(minutes / 60),
@@ -123,8 +169,63 @@ export function lessonStats(lessons: SlimLesson[], now = new Date()): LessonStat
     topSubject: subject ? { subject: subject.key, count: subject.count, hours: Math.round((subjectMinutes.get(subject.key) || 0) / 60) } : null,
     topRoom: room ? { room: room.key, count: room.count } : null,
     topTeacher: teacher ? { name: splitPerson(teacher.key).name, count: teacher.count } : null,
+    changed,
+    cancelledHours: Math.round(cancelledMinutes / 60),
+    topSubjects: ranked(subjectMinutes)
+      .slice(0, 5)
+      .map(({ key, count }) => ({ subject: key, count: subjects.get(key) || 0, hours: Math.round(count / 60) })),
+    topTeachers: ranked(teachers)
+      .slice(0, 3)
+      .map(({ key, count }) => ({ name: splitPerson(key).name, count })),
+    subjectCount: subjects.size,
+    teacherCount: teachers.size,
+    roomCount: rooms.size,
+    early,
+    days: perDay.size,
+    longestDay: longest ? { date: longest[0], count: longest[1].count, from: hhmm(new Date(longest[1].from)), to: hhmm(new Date(longest[1].to)) } : null,
+    weekdays: weekdayMinutes.map((m) => Math.round(m / 60)),
+    months: [...monthMinutes]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, m]) => ({ year: +key.slice(0, 4), month: +key.slice(5), hours: Math.round(m / 60) })),
   };
 }
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+const dayKey = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const hhmm = (d: Date) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+
+/** Highest count first, ties alphabetically. */
+function ranked(counts: Map<string, number>): { key: string; count: number }[] {
+  return [...counts].map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count || a.key.localeCompare(b.key, 'da'));
+}
+
+export interface Persona {
+  id: 'loyal' | 'early' | 'specialist' | 'explorer' | 'unlucky' | 'marathon' | 'allround';
+  title: string;
+  text: string;
+}
+
+/** A playful "Lectio type" from the numbers – the first rule that fits wins. */
+export function persona(s: LessonStats, absencePercent: number | null): Persona {
+  const scheduled = s.held + s.cancelled;
+  const topShare = s.topSubject && s.held ? s.topSubject.count / s.held : 0;
+  if (absencePercent !== null && absencePercent < 3 && s.held >= 50)
+    return { id: 'loyal', title: 'Den trofaste', text: 'Du var der næsten hver gang. Lærerne kan regne med dig.' };
+  if (s.held >= 50 && s.early / s.held >= 0.5)
+    return { id: 'early', title: 'Morgenfuglen', text: 'Over halvdelen af dine moduler startede før kl. 9. Kaffen har arbejdet hårdt.' };
+  if (topShare >= 0.25 && s.topSubject)
+    return { id: 'specialist', title: 'Specialisten', text: `${s.topSubject.subject} fyldte mere end en fjerdedel af dit skema.` };
+  if (s.roomCount >= 20)
+    return { id: 'explorer', title: 'Opdagelsesrejsende', text: `Du har været i ${s.roomCount} forskellige lokaler. Du kender skolen ud og ind.` };
+  if (scheduled >= 50 && s.cancelled / scheduled >= 0.07)
+    return { id: 'unlucky', title: 'Aflysningsmagneten', text: 'Mere end hvert 15. modul blev aflyst. Held eller uheld?' };
+  if (s.longestDay && s.longestDay.count >= 6)
+    return { id: 'marathon', title: 'Maratonløberen', text: `${s.longestDay.count} moduler på én dag – du kan klare hvad som helst.` };
+  return { id: 'allround', title: 'Allrounderen', text: `${s.subjectCount} fag, ${s.teacherCount} lærere – du har prøvet lidt af det hele.` };
+}
+
+/** Lectio Wrapped is offered on the front page in May, when the school year is almost over. */
+export const isWrappedSeason = (now = new Date()) => now.getMonth() === 4;
 
 /** "4,00" → 4, "1,5 timer" → 1.5, "" → 0 */
 export function parseHours(value: string | null | undefined): number {

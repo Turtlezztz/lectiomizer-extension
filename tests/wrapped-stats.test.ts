@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { absenceStat, assignmentStats, inWeek, lessonStats, parseHours, schoolYearWeeks, weekFinished, type SlimLesson } from '@/features/wrapped/stats';
+import { absenceStat, assignmentStats, inWeek, isWrappedSeason, lessonStats, parseHours, persona, schoolYearWeeks, weekFinished, type SlimLesson } from '@/features/wrapped/stats';
 import type { RawLesson } from '@/features/schedule/lessons';
 
 const lesson = (over: Partial<SlimLesson> & { start: string; end: string }): SlimLesson => ({
@@ -40,6 +40,39 @@ describe('lessonStats', () => {
     expect(s.topSubject).toEqual({ subject: 'Matematik', count: 3, hours: 5 });
     expect(s.topRoom).toEqual({ room: '21', count: 3 });
     expect(s.topTeacher).toEqual({ name: 'Lene Madsen', count: 4 });
+  });
+
+  it('ranks subjects and counts days, mornings, weekdays and months', () => {
+    const s = lessonStats(lessons, now);
+    expect(s.topSubjects).toEqual([
+      { subject: 'Matematik', count: 3, hours: 5 },
+      { subject: 'Dansk', count: 1, hours: 2 },
+    ]);
+    expect(s.topTeachers).toEqual([{ name: 'Lene Madsen', count: 4 }]);
+    expect(s).toMatchObject({ changed: 1, cancelledHours: 2, early: 4, days: 4, subjectCount: 2, teacherCount: 1, roomCount: 2 });
+    expect(s.longestDay).toEqual({ date: '2026-11-02', count: 1, from: '08:00', to: '09:30' });
+    expect(s.weekdays).toEqual([2, 3, 0, 2, 0]);
+    expect(s.months).toEqual([{ year: 2026, month: 10, hours: 6 }]);
+  });
+
+  it('picks the day with the most lessons as the longest', () => {
+    const s = lessonStats(
+      [
+        lesson({ start: '2026-11-02T08:00:00', end: '2026-11-02T09:30:00' }),
+        lesson({ start: '2026-11-03T08:00:00', end: '2026-11-03T09:30:00' }),
+        lesson({ start: '2026-11-03T13:00:00', end: '2026-11-03T15:30:00' }),
+      ],
+      now,
+    );
+    expect(s.longestDay).toEqual({ date: '2026-11-03', count: 2, from: '08:00', to: '15:30' });
+  });
+
+  it('gives a Lectio type', () => {
+    const s = lessonStats(lessons, now);
+    expect(persona(s, null).id).toBe('specialist');
+    expect(persona({ ...s, held: 100, early: 10 }, 1.5).id).toBe('loyal');
+    expect(persona({ ...s, held: 100, early: 60 }, 8).id).toBe('early');
+    expect(persona({ ...s, held: 100, early: 0, topSubject: null, roomCount: 3, cancelled: 0, longestDay: null }, null).id).toBe('allround');
   });
 
   it('returns nulls without lessons', () => {
@@ -91,5 +124,12 @@ describe('assignments and absence', () => {
   it('takes the first percentage total', () => {
     expect(absenceStat({ totals: [{ value: '12', label: 'Moduler' }, { value: '6,9%', label: 'Fravær' }] })).toEqual({ label: 'Fravær', value: '6,9%', percent: 6.9 });
     expect(absenceStat({ totals: [] })).toBeNull();
+  });
+});
+
+describe('season', () => {
+  it('is May', () => {
+    expect(isWrappedSeason(new Date('2027-05-14'))).toBe(true);
+    expect(isWrappedSeason(new Date('2027-06-01'))).toBe(false);
   });
 });

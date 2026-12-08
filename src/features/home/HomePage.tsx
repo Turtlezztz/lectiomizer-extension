@@ -23,6 +23,7 @@ import { useHomeLayout, usePinnedCountdowns } from './personal';
 import { CountdownsCard, CustomizePanel, TonightCard } from './PersonalCards';
 import { homeworkKey } from '@/features/homework/todo-model';
 import { useHomeworkTicks, useTodos } from '@/features/homework/store';
+import { WrappedBanner } from '@/features/wrapped/WrappedBanner';
 
 const START_ROUTES: Record<string, string> = { schedule: '/schedule', assignments: '/assignments', homework: '/homework', messages: '/messages' };
 
@@ -172,6 +173,7 @@ function Overview() {
           )
         }
       />
+      <WrappedBanner now={now} />
       {customizing && (
         <CustomizePanel
           layout={layout}
