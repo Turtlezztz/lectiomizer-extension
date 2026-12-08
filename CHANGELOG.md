@@ -5,6 +5,11 @@ Det, eleverne ser i "Nyt i Lectiomizer" efter en opdatering (src/features/whatsn
 hvad de kan nu, som de ikke kunne før, én linje pr. punkt. Udelad ting, de ikke mærker (hjemmesiden,
 serveren, refaktorering, tests).
 
+## 2.3.2
+
+- Videoer fra YouTube og Vimeo i dine iBøger kan nu ses direkte i bogen – også de Vimeo-videoer, der før kun virkede på forlagets side.
+- Billedteksten under videoer i iBøger vises nu.
+
 ## 2.3.1
 
 - Bedømmelser af lærere og lokaler er nu beskyttet mod snyd. En sjælden gang skal du lige bekræfte, at du er et menneske, før din stemme tæller.
