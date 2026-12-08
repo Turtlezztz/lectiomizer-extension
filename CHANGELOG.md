@@ -5,6 +5,12 @@ Det, eleverne ser i "Nyt i Lectiomizer" efter en opdatering (src/features/whatsn
 hvad de kan nu, som de ikke kunne før, én linje pr. punkt. Udelad ting, de ikke mærker (hjemmesiden,
 serveren, refaktorering, tests).
 
+## 2.4.0
+
+- Lectio Wrapped er nu en historie, du kan bladre igennem, med flere sjove tal om dit skoleår – og den dukker selv op på forsiden i maj.
+- Indstillingerne er delt op i kategorier med en sidemenu og en søgefunktion, så du hurtigt finder det, du leder efter.
+- Ved moduler, opgaver, lektier og bøger kan du nu se relevante artikler fra studienet.dk.
+
 ## 2.3.3
 
 - Moduler med deres egen titel, fx "Prøve", viser nu titlen øverst og holdet på linjen under, så det ikke bliver skåret af.
