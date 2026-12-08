@@ -5,6 +5,11 @@ Det, eleverne ser i "Nyt i Lectiomizer" efter en opdatering (src/features/whatsn
 hvad de kan nu, som de ikke kunne før, én linje pr. punkt. Udelad ting, de ikke mærker (hjemmesiden,
 serveren, refaktorering, tests).
 
+## 2.3.3
+
+- Moduler med deres egen titel, fx "Prøve", viser nu titlen øverst og holdet på linjen under, så det ikke bliver skåret af.
+- I ugeskemaet får titlen alle de linjer, der er plads til, og "Ændret" og "Aflyst" står nederst i modulet.
+
 ## 2.3.2
 
 - Videoer fra YouTube og Vimeo i dine iBøger kan nu ses direkte i bogen – også de Vimeo-videoer, der før kun virkede på forlagets side.
