@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react';
 
-/** One settings row: label + optional hint on the left, the control on the right. Shared by every settings section. */
-export function Row({ label, hint, children }: { label: ReactNode; hint?: ReactNode; children: ReactNode }) {
+/**
+ * One settings row: label + optional hint on the left, the control on the right. Shared by every settings section.
+ * `name` (the label when it is text) is what the settings search jumps to, see SettingsPage.
+ */
+export function Row({ label, hint, name, children }: { label: ReactNode; hint?: ReactNode; name?: string; children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3.5">
+    <div data-setting={name ?? (typeof label === 'string' ? label : undefined)} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3.5">
       <div className="min-w-0 flex-1 basis-56">
         <div className="text-[13.5px] font-medium text-fg">{label}</div>
         {hint && <div className="mt-0.5 text-[12.5px] text-fg-muted">{hint}</div>}

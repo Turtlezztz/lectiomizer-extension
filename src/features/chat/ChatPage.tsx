@@ -81,7 +81,7 @@ function KeySetup() {
       <p className="mt-2 text-[14px] text-fg-muted">
         Assistenten skal bruge en API-nøgle fra en AI-udbyder (fx OpenAI, OpenRouter eller Google Gemini), før den kan svare. Du tilføjer den under Indstillinger.
       </p>
-      <Button className="mt-6" size="lg" variant="primary" onClick={() => navigate('/settings')}>
+      <Button className="mt-6" size="lg" variant="primary" onClick={() => navigate('/settings?vis=assistent')}>
         Gå til Indstillinger
       </Button>
       <Button className="mt-2" variant="ghost" onClick={() => saveAccount({ mode: 'chatgpt' })}>
@@ -131,7 +131,7 @@ function SignIn({ account }: { account: ChatAccount }) {
           variant="ghost"
           onClick={async () => {
             await saveAccount({ mode: 'key' });
-            navigate('/settings');
+            navigate('/settings?vis=assistent');
           }}
         >
           Eller brug din egen API-nøgle

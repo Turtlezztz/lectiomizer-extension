@@ -15,7 +15,7 @@ function TimeField({ value, onChange, label }: { value: string; onChange: (v: st
 export function NoticeTypes({ prefs, save }: { prefs: SyncPrefs; save: Save }) {
   const on = NOTICE_TYPES.filter((t) => typeEnabled(prefs, t.type)).length;
   return (
-    <details className="group">
+    <details className="group" data-setting="Vælg typer">
       <summary className="flex cursor-pointer list-none items-center gap-x-6 px-5 py-3.5 select-none [&::-webkit-details-marker]:hidden">
         <div className="min-w-0 flex-1">
           <div className="text-[13.5px] font-medium text-fg">Vælg typer</div>

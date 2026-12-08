@@ -145,7 +145,7 @@ export function NotificationBell({ collapsed }: { collapsed?: boolean }) {
             <Button variant="ghost" size="icon-sm" aria-label="Tjek Lectio nu" title="Tjek Lectio nu" onClick={checkNow} disabled={checking}>
               <RefreshCw className={cn(checking && 'animate-spin')} />
             </Button>
-            <Button variant="ghost" size="icon-sm" aria-label="Indstillinger" title="Indstillinger" onClick={() => { setOpen(false); navigate('/settings'); }}>
+            <Button variant="ghost" size="icon-sm" aria-label="Indstillinger" title="Indstillinger" onClick={() => { setOpen(false); navigate('/settings?vis=notifikationer'); }}>
               <Settings />
             </Button>
             <Dialog.Close asChild>

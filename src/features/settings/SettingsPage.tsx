@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { Bell, CalendarDays, HardDrive, Trash2, Check, CheckCircle2, CirclePause, Copy, ExternalLink, KeyRound, Library, Loader2, MessageSquare, LogOut, Monitor, Moon, Palette, Plug, RefreshCw, School, ShieldCheck, Sparkles, Sun, ThumbsUp, TriangleAlert } from 'lucide-react';
+import { Bell, BookOpen, CalendarDays, Trash2, Check, CheckCircle2, ChevronRight, CirclePause, Copy, ExternalLink, KeyRound, Loader2, LogOut, Monitor, Moon, Palette, RefreshCw, Search, ShieldCheck, SlidersHorizontal, Sparkles, Sun, ThumbsUp, TriangleAlert, Wrench, type LucideIcon } from 'lucide-react';
 import { Page, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -28,7 +29,7 @@ import { requestVotesPermissions } from '@/lib/votes';
 import { VOTES_PERMISSION_KEY } from '@/features/people/votes';
 import { SubjectColorSettings } from './SubjectColors';
 import { Row } from './Row';
-import { AppearanceSettings } from './AppearanceSettings';
+import { AppearanceSettings, StartPageRow } from './AppearanceSettings';
 import { NoticeTypes, QuietHours } from './NotificationOptions';
 
 const redirectUrl: string = (() => {
@@ -81,22 +82,23 @@ function when(ts?: number) {
   return `${relativeDay(d)} kl. ${fmtTime(d)}`;
 }
 
-function Section({ icon, title, description, children, aside }: { icon: ReactNode; title: string; description?: ReactNode; children: ReactNode; aside?: ReactNode }) {
+/** One card of rows. The category's own heading sits above, so a card only needs a title when its category has several. */
+function Section({ title, description, children, aside }: { title?: string; description?: ReactNode; children: ReactNode; aside?: ReactNode }) {
   return (
-    <Card className="overflow-hidden">
-      <div className="flex items-start gap-3 border-b border-border px-5 py-4">
-        <span className="mt-0.5 flex size-8 items-center justify-center rounded-lg bg-surface-2 text-fg-muted [&_svg]:size-4">{icon}</span>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-[15px] font-semibold tracking-[-0.01em]">{title}</h2>
-          {description && <p className="mt-0.5 text-[13px] text-fg-muted">{description}</p>}
+    <Card className="overflow-hidden" data-setting={title}>
+      {title && (
+        <div className="flex items-start gap-3 border-b border-border px-5 py-3.5">
+          <div className="min-w-0 flex-1">
+            <h3 className="text-[14px] font-semibold tracking-[-0.01em]">{title}</h3>
+            {description && <p className="mt-0.5 text-[12.5px] text-fg-muted">{description}</p>}
+          </div>
+          {aside}
         </div>
-        {aside}
-      </div>
+      )}
       <div className="divide-y divide-border">{children}</div>
     </Card>
   );
 }
-
 
 function StatusLine({ state, message, children }: { state?: string; message?: string; children: ReactNode }) {
   const Icon = state === 'error' ? TriangleAlert : state === 'syncing' ? Loader2 : state === 'paused' ? CirclePause : CheckCircle2;
@@ -123,11 +125,7 @@ function NotificationSettings() {
   };
   const checking = busy || status.state === 'syncing';
   return (
-    <Section
-      icon={<Bell />}
-      title="Notifikationer"
-      description="Lectiomizer tjekker Lectio i baggrunden – også når appen er lukket – og giver besked om ændringer i skemaet, nye beskeder, opgaver, karakterer og frister."
-    >
+    <Section>
       <Row label="Systemnotifikationer" hint="Vis en notifikation fra browseren, når der er nyt.">
         <Switch label="Systemnotifikationer" checked={prefs.system} onChange={(system) => save({ system })} />
       </Row>
@@ -156,7 +154,7 @@ function NotificationSettings() {
 /** A subsection heading inside the Kalender card. */
 function SubHeading({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
-    <div className="flex items-center gap-2 bg-surface-2/40 px-5 py-2 text-[12px] font-medium tracking-wide text-fg-subtle uppercase">
+    <div data-setting={typeof children === 'string' ? children : undefined} className="flex items-center gap-2 bg-surface-2/40 px-5 py-2 text-[12px] font-medium tracking-wide text-fg-subtle uppercase">
       <span className="flex-1">{children}</span>
       {aside}
     </div>
@@ -311,11 +309,7 @@ function CalendarSettings() {
   const [prefs, save] = usePrefs();
   const feed = useStored<FeedPrefs>(FEED_KEY, { enabled: false, token: '', write: '' });
   return (
-    <Section
-      icon={<CalendarDays />}
-      title="Kalender"
-      description="Få dit skema i kalenderen på telefonen – i Google Kalender eller som et kalenderlink til Proton, Apple, Outlook og andre."
-    >
+    <Section>
       <GoogleCalendar />
       <CalendarLink />
       {(prefs.connected || feed.enabled) && (
@@ -356,7 +350,7 @@ function TeacherVotesSettings() {
     update({ [key]: on });
   };
   return (
-    <Section icon={<ThumbsUp />} title="Bedømmelser" description="Giv dine lærere og skolens lokaler 👍 eller 👎. Du har én stemme per lærer og lokale og kan altid ændre eller fjerne den.">
+    <Section title="Bedømmelser" description="Giv dine lærere og skolens lokaler 👍 eller 👎. Du har én stemme per lærer og lokale og kan altid ændre eller fjerne den.">
       <Row label="Bedøm lærere" hint={teacherVotesOn(settings) ? 'Slået til. Du ser og giver bedømmelser på lærernes sider.' : 'Slået fra. Du ser ingen bedømmelser af lærere.'}>
         <Switch label="Bedøm lærere" checked={teacherVotesOn(settings)} onChange={(on) => toggle('teacherVotes', on)} />
       </Row>
@@ -388,7 +382,7 @@ function StudienetSettings() {
     update({ studienet: next });
   };
   return (
-    <Section icon={<Library />} title="Studienet.dk" description="Find noter og artikler om det, du har for, med studienet.dks egen søgning.">
+    <Section title="Studienet.dk" description="Find noter og artikler om det, du har for, med studienet.dks egen søgning.">
       <Row
         label="Relateret på studienet.dk"
         hint={on ? 'Slået til. Du ser relaterede artikler på moduler, opgaver, lektier og i iBøger.' : 'Slået fra. Du ser ingen forslag fra studienet.dk.'}
@@ -415,12 +409,7 @@ function AssistantSettings() {
   };
   const byKey = account.mode === 'key';
   return (
-    <Section
-      icon={<Sparkles />}
-      title="Assistent"
-      description="Assistenten kan læse – men ikke ændre – dit skema, opgaver, lektioner, beskeder, karakterer og fravær. Den svarer med din egen ChatGPT-plan (kræver et betalt abonnement, fx Plus) eller med din egen API-nøgle fra en AI-udbyder."
-      aside={byKey && <Badge tone="info" title="Egen API-nøgle er ny og kan ændre sig. Sig til, hvis noget ikke virker.">Preview</Badge>}
-    >
+    <Section>
       <Row label="Svar med" hint={byKey ? 'Din egen API-nøgle. Udbyderen tager betaling for brugen. Funktionen er ny (preview), så sig til, hvis noget ikke virker.' : 'Din ChatGPT-plan.'}>
         <Segmented
           value={account.mode}
@@ -534,6 +523,7 @@ function ApiKeySettings({ account }: { account: ChatAccount }) {
         />
       </Row>
       <Row
+        name="API-nøgle"
         label={<span className="flex items-center gap-1.5"><KeyRound className="size-3.5" /> API-nøgle</span>}
         hint={sameAsSaved && account.keyHint ? `Gemt (${account.keyHint}). Lad feltet stå tomt for at beholde den.` : local ? 'Ikke nødvendig for en server på din computer.' : 'Lav en nøgle hos udbyderen, og indsæt den her.'}
       >
@@ -603,7 +593,6 @@ function McpSettings() {
   const state = !prefs.enabled ? 'off' : status.state;
   return (
     <Section
-      icon={<Plug />}
       title="MCP-server"
       description="Brug dine Lectio-data fra Claude, Cursor eller en anden MCP-klient. Klienten starter mcp/server.mjs fra Lectiomizers kildekode; udvidelsen udfører opslagene med dit Lectio-login, mens browseren er åben. Kun læsning."
     >
@@ -682,7 +671,7 @@ function CacheSettings() {
     ? [stats.photos ? `${stats.photos} profilbilleder (${megabytes(stats.bytes)})` : 'Ingen profilbilleder', `${stats.pages} ${stats.pages === 1 ? 'side' : 'sider'} til offline-visning`].join(' · ')
     : 'Profilbilleder og sider til offline-visning';
   return (
-    <Section icon={<HardDrive />} title="Gemte data" description="Lectiomizer gemmer profilbilleder i op til 7 dage og dine mest brugte sider, så appen er hurtig og virker uden net.">
+    <Section title="Gemte data" description="Lectiomizer gemmer profilbilleder i op til 7 dage og dine mest brugte sider, så appen er hurtig og virker uden net.">
       <Row label="Cache" hint={summary}>
         <Button onClick={clear} disabled={state === 'clearing'}>
           {state === 'clearing' ? <Loader2 className="animate-spin" /> : state === 'done' ? <Check /> : <Trash2 />}
@@ -694,64 +683,290 @@ function CacheSettings() {
   );
 }
 
-export default function SettingsPage() {
+type CategoryId = 'generelt' | 'udseende' | 'fag' | 'notifikationer' | 'kalender' | 'funktioner' | 'assistent' | 'avanceret';
+
+interface Category {
+  id: CategoryId;
+  title: string;
+  icon: LucideIcon;
+  description: ReactNode;
+  render: () => ReactNode;
+}
+
+function GeneralSettings() {
   const { settings, update } = useSettings();
   return (
-    <Page className="max-w-[760px]">
-      <PageHeader title="Indstillinger" description="Notifikationer, kalender, udseende og assistent." />
-      <div className="space-y-5">
-        <NotificationSettings />
-        <CalendarSettings />
-        <Section icon={<Palette />} title="Udseende">
-          <Row label="Tema">
-            <Segmented
-              value={settings.theme}
-              onChange={(theme) => update({ theme })}
-              options={[
-                { value: 'system', label: <><Monitor className="size-3.5" /> System</> },
-                { value: 'light', label: <><Sun className="size-3.5" /> Lyst</> },
-                { value: 'dark', label: <><Moon className="size-3.5" /> Mørkt</> },
-              ]}
-            />
-          </Row>
-          <AppearanceSettings />
-          <Row label="Vis overblik fra værktøjslinjen" hint="Knappen i værktøjslinjen viser næste modul og nyt. Slået fra åbner den appen direkte.">
-            <Switch label="Vis overblik fra værktøjslinjen" checked={settings.toolbarPopup !== false} onChange={(toolbarPopup) => update({ toolbarPopup })} />
-          </Row>
-          <Row label="Åbn Lectiomizer i stedet for Lectio" hint="Når du åbner Lectios forside, får du Lectiomizer. Klikker du rundt inde i Lectio, eller tilføjer ?lectiomizer=fra til adressen, ser du det originale Lectio.">
-            <Switch label="Åbn Lectiomizer i stedet for Lectio" checked={settings.openInsteadOfLectio === true} onChange={(openInsteadOfLectio) => update({ openInsteadOfLectio })} />
-          </Row>
-          <SubjectColorSettings />
-        </Section>
-        <Section icon={<MessageSquare />} title="Beskeder">
-          <Row label="Sendt med Lectiomizer" hint="Tilføj et link til Lectiomizer nederst i de beskeder, du sender herfra.">
-            <Switch label="Sendt med Lectiomizer" checked={settings.messageSignature} onChange={(messageSignature) => update({ messageSignature })} />
-          </Row>
-        </Section>
+    <>
+      <Section>
+        <StartPageRow />
+        <Row label="Vis overblik fra værktøjslinjen" hint="Knappen i værktøjslinjen viser næste modul og nyt. Slået fra åbner den appen direkte.">
+          <Switch label="Vis overblik fra værktøjslinjen" checked={settings.toolbarPopup !== false} onChange={(toolbarPopup) => update({ toolbarPopup })} />
+        </Row>
+        <Row label="Åbn Lectiomizer i stedet for Lectio" hint="Når du åbner Lectios forside, får du Lectiomizer. Klikker du rundt inde i Lectio, eller tilføjer ?lectiomizer=fra til adressen, ser du det originale Lectio.">
+          <Switch label="Åbn Lectiomizer i stedet for Lectio" checked={settings.openInsteadOfLectio === true} onChange={(openInsteadOfLectio) => update({ openInsteadOfLectio })} />
+        </Row>
+        <Row label="Sendt med Lectiomizer" hint="Tilføj et link til Lectiomizer nederst i de beskeder, du sender herfra.">
+          <Switch label="Sendt med Lectiomizer" checked={settings.messageSignature} onChange={(messageSignature) => update({ messageSignature })} />
+        </Row>
+      </Section>
+      <Section title="Skole">
+        <Row name="Skift skole" label={settings.school?.name ?? 'Ingen skole'} hint="Lectiomizer bruger dit eget Lectio-login på denne skole.">
+          {settings.school && (
+            <Button variant="ghost" asChild>
+              <a href={originalLectioUrl(settings.school.id)} target="_blank" rel="noreferrer">
+                <ExternalLink /> Åbn Lectio
+              </a>
+            </Button>
+          )}
+          <Button onClick={() => update({ school: null })}>Skift skole</Button>
+        </Row>
+        <Row label="Rundtur" hint="Se den korte introduktion til Lectiomizer igen.">
+          <Button onClick={() => update({ tour: 'pending' })}>Vis rundtur</Button>
+        </Row>
+      </Section>
+    </>
+  );
+}
+
+function LookSettings() {
+  const { settings, update } = useSettings();
+  return (
+    <Section>
+      <Row label="Tema">
+        <Segmented
+          value={settings.theme}
+          onChange={(theme) => update({ theme })}
+          options={[
+            { value: 'system', label: <><Monitor className="size-3.5" /> System</> },
+            { value: 'light', label: <><Sun className="size-3.5" /> Lyst</> },
+            { value: 'dark', label: <><Moon className="size-3.5" /> Mørkt</> },
+          ]}
+        />
+      </Row>
+      <AppearanceSettings />
+    </Section>
+  );
+}
+
+const CATEGORIES: Category[] = [
+  { id: 'generelt', title: 'Generelt', icon: SlidersHorizontal, description: 'Startside, værktøjslinjen, beskeder og din skole.', render: () => <GeneralSettings /> },
+  { id: 'udseende', title: 'Udseende', icon: Palette, description: 'Tema, accentfarve og tæthed.', render: () => <LookSettings /> },
+  { id: 'fag', title: 'Fag', icon: BookOpen, description: 'Farve, dit eget navn og links for hvert fag.', render: () => <Section><SubjectColorSettings /></Section> },
+  {
+    id: 'notifikationer',
+    title: 'Notifikationer',
+    icon: Bell,
+    description: 'Lectiomizer tjekker Lectio i baggrunden – også når appen er lukket – og giver besked om ændringer i skemaet, nye beskeder, opgaver, karakterer og frister.',
+    render: () => <NotificationSettings />,
+  },
+  {
+    id: 'kalender',
+    title: 'Kalender',
+    icon: CalendarDays,
+    description: 'Få dit skema i kalenderen på telefonen – i Google Kalender eller som et kalenderlink til Proton, Apple, Outlook og andre.',
+    render: () => <CalendarSettings />,
+  },
+  {
+    id: 'funktioner',
+    title: 'Bedømmelser og studienet',
+    icon: ThumbsUp,
+    description: 'Bedøm lærere og lokaler, og få forslag til artikler fra studienet.dk.',
+    render: () => (
+      <>
         <TeacherVotesSettings />
         <StudienetSettings />
-        {/* The technical integrations last, so everyday settings stay at the top. */}
-        <AssistantSettings />
+      </>
+    ),
+  },
+  {
+    id: 'assistent',
+    title: 'Assistent',
+    icon: Sparkles,
+    description:
+      'Assistenten kan læse – men ikke ændre – dit skema, opgaver, lektioner, beskeder, karakterer og fravær. Den svarer med din egen ChatGPT-plan (kræver et betalt abonnement, fx Plus) eller med din egen API-nøgle fra en AI-udbyder.',
+    render: () => <AssistantSettings />,
+  },
+  {
+    id: 'avanceret',
+    title: 'Avanceret',
+    icon: Wrench,
+    description: 'MCP-server og de data, Lectiomizer gemmer på computeren.',
+    render: () => (
+      <>
         <McpSettings />
         <CacheSettings />
-        <Section icon={<School />} title="Skole">
-          <Row label={settings.school?.name ?? 'Ingen skole'} hint="Lectiomizer bruger dit eget Lectio-login på denne skole.">
-            {settings.school && (
-              <Button variant="ghost" asChild>
-                <a href={originalLectioUrl(settings.school.id)} target="_blank" rel="noreferrer">
-                  <ExternalLink /> Åbn Lectio
-                </a>
-              </Button>
-            )}
-            <Button onClick={() => update({ school: null })}>Skift skole</Button>
-          </Row>
-          <Row label="Rundtur" hint="Se den korte introduktion til Lectiomizer igen.">
-            <Button onClick={() => update({ tour: 'pending' })}>Vis rundtur</Button>
-          </Row>
-        </Section>
-        <p className="pt-2 text-center text-[12.5px] text-fg-subtle">
-          <a href="#/wrapped" className="hover:text-accent hover:underline">Lectio Wrapped – dit skoleår i tal</a>
-        </p>
+      </>
+    ),
+  },
+];
+
+/** Everything the search finds. `name` is the row's data-setting, `words` extra search words. */
+const INDEX: Array<{ name: string; category: CategoryId; hint?: string; words?: string }> = [
+  { name: 'Startside', category: 'generelt', hint: 'Siden appen åbner på.', words: 'forside åbner' },
+  { name: 'Vis overblik fra værktøjslinjen', category: 'generelt', hint: 'Popup med næste modul og nyt.', words: 'popup knap toolbar ikon' },
+  { name: 'Åbn Lectiomizer i stedet for Lectio', category: 'generelt', hint: 'Lectios forside åbner Lectiomizer.', words: 'erstat overtag forside' },
+  { name: 'Sendt med Lectiomizer', category: 'generelt', hint: 'Link nederst i dine beskeder.', words: 'signatur beskeder besked underskrift' },
+  { name: 'Skift skole', category: 'generelt', hint: 'Skolen, Lectiomizer bruger.', words: 'skole gymnasium log ud åbn lectio' },
+  { name: 'Rundtur', category: 'generelt', hint: 'Se introduktionen igen.', words: 'introduktion guide hjælp tour' },
+  { name: 'Tema', category: 'udseende', hint: 'System, lyst eller mørkt.', words: 'mørkt lyst dark mode light nat' },
+  { name: 'Accentfarve', category: 'udseende', hint: 'Appens farve.', words: 'farve koral blå grøn lilla pink' },
+  { name: 'Tæthed', category: 'udseende', hint: 'Normal eller kompakt.', words: 'kompakt plads størrelse' },
+  { name: 'Fag', category: 'fag', hint: 'Farve, navn og links for hvert fag.', words: 'fagfarver farver navne omdøb links systime onenote hold' },
+  { name: 'Systemnotifikationer', category: 'notifikationer', hint: 'Notifikationer fra browseren.', words: 'besked push' },
+  { name: 'Vælg typer', category: 'notifikationer', hint: 'Skema, beskeder, opgaver, karakterer, fravær og Din dag.', words: 'notifikationer din dag karakterer fravær frister skemaændringer' },
+  { name: 'Stilletimer', category: 'notifikationer', hint: 'Ingen notifikationer om natten.', words: 'forstyr ikke stille nat' },
+  { name: 'Tjek Lectio', category: 'notifikationer', hint: 'Hvor ofte der tjekkes for nyt.', words: 'interval opdater tjek nu' },
+  { name: 'Tjek ved åbning og genindlæsning', category: 'notifikationer', hint: 'Hent nyt, når appen åbnes.', words: 'opdater genindlæs' },
+  { name: 'Google Kalender', category: 'kalender', hint: 'Skemaet i Google Kalender.', words: 'google synkronisér forbind' },
+  { name: 'Kalenderlink', category: 'kalender', hint: 'Til Proton, Apple, Outlook og andre.', words: 'proton apple icloud outlook ical webcal abonnér' },
+  { name: 'Antal uger', category: 'kalender', hint: 'Hvor langt frem kalenderen går.', words: 'uger' },
+  { name: 'Medtag aflyste moduler', category: 'kalender', hint: 'Aflyste moduler i kalenderen.', words: 'aflyst' },
+  { name: 'Afleveringsfrister', category: 'kalender', hint: 'Frister i kalenderen.', words: 'deadline aflevering opgaver' },
+  { name: 'Bedøm lærere', category: 'funktioner', hint: '👍 eller 👎 på lærerne.', words: 'bedømmelser stemmer lærer tommel' },
+  { name: 'Bedøm lokaler', category: 'funktioner', hint: '👍 eller 👎 på lokalerne.', words: 'bedømmelser stemmer lokale tommel' },
+  { name: 'Relateret på studienet.dk', category: 'funktioner', hint: 'Forslag til artikler og noter.', words: 'studienet artikler noter' },
+  { name: 'Svar med', category: 'assistent', hint: 'ChatGPT-login eller egen API-nøgle.', words: 'assistent ai chatgpt chat' },
+  { name: 'ChatGPT', category: 'assistent', hint: 'Log ind eller ud.', words: 'openai login assistent' },
+  { name: 'API-nøgle', category: 'assistent', hint: 'Egen nøgle fra en AI-udbyder.', words: 'openai openrouter gemini udbyder nøgle key' },
+  { name: 'Tillad MCP-klienter', category: 'avanceret', hint: 'Brug Lectio fra Claude, Cursor m.fl.', words: 'mcp claude cursor server' },
+  { name: 'Cache', category: 'avanceret', hint: 'Ryd gemte profilbilleder og sider.', words: 'ryd cache gemte data offline profilbilleder slet' },
+];
+
+const fold = (text: string) => text.toLocaleLowerCase('da').normalize('NFKD').replace(/[̀-ͯ]/g, '');
+
+function search(query: string) {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  return INDEX.filter((e) => {
+    const category = CATEGORIES.find((c) => c.id === e.category)!;
+    const hay = fold(`${e.name} ${e.hint ?? ''} ${e.words ?? ''} ${category.title}`);
+    return words.every((w) => hay.includes(w));
+  }).sort((a, b) => Number(!fold(a.name).includes(words[0])) - Number(!fold(b.name).includes(words[0])));
+}
+
+/** Scroll to a setting and flash it, once the category has rendered (some rows load after a moment). */
+function useJumpTo(target: string | null, done: () => void) {
+  useEffect(() => {
+    if (!target) return;
+    let tries = 0;
+    const timer = setInterval(() => {
+      const el = document.querySelector<HTMLElement>(`[data-setting="${CSS.escape(target)}"]`);
+      if (!el && ++tries < 20) return;
+      clearInterval(timer);
+      done();
+      if (!el) return;
+      el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      const soft = getComputedStyle(document.documentElement).getPropertyValue('--color-accent-soft').trim();
+      if (soft) el.animate([{ backgroundColor: soft }, { backgroundColor: soft, offset: 0.4 }, { backgroundColor: 'transparent' }], { duration: 1800, easing: 'ease-out' });
+    }, 50);
+    return () => clearInterval(timer);
+  }, [target]);
+}
+
+export default function SettingsPage() {
+  const [params, setParams] = useSearchParams();
+  const active = CATEGORIES.find((c) => c.id === params.get('vis')) ?? CATEGORIES[0];
+  const [query, setQuery] = useState('');
+  const [target, setTarget] = useState<string | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const results = search(query);
+  const searching = query.trim().length > 0;
+  useJumpTo(target, () => setTarget(null));
+
+  const show = (id: CategoryId, setting?: string) => {
+    setQuery('');
+    setParams({ vis: id }, { replace: true });
+    if (setting) setTarget(setting);
+    else requestAnimationFrame(() => headingRef.current?.scrollIntoView({ block: 'nearest' }));
+  };
+
+  return (
+    <Page className="max-w-[1040px]">
+      <PageHeader title="Indstillinger" />
+      <div className="grid gap-6 md:grid-cols-[220px_minmax(0,1fr)] md:gap-8">
+        <aside className="min-w-0 md:sticky md:top-6 md:self-start">
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle" />
+            <Input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setQuery('');
+                if (e.key === 'Enter' && results[0]) show(results[0].category, results[0].name);
+              }}
+              placeholder="Søg i indstillinger"
+              aria-label="Søg i indstillinger"
+              className="w-full pl-9"
+            />
+          </div>
+          <nav aria-label="Kategorier" className="-mx-4 mt-3 flex gap-1 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-col md:overflow-visible md:px-0 md:pb-0">
+            {CATEGORIES.map((c) => {
+              const current = !searching && c.id === active.id;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-current={current ? 'page' : undefined}
+                  onClick={() => show(c.id)}
+                  className={cn(
+                    'flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13.5px] whitespace-nowrap transition-colors',
+                    current ? 'bg-accent-soft font-medium text-accent-soft-fg' : 'text-fg-muted hover:bg-surface-2 hover:text-fg',
+                  )}
+                >
+                  <c.icon className="size-4 shrink-0" />
+                  {c.title}
+                </button>
+              );
+            })}
+          </nav>
+          <a href="#/wrapped" className="mt-4 hidden px-3 text-[12.5px] text-fg-subtle hover:text-accent hover:underline md:block">
+            Lectio Wrapped – dit skoleår i tal
+          </a>
+        </aside>
+
+        <div className="min-w-0">
+          {searching ? (
+            <section aria-live="polite">
+              <h2 className="mb-3 text-[13px] text-fg-muted">
+                {results.length ? `${results.length} ${results.length === 1 ? 'indstilling' : 'indstillinger'}` : `Ingen indstillinger matcher “${query.trim()}”.`}
+              </h2>
+              {results.length > 0 && (
+                <Card className="divide-y divide-border overflow-hidden">
+                  {results.map((r) => {
+                    const c = CATEGORIES.find((x) => x.id === r.category)!;
+                    return (
+                      <button key={r.name} type="button" onClick={() => show(r.category, r.name)} className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-surface-2">
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-fg-muted">
+                          <c.icon className="size-4" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[13.5px] font-medium text-fg">{r.name}</span>
+                          <span className="block truncate text-[12.5px] text-fg-muted">
+                            {c.title}
+                            {r.hint && ` · ${r.hint}`}
+                          </span>
+                        </span>
+                        <ChevronRight className="size-4 shrink-0 text-fg-subtle" />
+                      </button>
+                    );
+                  })}
+                </Card>
+              )}
+            </section>
+          ) : (
+            <section key={active.id} className="animate-in">
+              <div className="mb-4">
+                <h2 ref={headingRef} className="scroll-mt-6 text-[19px] font-semibold tracking-[-0.015em]">{active.title}</h2>
+                <p className="mt-1 text-[13.5px] text-fg-muted">{active.description}</p>
+              </div>
+              <div className="space-y-5">{active.render()}</div>
+            </section>
+          )}
+          <p className="pt-6 text-center text-[12.5px] text-fg-subtle md:hidden">
+            <a href="#/wrapped" className="hover:text-accent hover:underline">Lectio Wrapped – dit skoleår i tal</a>
+          </p>
+        </div>
       </div>
     </Page>
   );

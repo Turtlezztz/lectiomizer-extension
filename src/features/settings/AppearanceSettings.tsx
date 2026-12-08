@@ -1,4 +1,4 @@
-// Udseende rows: accent colour, density and start page.
+// Udseende rows (accent colour, density) and the start page row under Generelt.
 import { Check } from 'lucide-react';
 import { Segmented } from '@/components/ui/segmented';
 import { Select } from '@/components/ui/select';
@@ -61,13 +61,19 @@ export function AppearanceSettings() {
           ]}
         />
       </Row>
-      <Row label="Startside" hint="Siden appen åbner på fra værktøjslinjen.">
-        <Select value={settings.startPage ?? 'home'} onChange={(e) => update({ startPage: e.target.value as StartPage })} aria-label="Startside">
-          {START_PAGES.map((p) => (
-            <option key={p.value} value={p.value}>{p.label}</option>
-          ))}
-        </Select>
-      </Row>
     </>
+  );
+}
+
+export function StartPageRow() {
+  const { settings, update } = useSettings();
+  return (
+    <Row label="Startside" hint="Siden appen åbner på fra værktøjslinjen.">
+      <Select value={settings.startPage ?? 'home'} onChange={(e) => update({ startPage: e.target.value as StartPage })} aria-label="Startside">
+        {START_PAGES.map((p) => (
+          <option key={p.value} value={p.value}>{p.label}</option>
+        ))}
+      </Select>
+    </Row>
   );
 }
