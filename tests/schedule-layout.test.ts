@@ -59,6 +59,18 @@ describe('schedule helpers', () => {
     expect(l.hasNote).toBe(true);
     expect(l.hasHomework).toBe(false);
     expect(l.noteText).toBe('Brug tiden på projektet.');
+    expect([l.heading, l.group]).toEqual(['3a En', '']);
+  });
+  it('heads a titled module with its title and puts the hold under it', () => {
+    const base = { id: 'absid:2', start: '2026-10-06T10:00', end: '2026-10-06T11:30', status: 'normal' as const, teachers: [], rooms: [], details: '', href: null };
+    const [titled, same, own] = toLessons([
+      { ...base, title: 'Prøve', holds: ['3a Ma'] },
+      { ...base, id: 'absid:3', title: '3a Ma', holds: ['3a Ma'] },
+      { ...base, id: 'absid:4', title: 'Tandlæge', holds: [], private: true },
+    ]);
+    expect([titled.heading, titled.group, titled.name]).toEqual(['Prøve', '3a Ma', '3a Ma – Prøve']);
+    expect([same.heading, same.group]).toEqual(['3a Ma', '']);
+    expect([own.heading, own.group]).toEqual(['Tandlæge', '']);
   });
   it('parses subjects, people and detail sections', () => {
     expect(subjectName('3a Ma')).toBe('Matematik');

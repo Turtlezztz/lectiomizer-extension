@@ -100,7 +100,7 @@ function CompareBlock({ lesson, from }: { lesson: Lesson; from: number }) {
       style={{ top, height }}
     >
       <span aria-hidden className="absolute inset-y-0 left-0 w-[3px]" style={{ background: c.bar }} />
-      <span className="block truncate font-semibold">{lesson.hold || lesson.name}</span>
+      <span className="block truncate font-semibold">{lesson.heading}</span>
       {height >= 34 && room && <span className="block truncate opacity-80">{room}</span>}
     </div>
   );
@@ -127,15 +127,25 @@ function LessonBlock({ lesson, col, cols, from }: { lesson: Lesson; col: number;
       backgroundImage: `repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in oklch, ${c.bar} 16%, transparent) 7px 14px)`,
     }),
   };
-  const icons = (lesson.hasHomework || lesson.hasNote || changed || cancelled || own) && (
+  // Line budget: the title gets every line the block has room for, the hold(s) one or two below it,
+  // and the bottom row (time, room, teacher, status) the rest.
+  const metaH = size === 'lg' ? 32 : size === 'md' ? 16 : 0;
+  const body = height - 12 - metaH;
+  const groupLines = lesson.group && size !== 'sm' ? (body >= 110 ? 2 : 1) : 0;
+  const titleLines = Math.max(1, Math.floor((body - groupLines * 14.5) / 17));
+  const icons = (lesson.hasHomework || lesson.hasNote || own) && (
     <span className="flex shrink-0 items-center gap-1">
       {own && <Lock aria-label="Privat aftale" className="size-3.5 opacity-70" />}
       {lesson.hasHomework && <BookOpen aria-label="Lektier" className="size-3.5 opacity-80" />}
       {lesson.hasNote && <StickyNote aria-label="Note" className="size-3.5 opacity-80" />}
-      {changed && size !== 'sm' && <span className="rounded-full bg-accent px-1.5 text-[10px] leading-4 font-semibold text-accent-fg">Ændret</span>}
-      {cancelled && size !== 'sm' && <span className="rounded-full bg-danger px-1.5 text-[10px] leading-4 font-semibold text-white">Aflyst</span>}
     </span>
   );
+  const badge = changed ? (
+    <span className="shrink-0 rounded-full bg-accent px-1.5 text-[10px] leading-4 font-semibold text-accent-fg">Ændret</span>
+  ) : cancelled ? (
+    <span className="shrink-0 rounded-full bg-danger px-1.5 text-[10px] leading-4 font-semibold text-white">Aflyst</span>
+  ) : null;
+  const clamp = (lines: number): CSSProperties => ({ display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: lines, overflow: 'hidden' });
   return (
     <LessonHover lesson={lesson}>
       <LessonLink
@@ -150,22 +160,46 @@ function LessonBlock({ lesson, col, cols, from }: { lesson: Lesson; col: number;
         )}
       >
         <span aria-hidden className="absolute inset-y-0 left-0 w-[3px]" style={{ background: c.bar }} />
-        <span className="flex min-w-0 items-start gap-1">
-          <span className={cn('min-w-0 flex-1 text-[12.5px] leading-[1.35] font-semibold', size === 'lg' ? 'line-clamp-2 break-words' : 'truncate', cancelled && 'line-through decoration-1')}>
-            {lesson.name}
-            {size === 'sm' && room && <span className="font-normal opacity-75"> · {room}</span>}
-          </span>
-          {icons}
-        </span>
-        {size !== 'sm' && (
-          <span className="mt-auto flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-[11.5px] leading-[1.35] opacity-75">
-            <span className="tabular-nums">
-              {fmtTime(lesson.startDate)}
-              {size === 'lg' && `–${fmtTime(lesson.endDate)}`}
+        {size === 'sm' ? (
+          <span className="flex min-w-0 items-center gap-1">
+            <span className={cn('min-w-0 flex-1 truncate text-[12.5px] leading-[1.35] font-semibold', cancelled && 'line-through decoration-1')}>
+              {lesson.heading}
+              {room && <span className="font-normal opacity-75"> · {room}</span>}
             </span>
-            {room && <span className="truncate font-medium">{room}</span>}
-            {size === 'lg' && teacher && <span className="truncate">{teacher}</span>}
+            {icons}
           </span>
+        ) : (
+          <>
+            <span className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              <span
+                className={cn('text-[12.5px] leading-[1.35] font-semibold [overflow-wrap:anywhere]', cancelled && 'line-through decoration-1')}
+                style={clamp(titleLines)}
+              >
+                {lesson.heading}
+              </span>
+              {groupLines > 0 && (
+                <span className="text-[11px] leading-[1.3] opacity-70 [overflow-wrap:anywhere]" style={clamp(groupLines)}>
+                  {lesson.group}
+                </span>
+              )}
+            </span>
+            <span className="flex shrink-0 items-end gap-1 pt-0.5">
+              <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5 text-[11.5px] leading-[1.35] opacity-75">
+                <span className="tabular-nums">
+                  {fmtTime(lesson.startDate)}
+                  {size === 'lg' && `–${fmtTime(lesson.endDate)}`}
+                </span>
+                {room && <span className="truncate font-medium">{room}</span>}
+                {size === 'lg' && teacher && <span className="truncate">{teacher}</span>}
+              </span>
+              {(icons || badge) && (
+                <span className="flex shrink-0 items-center gap-1 pb-px">
+                  {icons}
+                  {badge}
+                </span>
+              )}
+            </span>
+          </>
         )}
       </LessonLink>
     </LessonHover>

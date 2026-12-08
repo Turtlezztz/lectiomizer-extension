@@ -33,6 +33,10 @@ export interface Lesson extends RawLesson {
   subject: string;
   /** The module's full name: its hold(s), followed by its own title when it has one ("3a Ma – Prøve"). */
   name: string;
+  /** What the module is: its own title when it has one, else its hold(s) ("Prøve", or "3a Ma" without a title). */
+  heading: string;
+  /** The hold(s) shown under the heading, when the heading is the module's own title. */
+  group: string;
   homeworkText: string;
   noteText: string;
   hasHomework: boolean;
@@ -108,6 +112,8 @@ export function toLesson(raw: RawLesson): Lesson | null {
   const endMin = Math.max(startMin + 10, sameDay ? minutes(endDate) : 24 * 60);
   const hold = raw.holds?.[0] || '';
   const sections = detailSections(raw.details);
+  const groups = (raw.holds || []).map((h: string) => activeSubjectName(h) || h).join(', ');
+  const title = (raw.title || '').trim();
   return {
     ...raw,
     holds: raw.holds || [],
@@ -120,7 +126,9 @@ export function toLesson(raw: RawLesson): Lesson | null {
     endMin,
     hold,
     subject: hold ? subjectName(hold) : raw.title || (raw.private ? 'Privat aftale' : 'Modul'),
-    name: raw.private ? raw.title || 'Privat aftale' : [(raw.holds || []).map((h: string) => activeSubjectName(h) || h).join(', '), raw.title].filter(Boolean).join(' – ') || 'Modul',
+    name: raw.private ? title || 'Privat aftale' : [groups, title].filter(Boolean).join(' – ') || 'Modul',
+    heading: raw.private ? title || 'Privat aftale' : title || groups || 'Modul',
+    group: raw.private || !title || title === groups ? '' : groups,
     homeworkText: sections.homework,
     noteText: sections.note,
     hasHomework: raw.homework ?? !!sections.homework,
