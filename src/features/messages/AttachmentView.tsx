@@ -267,7 +267,7 @@ function Lightbox({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] animate-in" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] animate-fade" />
         <Dialog.Content
           aria-describedby={undefined}
           className="fixed inset-2 z-50 flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-pop animate-pop sm:inset-6 mobile:top-[calc(var(--chrome-top)+0.5rem)] mobile:bottom-[calc(var(--chrome-bottom)+0.5rem)] mobile:fold:inset-x-4"

@@ -349,7 +349,7 @@ export function ComparePicker({ open, onOpenChange, onPick }: { open: boolean; o
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/20 animate-in" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/20 animate-fade" />
         <Dialog.Content
           aria-describedby={undefined}
           className="fixed top-[12vh] left-1/2 z-50 flex max-h-[70vh] w-[min(460px,calc(100vw-32px))] mobile:top-[calc(var(--chrome-top)+0.75rem)] mobile:max-h-[min(70dvh,calc(100dvh-var(--chrome-top)-1.5rem))] -translate-x-1/2 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-pop outline-none animate-pop"

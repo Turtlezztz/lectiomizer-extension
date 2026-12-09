@@ -22,7 +22,7 @@ export function PageHeader({ title, description, actions, eyebrow }: { title: Re
   const inBar = isMobile && text != null;
   if (inBar && !description && !actions && !eyebrow) return null;
   return (
-    <header data-tour="header" className={cn('flex flex-wrap items-end justify-between', isMobile ? 'mb-4 gap-3' : 'mb-6 gap-4')}>
+    <header data-tour="header" className={cn('flex flex-wrap justify-between', inBar ? 'items-center' : 'items-end', isMobile ? 'mb-4 gap-3' : 'mb-6 gap-4')}>
       <div className="min-w-0">
         {eyebrow && <div className="mb-1 text-[12.5px] font-medium text-fg-subtle">{eyebrow}</div>}
         {!inBar && <h1 className={cn('font-semibold tracking-[-0.025em] text-fg', isMobile ? 'text-[22px]' : 'text-[26px]', 'leading-tight')}>{title}</h1>}

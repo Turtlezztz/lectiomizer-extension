@@ -46,7 +46,7 @@ export function WhatsNew() {
   return (
     <Dialog.Root open onOpenChange={(open) => !open && close()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/30 animate-in" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/30 animate-fade" />
         <Dialog.Content className="fixed top-1/2 left-1/2 z-50 flex max-h-[min(640px,85vh)] w-[min(480px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-pop outline-none animate-pop mobile:top-[calc(var(--chrome-top)+var(--page-height)/2)] mobile:max-h-[min(640px,calc(var(--page-height)-1.5rem))]">
           <div className="flex items-start gap-3 border-b border-border px-5 py-4">
             <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-soft-fg">

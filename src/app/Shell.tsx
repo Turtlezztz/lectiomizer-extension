@@ -248,8 +248,8 @@ export function Shell({ children }: { children?: ReactNode }) {
       {/* Mobile drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-40 md:hidden">
-          <div className="absolute inset-0 bg-black/30 animate-in" onClick={() => setMobileOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-[264px] flex-col bg-surface-2 shadow-pop animate-in">
+          <div className="absolute inset-0 bg-black/30 animate-fade" onClick={() => setMobileOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 flex w-[264px] flex-col bg-surface-2 shadow-pop animate-[slide-in-left_300ms_var(--ease-drawer)] motion-reduce:animate-fade">
             <div className="flex h-14 items-center justify-between px-4">
               <Logo />
               <Button variant="ghost" size="icon-sm" aria-label="Luk menu" onClick={() => setMobileOpen(false)}>

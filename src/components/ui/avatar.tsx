@@ -66,7 +66,7 @@ export function PhotoViewer({ open, onOpenChange, src, name }: { open: boolean; 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm animate-in" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm animate-fade" />
         <Dialog.Content
           aria-describedby={undefined}
           onClick={(e) => (e.stopPropagation(), onOpenChange(false))}

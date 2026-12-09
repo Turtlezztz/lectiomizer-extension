@@ -266,7 +266,7 @@ function AppointmentDialog({ id, draftStart, onClose }: { id: string | null; dra
   return (
     <Dialog.Root open onOpenChange={(open) => !open && !busy && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/20 animate-in" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/20 animate-fade" />
         <Dialog.Content
           aria-describedby={undefined}
           className="fixed top-[10vh] left-1/2 z-50 flex max-h-[80vh] w-[min(440px,calc(100vw-32px))] mobile:top-[calc(var(--chrome-top)+0.75rem)] mobile:max-h-[calc(100dvh-var(--chrome-top)-1.5rem)] -translate-x-1/2 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-pop outline-none animate-pop"

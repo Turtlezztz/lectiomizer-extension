@@ -71,11 +71,24 @@ html.mobile {
   --shadow-card: 0 1px 2px oklch(0.2 0.01 60 / 0.04), 0 1px 1px oklch(0.2 0.01 60 / 0.02);
   --shadow-pop: 0 12px 32px -8px oklch(0.2 0.01 60 / 0.18), 0 2px 6px oklch(0.2 0.01 60 / 0.06);
 
-  --animate-in: fade-in 160ms ease-out;
-  --animate-pop: pop-in 180ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  /* Motion. Strong curves: the built-in ones lack the punch that makes a response feel immediate.
+     --ease-out for anything entering or answering a press, --ease-drawer for panels that travel
+     (iOS's sheet curve), --ease-in-out for things moving on screen. No overshoot in UI. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: var(--ease-out);
+
+  --animate-in: fade-in 180ms var(--ease-out);
+  --animate-fade: fade 180ms var(--ease-out);
+  --animate-pop: pop-in 200ms var(--ease-out);
   --animate-shimmer: shimmer 1.6s linear infinite;
+  /* A faster spinner makes the same wait feel shorter. */
+  --animate-spin: spin 0.75s linear infinite;
 
   @keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
   @keyframes pop-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
   @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 }
@@ -128,6 +141,24 @@ html.dark[data-accent] {
   --color-accent-soft: oklch(0.3 calc(var(--ac) * 0.4) var(--ah));
   --color-accent-soft-fg: oklch(0.86 calc(var(--ac) * 0.5) var(--ah));
 }
+
+/* Exits. Radix keeps a closing dialog, popover or menu mounted until its animation ends, so these
+   play on the way out: quicker than the entrance, since the system is answering, not presenting.
+   Unlayered, so they beat the animate-* utilities. */
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes pop-out { to { opacity: 0; transform: scale(0.97); } }
+@keyframes slide-in-right { from { transform: translateX(100%); } }
+@keyframes slide-out-right { to { transform: translateX(100%); } }
+@keyframes slide-in-left { from { transform: translateX(-100%); } }
+/* The bottom sheet (src/components/ui/sheet.tsx): in from below the screen edge, out from wherever a drag left it. */
+@keyframes sheet-up { from { transform: translateY(calc(100% + 1rem)); } }
+@keyframes sheet-down { to { transform: translateY(calc(100% + 1rem + var(--chrome-bottom))); } }
+/* A homework tick being set (src/features/homework/parts.tsx). */
+@keyframes check-pop { 40% { transform: scale(1.18); } }
+.animate-pop[data-state='closed'] { animation: pop-out 140ms var(--ease-out) forwards; }
+.animate-in[data-state='closed'], .animate-fade[data-state='closed'] { animation: fade-out 140ms var(--ease-out) forwards; }
+/* Popovers and menus grow out of the button that opened them, not from their own centre. */
+[data-radix-popper-content-wrapper] > * { transform-origin: var(--radix-popper-transform-origin); }
 
 /* Kompakt tæthed: every spacing utility scales with --spacing (Tailwind v4). */
 html.density-compact { --spacing: 0.215rem; }

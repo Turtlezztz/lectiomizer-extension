@@ -187,12 +187,11 @@ export function NotificationBell({ collapsed }: { collapsed?: boolean }) {
         </Button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/20 animate-in" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/20 animate-fade" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed inset-y-0 right-0 z-50 flex w-[min(420px,100vw)] flex-col border-l border-border bg-surface shadow-pop outline-none data-[state=open]:animate-[slide-in_200ms_cubic-bezier(0.2,0.9,0.3,1)]"
+          className="fixed inset-y-0 right-0 z-50 flex w-[min(420px,100vw)] flex-col border-l border-border bg-surface shadow-pop outline-none data-[state=open]:animate-[slide-in-right_320ms_var(--ease-drawer)] data-[state=closed]:animate-[slide-out-right_200ms_var(--ease-out)_forwards] motion-reduce:animate-none"
         >
-          <style>{'@keyframes slide-in{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}'}</style>
           <div className="flex items-center gap-2 border-b border-border px-5 py-4">
             <div className="min-w-0 flex-1">
               <Dialog.Title className="text-[16px] font-semibold tracking-[-0.01em]">Notifikationer</Dialog.Title>
