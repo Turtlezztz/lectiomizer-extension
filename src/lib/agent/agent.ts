@@ -4,6 +4,7 @@
 // app page, which has the Lectio session and a DOM; the access token comes
 // from the background, which alone refreshes it.
 import { API, ChatGPTError, errorFromBody, readEvents, requestBody, responseError } from './openai.js';
+import { http } from '../http';
 import { TOOL_GUIDE, TOOL_SPECS, specOf } from './tool-specs.js';
 import type { AssistantTurn, Part, ToolPart, Turn } from './account';
 import type { ToolResult } from './tools';
@@ -59,7 +60,7 @@ async function* streamOnce(body: string, signal: AbortSignal | undefined, getTok
   for (let attempt = 0; ; attempt++) {
     const token = await getToken(attempt > 0);
     if (!token.ok) throw new ChatGPTError(token.message || 'Log ind med ChatGPT.', { kind: token.kind || 'reconnect' });
-    response = await fetch(`${API}/responses`, {
+    response = await http(`${API}/responses`, {
       method: 'POST',
       credentials: 'omit',
       signal,

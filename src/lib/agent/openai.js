@@ -6,6 +6,8 @@
 // Everything here is plain functions with an injectable fetch, so it runs in
 // the background script and in tests.
 
+import { http } from '../http';
+
 export const ISSUER = 'https://auth.openai.com';
 export const AUTHORIZE_URL = `${ISSUER}/api/accounts/authorize`;
 export const TOKEN_URL = `${ISSUER}/api/accounts/oauth/token`;
@@ -99,16 +101,16 @@ async function tokenRequest(fetch, form) {
   return { ...body, scopes: (body.scope || '').split(' ').filter(Boolean), expiresAt: Date.now() + Number(body.expires_in || 3600) * 1000 };
 }
 
-export function exchangeCode({ fetch = globalThis.fetch, clientId, code, verifier, redirectUri }) {
+export function exchangeCode({ fetch = http, clientId, code, verifier, redirectUri }) {
   return tokenRequest(fetch, { grant_type: 'authorization_code', client_id: clientId, code, code_verifier: verifier, redirect_uri: redirectUri, resource: RESOURCE });
 }
 
 // Refresh tokens rotate: the caller must store the replacement.
-export function refreshTokens({ fetch = globalThis.fetch, clientId, refreshToken }) {
+export function refreshTokens({ fetch = http, clientId, refreshToken }) {
   return tokenRequest(fetch, { grant_type: 'refresh_token', client_id: clientId, refresh_token: refreshToken, resource: RESOURCE });
 }
 
-export async function revokeToken({ fetch = globalThis.fetch, clientId, refreshToken }) {
+export async function revokeToken({ fetch = http, clientId, refreshToken }) {
   const { revocation_endpoint: endpoint } = await fetch(DISCOVERY_URL, { credentials: 'omit' }).then(r => r.json());
   const response = await fetch(endpoint, {
     method: 'POST', credentials: 'omit',
@@ -124,7 +126,7 @@ export function decodeJwt(token) {
   return { header: json(header), payload: json(payload) };
 }
 
-export async function fetchJwks(fetch = globalThis.fetch) {
+export async function fetchJwks(fetch = http) {
   const { jwks_uri: uri } = await fetch(DISCOVERY_URL, { credentials: 'omit' }).then(r => r.json());
   return (await fetch(uri, { credentials: 'omit' }).then(r => r.json())).keys || [];
 }
@@ -151,7 +153,7 @@ export async function verifyIdToken(idToken, { clientId, nonce, keys, now = Date
 }
 
 // The models the signed-in plan offers, in the server's order.
-export async function listModels({ fetch = globalThis.fetch, token }) {
+export async function listModels({ fetch = http, token }) {
   const response = await fetch(`${API}/models`, { credentials: 'omit', headers: { Authorization: `Bearer ${token}` } });
   if (!response.ok) throw await responseError(response);
   const body = await response.json();

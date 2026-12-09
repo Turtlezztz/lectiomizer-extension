@@ -10,12 +10,13 @@ export function Switch({ checked, onChange, disabled, label, className }: { chec
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(
-        'relative inline-flex h-[22px] w-[38px] shrink-0 items-center rounded-full transition-colors disabled:opacity-50',
+        // On the phone the switch is larger and its tap area reaches a little past it (the ::after).
+        "relative inline-flex h-[22px] w-[38px] shrink-0 items-center rounded-full transition-colors disabled:opacity-50 mobile:h-[30px] mobile:w-[50px] mobile:after:absolute mobile:after:-inset-2 mobile:after:content-['']",
         checked ? 'bg-accent' : 'bg-border-strong',
         className,
       )}
     >
-      <span className={cn('inline-block size-[18px] rounded-full bg-white shadow-sm transition-transform', checked ? 'translate-x-[18px]' : 'translate-x-[2px]')} />
+      <span className={cn('inline-block size-[18px] rounded-full bg-white shadow-sm transition-transform mobile:size-[26px]', checked ? 'translate-x-[18px] mobile:translate-x-[22px]' : 'translate-x-[2px]')} />
     </button>
   );
 }

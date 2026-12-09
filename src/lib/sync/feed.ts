@@ -7,6 +7,7 @@
 // row id and the encryption key from it and never stores it), and `write`, which only this
 // browser knows and which is needed to change or delete the feed.
 import { getItem, setItem } from '../storage';
+import { http } from '../http';
 import { VOTES_API } from '../votes-host';
 import { weeksFrom } from '../lectio/readers/schedule.js';
 import { buildIcs, type IcsDeadline } from '@/features/schedule/ics';
@@ -89,7 +90,7 @@ export function buildFeed(weeks: Week[], prefs: Pick<SyncPrefs, 'weeks' | 'cance
   return { ics, hash: hashOf(ics.replace(/^DTSTAMP:.*\r\n/gm, '')), lessons: lessons.length, deadlines: deadlines.length, weeks: wanted.length };
 }
 
-async function call(method: 'PUT' | 'DELETE', body: object, send: typeof fetch = fetch) {
+async function call(method: 'PUT' | 'DELETE', body: object, send: typeof fetch = http) {
   const response = await send(`${VOTES_API}/v1/feed`, {
     method,
     headers: { 'Content-Type': 'application/json', 'X-Lectiomizer-Key': CLIENT_KEY },

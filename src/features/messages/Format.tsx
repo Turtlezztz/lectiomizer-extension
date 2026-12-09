@@ -5,6 +5,7 @@ import { Popover } from 'radix-ui';
 import { Bold, Italic, Link2, Underline } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
+import { clearOfBars } from '@/lib/platform';
 import { insertLink, stripTags, toggleTag, type Edit, type FormatTag } from './bbcode';
 
 const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -119,8 +120,8 @@ function LinkButton({ fmt, disabled }: { fmt: Formatting; disabled?: boolean }) 
           side="top"
           align="start"
           sideOffset={6}
-          collisionPadding={12}
-          className="z-50 w-[300px] animate-pop rounded-xl border border-border bg-surface p-3 shadow-pop"
+          collisionPadding={clearOfBars(12)}
+          className="z-50 w-[300px] max-w-[calc(100vw-24px)] animate-pop rounded-xl border border-border bg-surface p-3 shadow-pop"
           onCloseAutoFocus={(e) => e.preventDefault()}
         >
           {fmt.linkOpen && <LinkForm fmt={fmt} />}
@@ -131,7 +132,7 @@ function LinkButton({ fmt, disabled }: { fmt: Formatting; disabled?: boolean }) 
 }
 
 const input =
-  'h-8 w-full rounded-md border border-border bg-surface px-2 text-[13px] text-fg outline-none placeholder:text-fg-subtle focus:border-accent focus:ring-3 focus:ring-accent/15';
+  'h-8 w-full rounded-md border border-border bg-surface px-2 text-[13px] text-fg outline-none placeholder:text-fg-subtle focus:border-accent focus:ring-3 focus:ring-accent/15 mobile:h-11 mobile:rounded-lg mobile:px-3 mobile:text-base';
 
 function LinkForm({ fmt }: { fmt: Formatting }) {
   // A link's text can't have tags in Lectio, so they are left out here already.

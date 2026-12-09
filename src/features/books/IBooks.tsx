@@ -243,8 +243,8 @@ function BookCard({ book, favorite, onToggle, onOpen, progress }: { book: IBook;
         aria-pressed={favorite}
         aria-label={favorite ? `Fjern ${book.title} fra favoritter` : `Føj ${book.title} til favoritter`}
         className={cn(
-          'absolute top-1.5 right-1.5 flex size-8 items-center justify-center rounded-full bg-surface/90 shadow-sm ring-1 ring-black/5 backdrop-blur transition-opacity',
-          favorite ? 'text-warning opacity-100' : 'text-fg-muted opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100',
+          'absolute top-1.5 right-1.5 flex size-8 items-center justify-center rounded-full bg-surface/90 shadow-sm ring-1 ring-black/5 backdrop-blur transition-opacity mobile:size-10',
+          favorite ? 'text-warning opacity-100' : 'text-fg-muted opacity-0 group-hover:opacity-100 mobile:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100',
         )}
       >
         <Star className={cn('size-4', favorite && 'fill-current')} />

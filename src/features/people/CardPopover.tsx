@@ -4,6 +4,7 @@
 import { useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { Popover } from 'radix-ui';
 import { cn } from '@/lib/cn';
+import { clearOfBars } from '@/lib/platform';
 
 export function CardPopover({
   label,
@@ -42,7 +43,8 @@ export function CardPopover({
             if (e.key === 'Enter' || e.key === ' ') toggle(e);
           }}
           className={cn(
-            'cursor-pointer rounded-[3px] decoration-current/35 underline-offset-[3px] hover:underline focus-visible:underline focus-visible:outline-none',
+            // A name or room in running text is a small target: on the phone its tap area (the ::after) reaches past the text.
+            "cursor-pointer rounded-[3px] decoration-current/35 underline-offset-[3px] hover:underline focus-visible:underline focus-visible:outline-none mobile:relative mobile:after:absolute mobile:after:-inset-x-1.5 mobile:after:-inset-y-3 mobile:after:content-['']",
             open && 'underline',
             className,
           )}
@@ -55,7 +57,7 @@ export function CardPopover({
           side="bottom"
           align="start"
           sideOffset={6}
-          collisionPadding={12}
+          collisionPadding={clearOfBars(12)}
           // React events bubble through portals: keep clicks in the card away from the row behind the trigger.
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => e.stopPropagation()}
@@ -64,7 +66,7 @@ export function CardPopover({
             anchor.current?.focus({ preventScroll: true });
           }}
           aria-label={label || undefined}
-          className="z-50 w-[340px] max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl outline-none border border-border bg-surface text-left text-fg shadow-pop animate-pop"
+          className="z-50 w-[340px] max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl outline-none border border-border bg-surface text-left text-fg shadow-pop animate-pop mobile:max-h-[var(--radix-popover-content-available-height)] mobile:overflow-y-auto"
         >
           {children(() => setOpen(false))}
         </Popover.Content>

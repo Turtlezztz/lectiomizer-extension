@@ -6,6 +6,7 @@ import { Textarea } from '@/components/ui/input';
 import { uploadDocument } from '@/lib/lectio/client';
 import type { Loaded } from '@/lib/lectio/query';
 import { cn } from '@/lib/cn';
+import { isMobile } from '@/lib/platform';
 import { formatBytes, type AssignmentData } from './model';
 import { InlineError } from './parts';
 
@@ -125,9 +126,16 @@ export function HandInCard({ loaded, mutate, pending, error, busy, lectioUrl }: 
                 <span className={cn('flex size-10 items-center justify-center rounded-xl transition-colors', dragging ? 'bg-accent text-accent-fg' : 'bg-surface text-fg-muted shadow-card ring-1 ring-border')}>
                   <CloudUpload className="size-5" />
                 </span>
-                <span className="text-[13.5px] font-medium text-fg">{dragging ? 'Slip filen her' : 'Træk en fil hertil'}</span>
+                <span className="text-[13.5px] font-medium text-fg">{dragging ? 'Slip filen her' : isMobile ? 'Vælg en fil' : 'Træk en fil hertil'}</span>
                 <span className="text-[12.5px] text-fg-muted">
-                  eller <span className="font-medium text-accent-soft-fg underline decoration-accent/40 underline-offset-2">vælg fra computeren</span>
+                  {/* A phone has nothing to drag from; the whole box opens the file picker. */}
+                  {isMobile ? (
+                    'fra telefonen, iCloud eller Drev'
+                  ) : (
+                    <>
+                      eller <span className="font-medium text-accent-soft-fg underline decoration-accent/40 underline-offset-2">vælg fra computeren</span>
+                    </>
+                  )}
                 </span>
                 <input ref={input} type="file" className="sr-only" disabled={working} onChange={(e) => pick(e.target.files)} />
               </label>

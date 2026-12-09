@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/states';
 import { fmtTime } from '@/lib/format';
 import { cn } from '@/lib/cn';
+import { isMobile } from '@/lib/platform';
 import { dayLabel } from './model';
 import { DRAFTS, composeDrafts, isSavedDraftId, putDraft, type Draft, type Drafts } from './local';
 import { useStudentStore } from './store';
@@ -52,7 +53,7 @@ function Row({ id, draft, active, onOpen, onDelete }: { id: string; draft: Draft
         aria-label={`Slet kladden ${draft.subject?.trim() || ''}`.trim()}
         title="Slet kladden"
         onClick={onDelete}
-        className="absolute top-2 right-2 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 max-lg:opacity-100"
+        className="absolute top-2 right-2 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 max-lg:opacity-100 mobile:absolute mobile:opacity-100"
       >
         <Trash2 />
       </Button>
@@ -90,11 +91,11 @@ export function DraftList({
             </div>
             <h1 className="hidden truncate text-[19px] font-semibold tracking-[-0.02em] text-fg xl:block">{label}</h1>
             <p className="text-[12.5px] text-fg-subtle tabular-nums">
-              {!store.ready ? 'Henter …' : list.length === 1 ? '1 kladde' : `${list.length} kladder`} · kun i denne browser
+              {!store.ready ? 'Henter …' : list.length === 1 ? '1 kladde' : `${list.length} kladder`} · {isMobile ? 'kun på denne telefon' : 'kun i denne browser'}
             </p>
           </div>
           <Button variant="primary" size="sm" className="xl:hidden" onClick={onCompose} aria-label="Ny besked">
-            <SquarePen /> <span className="max-sm:hidden">Ny besked</span>
+            <SquarePen /> <span className="max-sm:hidden mobile:hidden mobile:md:inline">Ny besked</span>
           </Button>
         </div>
         {notice}

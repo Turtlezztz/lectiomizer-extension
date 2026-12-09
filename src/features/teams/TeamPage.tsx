@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { pageUrl } from '@/lib/lectio/paths';
 import { useSchoolId } from '@/lib/lectio/query';
+import { clearOfBars, isMobile } from '@/lib/platform';
 import { canGoBack, useBack } from '@/lib/nav';
 import { subjectColor, useSubjectLabel, useSubjectLinks } from '@/lib/subjects';
 import { SubjectEditor } from '@/features/settings/SubjectColors';
@@ -71,8 +72,8 @@ export default function TeamPage({ kind = 'hold' }: { kind?: 'hold' | 'gruppe' }
 
   return (
     <Page wide>
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <Button variant="ghost" size="sm" asChild className="-ml-2.5 text-fg-muted">
+      <div className="mb-4 flex items-center justify-between gap-3 mobile:mb-2 mobile:justify-end">
+        <Button variant="ghost" size="sm" asChild className="-ml-2.5 text-fg-muted mobile:hidden">
           <Link to={listRoute} onClick={back}>
             <ArrowLeft /> {canGoBack() ? 'Tilbage' : isGroup ? 'Grupper' : 'Hold'}
           </Link>
@@ -226,7 +227,7 @@ function CustomizeButton({ hold }: { hold: string }) {
         </Button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="start" sideOffset={6} className="z-50 w-[288px] animate-pop rounded-xl border border-border bg-surface p-3 shadow-pop">
+        <Popover.Content align="start" sideOffset={6} collisionPadding={clearOfBars(isMobile ? 8 : 0)} className="z-50 w-[288px] animate-pop rounded-xl border border-border bg-surface p-3 shadow-pop mobile:max-h-[var(--radix-popover-content-available-height)] mobile:w-[320px] mobile:max-w-[calc(100vw-16px)] mobile:overflow-y-auto">
           <SubjectEditor hold={hold} />
         </Popover.Content>
       </Popover.Portal>

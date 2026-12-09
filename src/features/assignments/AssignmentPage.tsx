@@ -48,8 +48,9 @@ export default function AssignmentPage() {
 
   return (
     <Page>
-      <div className="mb-4 flex items-center justify-between gap-3 md:pr-14">
-        <Link to="/assignments" onClick={back} className="inline-flex items-center gap-1.5 rounded-md text-[13px] font-medium text-fg-muted transition-colors hover:text-fg">
+      <div className="mb-4 flex items-center justify-between gap-3 md:pr-14 mobile:mb-2 mobile:justify-end mobile:pr-0">
+        {/* The phone app's top bar has the back button. */}
+        <Link to="/assignments" onClick={back} className="inline-flex items-center gap-1.5 rounded-md text-[13px] font-medium text-fg-muted transition-colors hover:text-fg mobile:hidden">
           <ArrowLeft className="size-4" /> Opgaver
         </Link>
         <Button variant="ghost" size="sm" asChild>

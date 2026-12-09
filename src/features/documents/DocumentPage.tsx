@@ -18,6 +18,7 @@ import { uploadDocument } from '@/lib/lectio/client';
 import { useSchoolId } from '@/lib/lectio/query';
 import { documentPath, documentsPath, newDocumentPath, pageUrl } from '@/lib/lectio/paths';
 import { cn } from '@/lib/cn';
+import { isMobile } from '@/lib/platform';
 import { useDarkClass } from '@/features/schedule/hooks';
 import { AttachmentView } from '@/features/messages/AttachmentView';
 import { searchDirectory } from '@/features/messages/model';
@@ -52,9 +53,12 @@ export default function DocumentPage() {
     <Page>
       <PageHeader
         eyebrow={
-          <button type="button" onClick={back} className="inline-flex items-center gap-1 hover:text-fg">
-            <ArrowLeft className="size-3.5" /> Dokumenter
-          </button>
+          // The phone app's top bar has the back button.
+          isMobile ? undefined : (
+            <button type="button" onClick={back} className="inline-flex items-center gap-1 hover:text-fg">
+              <ArrowLeft className="size-3.5" /> Dokumenter
+            </button>
+          )
         }
         title={id ? loaded?.data.file?.name || 'Dokument' : 'Ny fil'}
         description={id ? (loaded?.data.editable ? 'Se, del og ret dokumentet' : loaded ? 'Du kan se dokumentet, men ikke ændre det' : undefined) : 'Upload en fil til mappen'}
@@ -286,7 +290,7 @@ function FileChooser({ data, loaded, busy, onChoose }: { data: DocumentData; loa
         onDrop={onDrop}
       >
         <span className="min-w-0 flex-1 text-[13px] text-fg-muted">
-          {uploading ? `Uploader ${uploading}…` : data.file && !data.file.href ? `${data.file.name} er klar. Den gemmes, når du trykker Gem ændringer.` : 'Ny version? Træk filen hertil, eller vælg den.'}
+          {uploading ? `Uploader ${uploading}…` : data.file && !data.file.href ? `${data.file.name} er klar. Den gemmes, når du trykker Gem ændringer.` : isMobile ? 'Ny version? Vælg filen.' : 'Ny version? Træk filen hertil, eller vælg den.'}
         </span>
         <Button size="sm" disabled={working} onClick={() => input.current?.click()}>
           {uploading ? <LoaderCircle className="animate-spin" /> : <CloudUpload />} Erstat fil
@@ -320,11 +324,17 @@ function FileChooser({ data, loaded, busy, onChoose }: { data: DocumentData; loa
           {uploading ? <LoaderCircle className="size-5 animate-spin" /> : <CloudUpload className="size-5" />}
         </span>
         <span className="text-[13.5px] font-medium text-fg">
-          {uploading ? `Uploader ${uploading}…` : dragging ? 'Slip filen her' : data.file ? `${data.file.name} er valgt – vælg en anden?` : 'Træk en fil hertil'}
+          {uploading ? `Uploader ${uploading}…` : dragging ? 'Slip filen her' : data.file ? `${data.file.name} er valgt – vælg en anden?` : isMobile ? 'Vælg en fil' : 'Træk en fil hertil'}
         </span>
         {!uploading && (
           <span className="text-[12.5px] text-fg-muted">
-            eller <span className="font-medium text-accent-soft-fg underline decoration-accent/40 underline-offset-2">vælg fra computeren</span>
+            {isMobile ? (
+              'fra telefonen, iCloud eller Drev'
+            ) : (
+              <>
+                eller <span className="font-medium text-accent-soft-fg underline decoration-accent/40 underline-offset-2">vælg fra computeren</span>
+              </>
+            )}
           </span>
         )}
         <input ref={input} type="file" className="sr-only" disabled={working} onChange={(e) => void pick(e.target.files)} />

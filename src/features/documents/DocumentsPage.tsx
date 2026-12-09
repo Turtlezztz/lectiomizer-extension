@@ -17,6 +17,7 @@ import { useSchoolId } from '@/lib/lectio/query';
 import { documentsPath, pageUrl } from '@/lib/lectio/paths';
 import { fmtDate } from '@/lib/format';
 import { cn } from '@/lib/cn';
+import { isMobile } from '@/lib/platform';
 import { useDarkClass } from '@/features/schedule/hooks';
 import {
   filterDocuments, findFolders, openFor, pathTo, sortDocuments, uploadToFolder, useDocumentSearch, useFolder, useMoveDocuments, useRefreshDocuments,
@@ -488,7 +489,7 @@ function FolderView({ loaded, path, loading, onOpen, onEditFolder }: { loaded: L
             <div className="flex items-center gap-3 border-b border-border px-5 py-2 text-[12px] text-fg-subtle">
               <input
                 type="checkbox"
-                className="size-4 accent-[var(--color-accent)]"
+                className="size-4 accent-[var(--color-accent)] mobile:size-5"
                 aria-label="Vælg alle"
                 checked={shown.filter((d) => d.select).every((d) => d.id && selected.has(d.id))}
                 onChange={toggleAll}
@@ -532,7 +533,7 @@ function FolderView({ loaded, path, loading, onOpen, onEditFolder }: { loaded: L
               : data.empty && !/ingen tilgængelige/i.test(data.empty)
                 ? data.empty
                 : data.canUpload
-                  ? 'Træk filer hertil, eller brug Upload.'
+                  ? isMobile ? 'Brug Upload for at lægge filer her.' : 'Træk filer hertil, eller brug Upload.'
                   : undefined
           }
         />
@@ -552,7 +553,7 @@ function DocumentItem({ doc, folderId, selectable, selected, onSelect, onOpen, o
   return (
     <li className={cn('group flex items-center gap-3 px-5 py-2.5 transition-colors hover:bg-surface-2/50', selected && 'bg-accent-soft/40')}>
       {selectable && (
-        <input type="checkbox" className="size-4 shrink-0 accent-[var(--color-accent)]" aria-label={`Vælg ${doc.name}`} checked={selected} onChange={(e) => onSelect(e.target.checked)} />
+        <input type="checkbox" className="size-4 shrink-0 accent-[var(--color-accent)] mobile:size-5" aria-label={`Vælg ${doc.name}`} checked={selected} onChange={(e) => onSelect(e.target.checked)} />
       )}
       <DocIcon name={doc.name} />
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
@@ -564,7 +565,7 @@ function DocumentItem({ doc, folderId, selectable, selected, onSelect, onOpen, o
           {meta.join(' · ')}
         </span>
       </button>
-      <div className="flex shrink-0 items-center gap-0.5 sm:opacity-60 sm:group-hover:opacity-100">
+      <div className="flex shrink-0 items-center gap-0.5 sm:opacity-60 sm:group-hover:opacity-100 mobile:opacity-100">
         <Button variant="ghost" size="icon-sm" className="max-sm:hidden" aria-label={`Vis ${doc.name}`} title="Vis" onClick={onPreview}>
           <Eye />
         </Button>

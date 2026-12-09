@@ -251,7 +251,7 @@ function HideButton({ q, onClick }: { q: OpenQuestionnaire; onClick: () => void 
       onClick={onClick}
       aria-label={`Skjul ${q.title || 'spørgeskemaet'}`}
       title="Skjul"
-      className="mr-2 opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 sm:mr-3 [@media(hover:none)]:opacity-100"
+      className="mr-2 opacity-0 group-hover/row:opacity-100 mobile:opacity-100 focus-visible:opacity-100 sm:mr-3 [@media(hover:none)]:opacity-100"
     >
       <Archive />
     </Button>

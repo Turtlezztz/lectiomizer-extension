@@ -22,7 +22,7 @@ const norm = (raw: string) => {
   return u.pathname.toLowerCase() + (params.length ? '?' + new URLSearchParams(params).toString().toLowerCase() : '');
 };
 
-function fixtures(): Plugin {
+export function fixtures(): Plugin {
   return {
     name: 'lectio-fixtures',
     configureServer(server) {

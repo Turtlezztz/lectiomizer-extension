@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/ui/states';
 import { cn } from '@/lib/cn';
+import { isMobile } from '@/lib/platform';
 import { fieldName, keyOf, read, recipientSources, useCompose, useDirectory } from './data';
 import { fold, searchDirectory, withSignature } from './model';
 import { useDraft } from './drafts';
@@ -20,13 +21,13 @@ import type { Loaded } from '@/lib/lectio/query';
 
 function Header({ title, onBack, onClose, busy }: { title: string; onBack: () => void; onClose: () => void; busy?: boolean }) {
   return (
-    <header className="flex items-center gap-2 border-b border-border px-2 py-2.5 sm:px-4">
-      <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Tilbage til beskeder" onClick={onBack}>
+    <header className="flex items-center gap-2 border-b border-border px-2 py-2.5 sm:px-4 mobile:px-3 mobile:py-1.5">
+      <Button variant="ghost" size="icon" className="lg:hidden mobile:hidden" aria-label="Tilbage til beskeder" onClick={onBack}>
         <ChevronLeft />
       </Button>
       <h2 className="flex-1 pl-1 text-[15px] font-semibold tracking-[-0.01em] text-fg">{title}</h2>
       {busy && <Loader2 className="size-4 animate-spin text-fg-subtle" aria-label="Arbejder" />}
-      <Button variant="ghost" size="icon-sm" className="max-lg:hidden" aria-label="Luk ny besked" title="Luk" onClick={onClose}>
+      <Button variant="ghost" size="icon-sm" className="max-lg:hidden mobile:fold:inline-flex" aria-label="Luk ny besked" title="Luk" onClick={onClose}>
         <X />
       </Button>
     </header>
@@ -347,7 +348,7 @@ function ComposeForm({
         {/* To */}
         <div className="relative">
           <div
-            className="flex min-h-12 items-start gap-3 px-5 py-2"
+            className="flex min-h-12 items-start gap-3 px-5 py-2 mobile:px-4"
             onClick={(e) => {
               if (e.target === e.currentTarget) toRef.current?.focus();
             }}
@@ -361,7 +362,7 @@ function ComposeForm({
                   key={`${r.full}-${i}`}
                   title={r.full}
                   className={cn(
-                    'inline-flex h-7 items-center gap-1.5 rounded-full bg-surface-2 py-0.5 pr-1 pl-0.5 text-[13px] text-fg ring-1 ring-border',
+                    'inline-flex h-7 items-center gap-1.5 rounded-full bg-surface-2 py-0.5 pr-1 pl-0.5 text-[13px] text-fg ring-1 ring-border mobile:h-9 mobile:pl-1 mobile:text-[14.5px]',
                     pending?.type === 'remove' && pending.index === i && 'opacity-50',
                   )}
                 >
@@ -373,7 +374,7 @@ function ComposeForm({
                       disabled={busy}
                       aria-label={`Fjern ${r.name}`}
                       onClick={() => remove(i)}
-                      className="flex size-5 items-center justify-center rounded-full text-fg-subtle hover:bg-surface-3 hover:text-fg"
+                      className="flex size-5 items-center justify-center rounded-full text-fg-subtle hover:bg-surface-3 hover:text-fg mobile:size-8 mobile:[&_svg]:size-4"
                     >
                       <X className="size-3" />
                     </button>
@@ -407,7 +408,7 @@ function ComposeForm({
                   onFocus={() => setOpen(true)}
                   onBlur={() => setOpen(false)}
                   onKeyDown={onSearchKey}
-                  className="h-8 w-full bg-transparent text-[14px] text-fg outline-none placeholder:text-fg-subtle"
+                  className="h-8 w-full bg-transparent text-[14px] text-fg outline-none placeholder:text-fg-subtle mobile:h-9 mobile:text-base"
                 />
               </li>
             </ul>
@@ -437,11 +438,11 @@ function ComposeForm({
                       add(item);
                     }}
                     onMouseEnter={() => setActive(i)}
-                    className={cn('flex cursor-default items-center gap-2.5 rounded-lg px-2 py-1.5', i === active && 'bg-surface-2')}
+                    className={cn('flex cursor-default items-center gap-2.5 rounded-lg px-2 py-1.5 mobile:min-h-12', i === active && 'bg-surface-2')}
                   >
                     <PersonAvatar id={item.key} name={personName(item.title)} size={28} zoom={false} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13.5px] text-fg">{item.title}</span>
+                      <span className="block truncate text-[13.5px] text-fg mobile:text-[15px]">{item.title}</span>
                       {item.kind && <span className="block text-[11.5px] text-fg-subtle">{item.kind}</span>}
                     </span>
                   </li>
@@ -453,7 +454,7 @@ function ComposeForm({
           )}
         </div>
         {/* Subject */}
-        <div className="flex h-12 items-center gap-3 border-t border-border px-5">
+        <div className="flex h-12 items-center gap-3 border-t border-border px-5 mobile:px-4">
           <label htmlFor="msg-compose-subject" className="w-12 shrink-0 text-[13px] text-fg-subtle">
             Emne
           </label>
@@ -474,7 +475,7 @@ function ComposeForm({
                 bodyRef.current?.focus();
               }
             }}
-            className="h-full min-w-0 flex-1 bg-transparent text-[14px] font-medium text-fg outline-none placeholder:text-fg-subtle"
+            className="h-full min-w-0 flex-1 bg-transparent text-[14px] font-medium text-fg outline-none placeholder:text-fg-subtle mobile:text-base"
             placeholder="Hvad handler det om?"
           />
           {subject.length > subjectLimit - 20 && (
@@ -504,7 +505,7 @@ function ComposeForm({
             send();
           }
         }}
-        className="min-h-[160px] flex-1 resize-none bg-transparent px-5 py-4 text-[14.5px] leading-relaxed text-fg outline-none placeholder:text-fg-subtle disabled:opacity-60"
+        className="min-h-[160px] flex-1 resize-none bg-transparent px-5 py-4 text-[14.5px] leading-relaxed text-fg outline-none placeholder:text-fg-subtle disabled:opacity-60 mobile:min-h-[96px] mobile:px-4 mobile:py-3 mobile:text-base"
       />
       {/* Footer */}
       <div className="space-y-2 border-t border-border px-4 py-3">
@@ -532,20 +533,20 @@ function ComposeForm({
         {shownErrors && <InlineError>{shownErrors}</InlineError>}
         <div className="flex flex-wrap items-center gap-3">
           {compose.noReply && (
-            <label className="flex cursor-pointer items-center gap-2 text-[13px] text-fg-muted select-none">
-              <input type="checkbox" checked={noReply} onChange={(e) => setNoReply(e.target.checked)} className="size-4 accent-[var(--color-accent)]" />
+            <label className="flex cursor-pointer items-center gap-2 text-[13px] text-fg-muted select-none mobile:min-h-10 mobile:text-[14px]">
+              <input type="checkbox" checked={noReply} onChange={(e) => setNoReply(e.target.checked)} className="size-4 accent-[var(--color-accent)] mobile:size-5" />
               {compose.noReply.label}
             </label>
           )}
           <span className="flex-1" />
-          <span className="hidden text-[11.5px] text-fg-subtle sm:inline">⌘/Ctrl + Enter sender</span>
+          <span className="hidden text-[11.5px] text-fg-subtle sm:inline mobile:hidden">⌘/Ctrl + Enter sender</span>
           <TemplateMenu body={body} onInsert={insert} disabled={sending} />
           <Button
             type="button"
             variant="secondary"
             onClick={saveDraft}
             disabled={sending || savingDraft}
-            title="Gem beskeden under Kladder og send den senere. Kladden gemmes kun i denne browser."
+            title={`Gem beskeden under Kladder og send den senere. Kladden gemmes kun ${isMobile ? 'på denne telefon' : 'i denne browser'}.`}
           >
             {savingDraft ? <Loader2 className="animate-spin" /> : <FilePen />} Gem kladde
           </Button>

@@ -87,7 +87,7 @@ function YouTubeCard({ embed }: { embed: Extract<Embed, { kind: 'youtube' }> }) 
           src={`https://i.ytimg.com/vi/${embed.id}/hqdefault.jpg`}
           alt=""
           loading="lazy"
-          className="size-full object-cover opacity-95 transition-opacity group-hover:opacity-100"
+          className="size-full object-cover opacity-95 transition-opacity group-hover:opacity-100 mobile:opacity-100"
         />
         <span className="absolute inset-0 flex items-center justify-center">
           <span className="flex size-14 items-center justify-center rounded-full bg-black/65 text-white shadow-pop transition-transform group-hover:scale-105">

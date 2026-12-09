@@ -7,7 +7,7 @@ export function Select({ className, children, ...props }: SelectHTMLAttributes<H
   return (
     <span className={cn('relative inline-flex', className)}>
       <select
-        className="h-9 w-full appearance-none rounded-lg border border-border bg-surface pr-8 pl-3 text-sm text-fg outline-none transition-colors hover:border-border-strong focus:border-accent focus:ring-3 focus:ring-accent/15"
+        className="h-9 w-full appearance-none rounded-lg border border-border bg-surface pr-8 pl-3 text-sm text-fg outline-none mobile:h-11 mobile:text-base transition-colors hover:border-border-strong focus:border-accent focus:ring-3 focus:ring-accent/15"
         {...props}
       >
         {children}

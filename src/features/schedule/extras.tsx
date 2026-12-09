@@ -5,7 +5,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Dialog, DropdownMenu } from 'radix-ui';
-import { CalendarArrowDown, ChevronRight, Columns2, Ellipsis, Eye, EyeOff, Loader2, Printer, Search, Star, X } from 'lucide-react';
+import { CalendarArrowDown, CalendarPlus, ChevronRight, Columns2, Ellipsis, ExternalLink, Eye, EyeOff, Loader2, Printer, Search, Star, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { fmtTime, relativeDay } from '@/lib/format';
 import { PATHS } from '@/lib/lectio/paths';
@@ -26,6 +26,7 @@ import { HIDDEN_HOLDS_KEY, splitHidden, toggleHold } from './hidden-holds';
 import { workloadByDay } from './workload';
 import { buildIcs, downloadText, type IcsDeadline } from './ics';
 import { useLocalItem } from './stored';
+import { clearOfBars, isMobile } from '@/lib/platform';
 
 const readA = readAssignments as (doc: Document) => AssignmentsData;
 
@@ -141,13 +142,18 @@ export function useIcsExport({ hidden, assignments }: { hidden: string[]; assign
     }
     const first = weekOf(dates[0]).week;
     const last = weekOf(dates[dates.length - 1]).week;
-    downloadText(buildIcs({ lessons, deadlines, now }), `lectio-skema-uge-${first}-${last}.ics`);
+    try {
+      await downloadText(buildIcs({ lessons, deadlines, now }), `lectio-skema-uge-${first}-${last}.ics`);
+    } catch {
+      setState({ busy: false, message: 'Filen kunne ikke gemmes.', error: true });
+      return;
+    }
     const skipped = results.length - read.length;
     setState({
       busy: false,
       error: skipped > 0,
       message:
-        `${lessons.length} moduler${deadlines.length ? ` og ${deadlines.length} afleveringsfrister` : ''} gemt som .ics. Åbn filen for at føje dem til din kalender.` +
+        `${lessons.length} moduler${deadlines.length ? ` og ${deadlines.length} afleveringsfrister` : ''} ${isMobile ? 'samlet i en .ics-fil. Vælg Kalender for at føje dem til din kalender.' : 'gemt som .ics. Åbn filen for at føje dem til din kalender.'}` +
         (skipped ? ` ${skipped} ${skipped === 1 ? 'uge' : 'uger'} kunne ikke hentes.` : ''),
     });
   };
@@ -157,8 +163,8 @@ export function useIcsExport({ hidden, assignments }: { hidden: string[]; assign
 // ------------------------------------------------------------------ menus
 
 const item =
-  'flex h-8 cursor-default items-center gap-2.5 rounded-md px-2.5 text-[13px] text-fg outline-none select-none data-[disabled]:opacity-50 data-[highlighted]:bg-surface-2 data-[state=open]:bg-surface-2 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-fg-subtle';
-const panel = 'z-50 min-w-[220px] max-h-[min(420px,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto animate-pop rounded-xl border border-border bg-surface p-1 shadow-pop';
+  'flex h-8 cursor-default items-center gap-2.5 rounded-md px-2.5 text-[13px] text-fg outline-none select-none data-[disabled]:opacity-50 data-[highlighted]:bg-surface-2 data-[state=open]:bg-surface-2 mobile:h-11 mobile:rounded-lg mobile:px-3 mobile:text-[15px] [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-fg-subtle';
+const panel = 'z-50 min-w-[220px] max-w-[calc(100vw-16px)] max-h-[min(420px,var(--radix-dropdown-menu-content-available-height))] overflow-y-auto animate-pop rounded-xl border border-border bg-surface p-1 shadow-pop mobile:min-w-[240px]';
 const label = 'px-2.5 pt-1.5 pb-1 text-[11.5px] font-medium text-fg-subtle';
 
 function Sub({ icon, title, children }: { icon: ReactNode; title: ReactNode; children: ReactNode }) {
@@ -170,7 +176,7 @@ function Sub({ icon, title, children }: { icon: ReactNode; title: ReactNode; chi
         <ChevronRight />
       </DropdownMenu.SubTrigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.SubContent sideOffset={4} collisionPadding={8} className={panel}>
+        <DropdownMenu.SubContent sideOffset={4} collisionPadding={clearOfBars(8)} className={panel}>
           {children}
         </DropdownMenu.SubContent>
       </DropdownMenu.Portal>
@@ -212,6 +218,8 @@ export function ScheduleMenu({
   onSearch,
   onExport,
   exporting,
+  onAppointment,
+  lectioUrl,
 }: {
   holds: string[];
   hidden: string[];
@@ -221,6 +229,9 @@ export function ScheduleMenu({
   onSearch: () => void;
   onExport: () => void;
   exporting: boolean;
+  /** The phone keeps these here instead of as buttons beside the menu. */
+  onAppointment?: () => void;
+  lectioUrl?: string;
 }) {
   const { list } = useFavorites();
   const favorites = favoritesOf(list);
@@ -232,7 +243,15 @@ export function ScheduleMenu({
         </Button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align="end" sideOffset={6} collisionPadding={8} className={panel}>
+        <DropdownMenu.Content align="end" sideOffset={6} collisionPadding={clearOfBars(8)} className={panel}>
+          {onAppointment && (
+            <>
+              <DropdownMenu.Item className={item} onSelect={onAppointment}>
+                <CalendarPlus /> Ny privat aftale
+              </DropdownMenu.Item>
+              <DropdownMenu.Separator className="-mx-1 my-1 h-px bg-border" />
+            </>
+          )}
           <Sub icon={<Columns2 />} title="Sammenlign med …">
             {favorites.length > 0 && <DropdownMenu.Label className={label}>Favoritter</DropdownMenu.Label>}
             {favorites.map((f) => (
@@ -260,9 +279,19 @@ export function ScheduleMenu({
           <DropdownMenu.Item className={item} disabled={exporting} onSelect={onExport}>
             {exporting ? <Loader2 className="animate-spin" /> : <CalendarArrowDown />} Eksportér til kalender (.ics)
           </DropdownMenu.Item>
-          <DropdownMenu.Item className={item} onSelect={() => setTimeout(() => window.print(), 50)}>
-            <Printer /> Udskriv ugen
-          </DropdownMenu.Item>
+          {/* A phone has no print dialog worth the name. */}
+          {!isMobile && (
+            <DropdownMenu.Item className={item} onSelect={() => setTimeout(() => window.print(), 50)}>
+              <Printer /> Udskriv ugen
+            </DropdownMenu.Item>
+          )}
+          {lectioUrl && (
+            <DropdownMenu.Item className={item} asChild>
+              <a href={lectioUrl} target="_blank" rel="noreferrer">
+                <ExternalLink /> Åbn i Lectio
+              </a>
+            </DropdownMenu.Item>
+          )}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
@@ -277,15 +306,15 @@ export function HiddenBadge({ count, hidden, onToggle, onShowAll }: { count: num
       <DropdownMenu.Trigger asChild>
         <button
           type="button"
-          className="inline-flex h-5 items-center gap-1 rounded-full border border-dashed border-border-strong px-2 text-[11.5px] font-medium text-fg-muted tabular-nums hover:bg-surface-2 hover:text-fg print:hidden [&_svg]:size-3"
+          className="inline-flex h-5 items-center gap-1 rounded-full border border-dashed border-border-strong px-2 text-[11.5px] font-medium text-fg-muted tabular-nums hover:bg-surface-2 hover:text-fg mobile:h-8 mobile:px-3 mobile:text-[13px] print:hidden [&_svg]:size-3"
           title="Moduler fra hold, du har skjult"
         >
           <EyeOff /> {count ? `${count} skjult` : `${hidden.length} hold skjult`}
         </button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align="start" sideOffset={6} collisionPadding={8} className={panel}>
-          <DropdownMenu.Label className={label}>Skjulte hold – klik for at vise igen</DropdownMenu.Label>
+        <DropdownMenu.Content align="start" sideOffset={6} collisionPadding={clearOfBars(8)} className={panel}>
+          <DropdownMenu.Label className={label}>Skjulte hold – {isMobile ? 'tryk' : 'klik'} for at vise igen</DropdownMenu.Label>
           <HoldItems holds={hidden} hidden={hidden} onToggle={onToggle} />
           <DropdownMenu.Separator className="-mx-1 my-1 h-px bg-border" />
           <DropdownMenu.Item className={item} onSelect={onShowAll}>
@@ -323,7 +352,7 @@ export function ComparePicker({ open, onOpenChange, onPick }: { open: boolean; o
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/20 animate-in" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed top-[12vh] left-1/2 z-50 flex max-h-[70vh] w-[min(460px,calc(100vw-32px))] -translate-x-1/2 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-pop outline-none animate-pop"
+          className="fixed top-[12vh] left-1/2 z-50 flex max-h-[70vh] w-[min(460px,calc(100vw-32px))] mobile:top-[calc(var(--chrome-top)+0.75rem)] mobile:max-h-[min(70dvh,calc(100dvh-var(--chrome-top)-1.5rem))] -translate-x-1/2 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-pop outline-none animate-pop"
         >
           <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
             <Dialog.Title className="text-[15px] font-semibold">Sammenlign skema med …</Dialog.Title>
@@ -354,7 +383,7 @@ export function ComparePicker({ open, onOpenChange, onPick }: { open: boolean; o
             <ul>
               {results.map((f) => (
                 <li key={`${f.kind}:${f.id}`}>
-                  <button type="button" onClick={() => pick(f)} className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-none">
+                  <button type="button" onClick={() => pick(f)} className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-none mobile:min-h-12 mobile:active:bg-surface-2">
                     <Avatar name={f.name} size={28} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13.5px] font-medium text-fg">{f.name}</span>

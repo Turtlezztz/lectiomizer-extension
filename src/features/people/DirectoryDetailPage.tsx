@@ -54,8 +54,8 @@ export default function DirectoryDetailPage({ kind }: { kind: DirectoryKind }) {
 
   return (
     <Page wide>
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <Button variant="ghost" size="sm" asChild className="-ml-2.5 text-fg-muted">
+      <div className="mb-4 flex items-center justify-between gap-3 mobile:mb-2 mobile:justify-end">
+        <Button variant="ghost" size="sm" asChild className="-ml-2.5 text-fg-muted mobile:hidden">
           <Link to={meta.list} onClick={back}>
             <ArrowLeft /> {canGoBack() ? 'Tilbage' : meta.listLabel}
           </Link>

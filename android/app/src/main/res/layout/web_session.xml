@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The in-app browser (WebSessionDialog): a bar with the page's title and address, load progress, then the page. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/web_session_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/web_session_toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:background="@android:color/transparent"
+        android:minHeight="56dp"
+        app:navigationContentDescription="@string/shell_close"
+        app:navigationIcon="@drawable/ic_shell_close"
+        app:subtitleTextAppearance="@style/TextAppearance.Lectiomizer.BarSubtitle"
+        app:titleTextAppearance="@style/TextAppearance.Lectiomizer.BarTitle" />
+
+    <!-- The hairline under the bar; the progress line is drawn over it while a page loads. -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="2dp">
+
+        <View
+            android:id="@+id/web_session_rule"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_gravity="bottom" />
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/web_session_progress"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/web_session_loading"
+            android:max="100"
+            android:visibility="invisible"
+            app:trackStopIndicatorSize="0dp"
+            app:trackThickness="2dp" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:id="@+id/web_session_web_slot"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+</LinearLayout>

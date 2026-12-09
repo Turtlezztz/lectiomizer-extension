@@ -20,7 +20,8 @@ export function CheckButton({ checked, onChange, label, className }: { checked: 
         onChange();
       }}
       className={cn(
-        'flex size-[18px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors',
+        // On the phone the circle is a little larger and its tap area (the ::after) reaches 44px.
+        "flex size-[18px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors mobile:relative mobile:size-[22px] mobile:after:absolute mobile:after:-inset-3 mobile:after:content-['']",
         checked ? 'border-accent bg-accent text-accent-fg' : 'border-border-strong text-transparent hover:border-accent hover:text-accent/60',
         className,
       )}

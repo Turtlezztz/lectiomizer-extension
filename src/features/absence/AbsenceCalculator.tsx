@@ -72,12 +72,12 @@ export function AbsenceCalculator({ absence, overview }: { absence: AbsenceData;
             <span className={cn('font-medium tabular-nums', projection!.percent >= threshold ? 'text-danger-soft-fg' : 'text-fg')}>{fmtPercent(Math.round(projection!.percent * 10) / 10)}</span> almindeligt fravær.
           </span>
         )}
-        <label className="ml-auto inline-flex items-center gap-1.5 text-[12px] text-fg-subtle">
+        <label className="ml-auto inline-flex items-center gap-1.5 text-[12px] text-fg-subtle mobile:gap-2 mobile:text-[13px]">
           Min grænse
           <select
             value={threshold}
             onChange={(e) => setThreshold(Number(e.target.value))}
-            className="h-7 rounded-md border border-border bg-surface px-1.5 text-[12px] text-fg tabular-nums outline-none hover:border-border-strong focus:border-accent"
+            className="h-7 rounded-md border border-border bg-surface px-1.5 text-[12px] text-fg tabular-nums outline-none hover:border-border-strong focus:border-accent mobile:h-10 mobile:rounded-lg mobile:px-2 mobile:text-base"
           >
             {(THRESHOLDS.includes(threshold) ? THRESHOLDS : [...THRESHOLDS, threshold].sort((a, b) => a - b)).map((v) => (
               <option key={v} value={v}>{v} %</option>

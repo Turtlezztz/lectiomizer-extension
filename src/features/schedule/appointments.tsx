@@ -142,9 +142,9 @@ export function AppointmentProvider({ children }: { children: ReactNode }) {
       {children}
       {current && <AppointmentDialog key={current} id={current === NEW ? null : current} draftStart={draftStart} onClose={() => setParam(null)} />}
       {failure && (
-        <div role="alert" className="fixed bottom-4 left-1/2 z-50 flex w-[min(440px,calc(100vw-32px))] -translate-x-1/2 items-start gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-[13px] text-danger-soft-fg shadow-pop animate-pop">
+        <div role="alert" className="fixed bottom-4 left-1/2 z-50 mobile:bottom-[calc(var(--chrome-bottom)+1rem)] flex w-[min(440px,calc(100vw-32px))] -translate-x-1/2 items-start gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-[13px] text-danger-soft-fg shadow-pop animate-pop">
           <span className="flex-1">{failure}</span>
-          <button type="button" onClick={() => setFailure(null)} aria-label="Luk" className="rounded p-0.5 text-fg-subtle hover:bg-surface-2 hover:text-fg">
+          <button type="button" onClick={() => setFailure(null)} aria-label="Luk" className="rounded p-0.5 text-fg-subtle hover:bg-surface-2 hover:text-fg mobile:-m-2 mobile:p-2.5">
             <X className="size-3.5" />
           </button>
         </div>
@@ -269,7 +269,7 @@ function AppointmentDialog({ id, draftStart, onClose }: { id: string | null; dra
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/20 animate-in" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed top-[10vh] left-1/2 z-50 flex max-h-[80vh] w-[min(440px,calc(100vw-32px))] -translate-x-1/2 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-pop outline-none animate-pop"
+          className="fixed top-[10vh] left-1/2 z-50 flex max-h-[80vh] w-[min(440px,calc(100vw-32px))] mobile:top-[calc(var(--chrome-top)+0.75rem)] mobile:max-h-[calc(100dvh-var(--chrome-top)-1.5rem)] -translate-x-1/2 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-pop outline-none animate-pop"
         >
           <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
             <Dialog.Title className="flex items-center gap-2 text-[15px] font-semibold">
@@ -317,7 +317,7 @@ function AppointmentDialog({ id, draftStart, onClose }: { id: string | null; dra
                   </label>
                   <label className="block">
                     <span className={fieldLabel}>Fra</span>
-                    <Input type="time" value={startTime} onChange={(e) => moveStart(startDate, e.target.value)} required className="w-[7.5rem] tabular-nums" />
+                    <Input type="time" value={startTime} onChange={(e) => moveStart(startDate, e.target.value)} required className="w-[7.5rem] tabular-nums mobile:w-[8.5rem]" />
                   </label>
                 </div>
                 <div className="grid grid-cols-[1fr_auto] gap-2">
@@ -327,7 +327,7 @@ function AppointmentDialog({ id, draftStart, onClose }: { id: string | null; dra
                   </label>
                   <label className="block">
                     <span className={fieldLabel}>Til</span>
-                    <Input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} required className="w-[7.5rem] tabular-nums" />
+                    <Input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} required className="w-[7.5rem] tabular-nums mobile:w-[8.5rem]" />
                   </label>
                 </div>
                 {order && <p className="text-[12.5px] text-danger-soft-fg">{order}</p>}

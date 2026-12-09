@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's design tokens (src/styles/app.css, oklch there) as sRGB, for everything the native shell draws.
+     Change them together with the CSS. -->
+<resources>
+    <!-- :root -->
+    <color name="lm_light_bg">#FBFAF9</color>
+    <color name="lm_light_border">#E4E2E0</color>
+    <color name="lm_light_fg">#1E1A16</color>
+    <color name="lm_light_fg_muted">#625C58</color>
+    <color name="lm_light_accent">#E24A3F</color>
+    <color name="lm_light_accent_fg">#FFF9F8</color>
+    <color name="lm_light_accent_soft">#FFE6E2</color>
+    <color name="lm_light_accent_soft_fg">#A52A24</color>
+
+    <!-- .dark -->
+    <color name="lm_dark_bg">#0F0D0C</color>
+    <color name="lm_dark_border">#2E2B28</color>
+    <color name="lm_dark_fg">#F0EEEB</color>
+    <color name="lm_dark_fg_muted">#A7A4A0</color>
+    <color name="lm_dark_accent">#EF6856</color>
+    <color name="lm_dark_accent_fg">#1A0E0C</color>
+    <color name="lm_dark_accent_soft">#4B1E19</color>
+    <color name="lm_dark_accent_soft_fg">#FFB8AB</color>
+
+    <!-- What the themes in styles.xml use: these follow the system's light/dark (values-night).
+         The bars themselves are coloured in code (ShellPalette), because the student can pick
+         a theme and an accent in the app that differ from the system's. -->
+    <color name="lm_bg">@color/lm_light_bg</color>
+    <color name="lm_border">@color/lm_light_border</color>
+    <color name="lm_fg">@color/lm_light_fg</color>
+    <color name="lm_fg_muted">@color/lm_light_fg_muted</color>
+    <color name="lm_accent">@color/lm_light_accent</color>
+    <color name="lm_accent_fg">@color/lm_light_accent_fg</color>
+    <color name="lm_accent_soft">@color/lm_light_accent_soft</color>
+    <color name="lm_accent_soft_fg">@color/lm_light_accent_soft_fg</color>
+
+    <!-- The launcher icon never changes with the theme. -->
+    <color name="ic_launcher_background">#FBFAF9</color>
+</resources>

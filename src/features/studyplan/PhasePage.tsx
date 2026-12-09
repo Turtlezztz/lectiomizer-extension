@@ -43,7 +43,7 @@ export default function PhasePage() {
 
   return (
     <Page>
-      <div className="mb-3">
+      <div className="mb-3 mobile:hidden">
         <Button variant="ghost" size="sm" asChild className="-ml-2.5 text-fg-muted">
           <Link to="/studyplan">
             <ArrowLeft /> Studieplan

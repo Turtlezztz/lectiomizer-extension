@@ -19,6 +19,7 @@ import { schedulePath } from './directory';
 import { CardPopover } from './CardPopover';
 import { TeacherVotes } from './TeacherVotes';
 import { HoldLink } from '@/features/groups/HoldLink';
+import { useLectioSrc } from '@/components/lectio-media';
 
 /**
  * A clickable name (or avatar). Safe inside links and buttons: the click opens
@@ -62,6 +63,8 @@ function PersonCard({ person, onNavigate }: { person: PersonRef; onNavigate: () 
   const name = p.parsed.name || profile?.name || entry?.name || p.parsed.code;
   const kind = p.kind;
   const photo = profile?.photo ?? null;
+  // The address itself in the extension; downloaded with the session in the phone app (null until it has).
+  const photoSrc = useLectioSrc(photo) ?? undefined;
   const loadingCard = p.resolving || (!!p.cardId && p.profile.isPending);
 
   const detail = (re: RegExp) => profile?.details.find((d) => re.test(d.label))?.value || '';
@@ -78,8 +81,8 @@ function PersonCard({ person, onNavigate }: { person: PersonRef; onNavigate: () 
     <div>
       {big && photo && (
         <button type="button" onClick={() => setBig(false)} aria-label="Formindsk billedet" className="group relative block w-full bg-surface-2">
-          <img src={photo} alt={name ? `Billede af ${name}` : ''} className="mx-auto max-h-[min(440px,60vh)] w-full object-contain" />
-          <span className="absolute top-2 right-2 flex size-7 items-center justify-center rounded-full bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+          <img src={photoSrc} alt={name ? `Billede af ${name}` : ''} className="mx-auto max-h-[min(440px,60vh)] w-full object-contain" />
+          <span className="absolute top-2 right-2 flex size-7 items-center justify-center rounded-full bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 mobile:opacity-100 group-focus-visible:opacity-100">
             <Minimize2 className="size-3.5" />
           </span>
         </button>
@@ -94,8 +97,8 @@ function PersonCard({ person, onNavigate }: { person: PersonRef; onNavigate: () 
               aria-label="Forstør billedet"
               className="group relative h-[120px] w-24 shrink-0 overflow-hidden rounded-xl bg-surface-2 ring-1 ring-border"
             >
-              <img src={photo} alt={name ? `Billede af ${name}` : ''} className="size-full object-cover object-top transition-transform duration-200 group-hover:scale-[1.04]" />
-              <span className="absolute right-1.5 bottom-1.5 flex size-6 items-center justify-center rounded-full bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+              <img src={photoSrc} alt={name ? `Billede af ${name}` : ''} className="size-full object-cover object-top transition-transform duration-200 group-hover:scale-[1.04]" />
+              <span className="absolute right-1.5 bottom-1.5 flex size-6 items-center justify-center rounded-full bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 mobile:opacity-100 group-focus-visible:opacity-100">
                 <Maximize2 className="size-3" />
               </span>
             </button>

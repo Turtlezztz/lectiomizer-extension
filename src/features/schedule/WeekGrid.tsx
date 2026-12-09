@@ -13,7 +13,7 @@ import { hoursText, loadRatio, type DayLoad } from './workload';
 import { WeekNotesRow, type DayNote, type NotesControl } from './day-notes';
 import { PRIVATE_COLOR, useAppointmentOpener } from './appointments';
 
-const HOUR_PX = 68;
+export const HOUR_PX = 68;
 const PX_PER_MIN = HOUR_PX / 60;
 const AXIS_W = 60;
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -62,7 +62,7 @@ function DayHeader({ day, today }: { day: Day; today: boolean }) {
 }
 
 /** A free stretch in a day column: a quiet dashed mellemtime, or a green "I har begge fri" when comparing. */
-function FreeBand({ span, from, common }: { span: Span; from: number; common: boolean }) {
+export function FreeBand({ span, from, common }: { span: Span; from: number; common: boolean }) {
   const top = (span.startMin - from * 60) * PX_PER_MIN;
   const height = (span.endMin - span.startMin) * PX_PER_MIN - 3;
   const range = `${minText(span.startMin)}–${minText(span.endMin)}`;
@@ -85,7 +85,7 @@ function FreeBand({ span, from, common }: { span: Span; from: number; common: bo
 }
 
 /** The other person's lesson in the comparison lane: muted, name and room only. */
-function CompareBlock({ lesson, from }: { lesson: Lesson; from: number }) {
+export function CompareBlock({ lesson, from }: { lesson: Lesson; from: number }) {
   const c = subjectColor(lesson.hold);
   const top = (lesson.startMin - from * 60) * PX_PER_MIN;
   const height = Math.max(18, (lesson.endMin - lesson.startMin) * PX_PER_MIN - 3);
@@ -106,7 +106,7 @@ function CompareBlock({ lesson, from }: { lesson: Lesson; from: number }) {
   );
 }
 
-function LessonBlock({ lesson, col, cols, from }: { lesson: Lesson; col: number; cols: number; from: number }) {
+export function LessonBlock({ lesson, col, cols, from }: { lesson: Lesson; col: number; cols: number; from: number }) {
   const own = lesson.private;
   const c = own ? PRIVATE_COLOR : subjectColor(lesson.hold);
   const top = (lesson.startMin - from * 60) * PX_PER_MIN;
@@ -206,7 +206,7 @@ function LessonBlock({ lesson, col, cols, from }: { lesson: Lesson; col: number;
   );
 }
 
-function NowLine({ now, from, to, label }: { now: Date; from: number; to: number; label?: boolean }) {
+export function NowLine({ now, from, to, label }: { now: Date; from: number; to: number; label?: boolean }) {
   const mins = now.getHours() * 60 + now.getMinutes();
   if (mins < from * 60 || mins > to * 60) return null;
   const top = (mins - from * 60) * PX_PER_MIN;
@@ -232,7 +232,7 @@ function Grid({ days, from, to, children, header, notes }: { days: number; from:
   const hours = Array.from({ length: to - from + 1 }, (_, i) => from + i);
   return (
     <Card className="relative">
-      <div className="sticky top-0 z-40 grid rounded-t-xl border-b border-border bg-surface/90 backdrop-blur-md" style={cols}>
+      <div className="sticky top-0 z-40 grid rounded-t-xl border-b border-border bg-surface/90 backdrop-blur-md mobile:top-[var(--chrome-top)]" style={cols}>
         <div />
         {header}
       </div>

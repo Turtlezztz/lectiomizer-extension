@@ -7,7 +7,7 @@ export function LessonTabs({ id, feedbackCount }: { id: string; feedbackCount?: 
   const base = `/lesson/${encodeURIComponent(id)}`;
   const tab = ({ isActive }: { isActive: boolean }) =>
     cn(
-      'relative -mb-px flex h-10 items-center gap-2 border-b-2 px-1 text-[13.5px] font-medium transition-colors [&_svg]:size-4',
+      'relative -mb-px flex h-10 items-center gap-2 border-b-2 px-1 text-[13.5px] font-medium transition-colors mobile:h-11 mobile:text-[14.5px] [&_svg]:size-4',
       isActive ? 'border-accent text-fg' : 'border-transparent text-fg-muted hover:text-fg',
     );
   return (

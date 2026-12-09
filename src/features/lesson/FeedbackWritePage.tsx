@@ -54,7 +54,7 @@ export default function FeedbackWritePage() {
 
   return (
     <Page className="max-w-[920px]">
-      <Button variant="ghost" size="sm" asChild className="-ml-2.5 mb-3 text-fg-muted">
+      <Button variant="ghost" size="sm" asChild className="-ml-2.5 mb-3 text-fg-muted mobile:hidden">
         <Link replace to={backTo}><ArrowLeft /> Elevfeedback</Link>
       </Button>
       {query.isPending ? (
@@ -190,7 +190,7 @@ function Writer({ loaded, url, backTo }: { loaded: Loaded<FeedbackData>; url: st
       )}
 
       {/* Action bar */}
-      <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface/95 px-3 py-2.5 shadow-lg backdrop-blur">
+      <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface/95 px-3 py-2.5 shadow-lg backdrop-blur mobile:bottom-[calc(var(--chrome-bottom)+0.75rem)]">
         <Button variant="primary" onClick={onSave} disabled={save.isPending || !dirty}>
           {save.isPending && save.variables === 'stay' ? <LoaderCircle className="animate-spin" /> : <Save />} {save.isPending && save.variables === 'stay' ? 'Gemmer…' : 'Gem'}
         </Button>

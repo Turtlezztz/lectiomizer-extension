@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import type { BookInfo } from '@/lib/ibog/client';
 import { HIGHLIGHT_COLORS, colorHex, type Highlight, type SearchHit } from '@/lib/ibog/services';
 import { cn } from '@/lib/cn';
+import { isMobile } from '@/lib/platform';
 import { DEFAULT_SETTINGS, useAssignments, useBookSearch, type ReaderSettings } from './ibog';
 import { isDanish, type SpeechState } from './speech';
 
@@ -273,7 +274,7 @@ function NotesPanel({
                   type="button"
                   aria-label="Slet markeringen"
                   onClick={() => onDelete(h)}
-                  className="absolute top-1.5 right-1 flex size-6 items-center justify-center rounded text-fg-subtle opacity-0 transition-opacity group-hover:opacity-100 hover:bg-surface hover:text-danger focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+                  className="absolute top-1.5 right-1 flex size-6 items-center justify-center rounded text-fg-subtle opacity-0 transition-opacity group-hover:opacity-100 mobile:opacity-100 hover:bg-surface hover:text-danger focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
                 >
                   <Trash2 className="size-3.5" />
                 </button>
@@ -536,7 +537,7 @@ export function SettingsMenu({
                       </optgroup>
                     )}
                   </Select>
-                  {!danish.length && voices.length > 0 && <p className="mt-1 text-[12px] text-fg-muted">Din browser har ingen dansk stemme. Du kan tilføje en i systemets indstillinger for tale.</p>}
+                  {!danish.length && voices.length > 0 && <p className="mt-1 text-[12px] text-fg-muted">{isMobile ? 'Din telefon' : 'Din browser'} har ingen dansk stemme. Du kan tilføje en i systemets indstillinger for tale.</p>}
                 </Setting>
                 <Setting label={`Hastighed – ${settings.rate.toLocaleString('da-DK', { minimumFractionDigits: 1, maximumFractionDigits: 2 })}×`}>
                   <input type="range" min={0.5} max={2} step={0.1} value={settings.rate} onChange={(e) => change({ rate: Number(e.target.value) })} aria-label="Hastighed" className="w-full accent-[var(--color-accent)]" />
@@ -555,7 +556,7 @@ export function SettingsMenu({
                 <p className="text-[12px] text-fg-muted">Tip: Markér noget tekst og vælg «Læs op herfra».</p>
               </div>
             ) : (
-              <p className="text-[12.5px] text-fg-muted">Din browser kan ikke læse op.</p>
+              <p className="text-[12.5px] text-fg-muted">{isMobile ? 'Din telefon' : 'Din browser'} kan ikke læse op.</p>
             )}
           </div>
 
@@ -582,7 +583,7 @@ function Setting({ label, children }: { label: string; children: React.ReactNode
 export function SpeechBar({ state, onPause, onResume, onStop, onPrev, onNext }: { state: SpeechState; onPause: () => void; onResume: () => void; onStop: () => void; onPrev: () => void; onNext: () => void }) {
   if (state === 'idle') return null;
   return (
-    <div className="pointer-events-none sticky bottom-4 z-30 mt-6 flex justify-center">
+    <div className="pointer-events-none sticky bottom-4 z-30 mt-6 flex justify-center mobile:bottom-[calc(var(--chrome-bottom)+1rem)]">
       <div role="toolbar" aria-label="Oplæsning" className="pointer-events-auto flex items-center gap-1 rounded-full border border-border bg-surface/95 px-2 py-1.5 shadow-pop backdrop-blur animate-in">
         <span className="mr-1 ml-2 flex items-center gap-1.5 text-[12.5px] font-medium text-fg-muted">
           <Volume2 className="size-4" /> Læser op

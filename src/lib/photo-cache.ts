@@ -3,8 +3,9 @@
 // picture files go in the extension's own Cache Storage and the lists of who
 // has which picture in storage.local. "Ryd cache" in Indstillinger empties both.
 import { useEffect, useState } from 'react';
-import { extApi, getItem, isExtension, setItem } from './storage';
+import { getItem, itemKeys, removeItems, setItem } from './storage';
 import { lectioFetch } from './lectio/client';
+import { isMobile } from './platform';
 
 export const PHOTO_MAX_AGE = 7 * 24 * 60 * 60_000;
 const CACHE = 'lectio-photos-v1';
@@ -32,9 +33,17 @@ async function limited<R>(fn: () => Promise<R>): Promise<R> {
 /** Object URLs handed out this session, so every avatar of one photo shares one blob. */
 const objectUrls = new Map<string, Promise<string>>();
 
+// The phone app can't show a Lectio photo by its address (the web view doesn't send
+// the student's cookies to another site), so there a photo is always downloaded
+// here – kept in Cache Storage when the web view has it, else only for this run.
+async function openCache(): Promise<Cache | null> {
+  if (!isMobile) return caches.open(CACHE);
+  return hasCacheStorage() ? caches.open(CACHE).catch(() => null) : null;
+}
+
 async function load(url: string): Promise<string> {
-  const cache = await caches.open(CACHE);
-  const hit = await cache.match(url);
+  const cache = await openCache();
+  const hit = await cache?.match(url);
   if (hit && isFresh(Number(hit.headers.get(SAVED_AT)))) return URL.createObjectURL(await hit.blob());
   return limited(async () => {
     const res = await lectioFetch(url);
@@ -42,14 +51,14 @@ async function load(url: string): Promise<string> {
     // Logged out or an error page: show nothing rather than keeping it.
     if (!res.ok || !type.startsWith('image/')) throw new Error(`Lectio sendte ikke et billede (${res.status})`);
     const blob = await res.blob();
-    await cache.put(url, new Response(blob, { headers: { 'content-type': type, 'content-length': String(blob.size), [SAVED_AT]: String(Date.now()) } })).catch(() => {});
+    await cache?.put(url, new Response(blob, { headers: { 'content-type': type, 'content-length': String(blob.size), [SAVED_AT]: String(Date.now()) } })).catch(() => {});
     return URL.createObjectURL(blob);
   });
 }
 
 /** A displayable URL for a Lectio photo: from the week-long cache when there, else downloaded and kept. */
 export function cachedPhotoUrl(url: string): Promise<string> {
-  if (!isLectioPhoto(url) || !hasCacheStorage()) return Promise.resolve(url);
+  if (!isLectioPhoto(url) || (!hasCacheStorage() && !isMobile)) return Promise.resolve(url);
   let p = objectUrls.get(url);
   if (!p) {
     p = load(url).catch((error) => {
@@ -103,17 +112,7 @@ export function writeStored<T>(key: string, value: T): Promise<void> {
 }
 
 /** Every storage.local key that holds photo lists. */
-async function storedKeys(): Promise<string[]> {
-  if (isExtension) return Object.keys(await extApi.storage.local.get(null)).filter((k) => k.startsWith(PHOTO_KEY_PREFIX));
-  const out: string[] = [];
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k?.startsWith(`lx:${PHOTO_KEY_PREFIX}`)) out.push(k.slice(3));
-    }
-  } catch {}
-  return out;
-}
+const storedKeys = (): Promise<string[]> => itemKeys(PHOTO_KEY_PREFIX);
 
 /** How many photos are kept, and roughly how much room they take. */
 export async function photoCacheStats(): Promise<{ photos: number; bytes: number }> {
@@ -133,13 +132,7 @@ export async function clearPhotoCache(): Promise<void> {
   for (const p of objectUrls.values()) p.then((u) => u.startsWith('blob:') && URL.revokeObjectURL(u)).catch(() => {});
   objectUrls.clear();
   if (hasCacheStorage()) await caches.delete(CACHE);
-  const keys = await storedKeys();
-  if (!keys.length) return;
-  if (isExtension) await extApi.storage.local.remove(keys);
-  else
-    try {
-      for (const k of keys) localStorage.removeItem(`lx:${k}`);
-    } catch {}
+  await removeItems(await storedKeys());
 }
 
 /** Drop pictures and lists older than a week that nobody asked for again (once per session). */
@@ -159,10 +152,5 @@ export async function prunePhotoCache(now = Date.now()): Promise<void> {
     const stored = await getItem<Stored<unknown> | null>(key, null).catch(() => null);
     if (!isFresh(stored?.savedAt, now)) old.push(key);
   }
-  if (!old.length) return;
-  if (isExtension) await extApi.storage.local.remove(old);
-  else
-    try {
-      for (const k of old) localStorage.removeItem(`lx:${k}`);
-    } catch {}
+  await removeItems(old);
 }

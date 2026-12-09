@@ -59,7 +59,7 @@ export function PreviewDialog({ file, onClose }: { file: { name: string; href: s
     <Dialog.Root open={!!file} onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] animate-in" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 flex max-h-[92vh] w-[min(720px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 outline-none animate-in">
+        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 flex max-h-[92vh] w-[min(720px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 outline-none animate-in mobile:top-[calc(var(--chrome-top)+var(--page-height)/2)] mobile:max-h-[calc(var(--page-height)-1.5rem)]">
           <div className="flex items-center justify-between gap-3">
             <Dialog.Title className="min-w-0 truncate text-[14px] font-semibold text-white drop-shadow">{file?.name}</Dialog.Title>
             <Dialog.Close asChild>

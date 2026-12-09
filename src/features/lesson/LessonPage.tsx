@@ -53,7 +53,7 @@ export default function LessonPage() {
 function BackButton({ className }: { className?: string }) {
   const back = useBack('/schedule');
   return (
-    <Button variant="ghost" size="sm" asChild className={cn('-ml-2.5 text-fg-muted', className)}>
+    <Button variant="ghost" size="sm" asChild className={cn('-ml-2.5 text-fg-muted mobile:hidden', className)}>
       <Link to="/schedule" onClick={back}><ArrowLeft /> {canGoBack() ? 'Tilbage' : 'Skema'}</Link>
     </Button>
   );
@@ -255,16 +255,16 @@ function Stepper({ label, labelHref, previous, next, onGo, busy, className }: { 
   const canNext = isActionable(next?.source, postbackTarget);
   if (!previous && !next) return null;
   return (
-    <div role="group" aria-label={label} className={cn('inline-flex h-8 items-center rounded-lg border border-border bg-surface shadow-card', className)}>
-      <button type="button" className="flex h-full w-8 items-center justify-center rounded-l-lg text-fg-muted hover:bg-surface-2 hover:text-fg disabled:opacity-35 disabled:hover:bg-transparent" disabled={!canPrev || busy} onClick={() => previous && onGo(previous.source)} title={previous?.label || 'Forrige'} aria-label={previous?.label || 'Forrige'}>
+    <div role="group" aria-label={label} className={cn('inline-flex h-8 items-center rounded-lg border border-border bg-surface shadow-card mobile:h-10 mobile:rounded-xl', className)}>
+      <button type="button" className="flex h-full w-8 items-center justify-center rounded-l-lg mobile:w-11 mobile:rounded-l-xl text-fg-muted hover:bg-surface-2 hover:text-fg disabled:opacity-35 disabled:hover:bg-transparent" disabled={!canPrev || busy} onClick={() => previous && onGo(previous.source)} title={previous?.label || 'Forrige'} aria-label={previous?.label || 'Forrige'}>
         <ChevronLeft className="size-4" />
       </button>
       {labelHref ? (
-        <a href={labelHref} target="_blank" rel="noreferrer" className="border-x border-border px-2.5 text-[12.5px] leading-[30px] font-medium text-fg-muted hover:text-fg">{label}</a>
+        <a href={labelHref} target="_blank" rel="noreferrer" className="border-x border-border px-2.5 text-[12.5px] leading-[30px] font-medium text-fg-muted hover:text-fg mobile:text-[13.5px] mobile:leading-[38px]">{label}</a>
       ) : (
-        <span className="border-x border-border px-2.5 text-[12.5px] leading-[30px] font-medium text-fg-muted">{label}</span>
+        <span className="border-x border-border px-2.5 text-[12.5px] leading-[30px] font-medium text-fg-muted mobile:text-[13.5px] mobile:leading-[38px]">{label}</span>
       )}
-      <button type="button" className="flex h-full w-8 items-center justify-center rounded-r-lg text-fg-muted hover:bg-surface-2 hover:text-fg disabled:opacity-35 disabled:hover:bg-transparent" disabled={!canNext || busy} onClick={() => next && onGo(next.source)} title={next?.label || 'Næste'} aria-label={next?.label || 'Næste'}>
+      <button type="button" className="flex h-full w-8 items-center justify-center rounded-r-lg mobile:w-11 mobile:rounded-r-xl text-fg-muted hover:bg-surface-2 hover:text-fg disabled:opacity-35 disabled:hover:bg-transparent" disabled={!canNext || busy} onClick={() => next && onGo(next.source)} title={next?.label || 'Næste'} aria-label={next?.label || 'Næste'}>
         <ChevronRight className="size-4" />
       </button>
     </div>
@@ -273,7 +273,7 @@ function Stepper({ label, labelHref, previous, next, onGo, busy, className }: { 
 
 function AttachmentChip({ file }: { file: Attachment }) {
   return (
-    <a href={file.href} target="_blank" rel="noreferrer" className="group inline-flex h-9 max-w-full items-center gap-2 rounded-lg border border-border bg-surface pr-3 pl-2 text-[13px] shadow-card transition-colors hover:border-border-strong hover:bg-surface-2">
+    <a href={file.href} target="_blank" rel="noreferrer" className="group inline-flex h-9 max-w-full items-center gap-2 rounded-lg border border-border bg-surface pr-3 pl-2 text-[13px] shadow-card mobile:h-11 mobile:rounded-xl mobile:text-[14.5px] transition-colors hover:border-border-strong hover:bg-surface-2">
       <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-surface-3 text-fg-muted"><FileText className="size-3.5" /></span>
       <span className="truncate font-medium text-fg">{file.label}</span>
       {file.ext && <span className="text-[10.5px] font-semibold tracking-wide text-fg-subtle uppercase">{file.ext}</span>}

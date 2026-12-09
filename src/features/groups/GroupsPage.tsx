@@ -11,6 +11,7 @@ import { EmptyState, ErrorState } from '@/components/ui/states';
 import { pageUrl } from '@/lib/lectio/paths';
 import { useSchoolId } from '@/lib/lectio/query';
 import { groupGroups, groupRoute, GROUP_KINDS, GROUPS_PATH, searchGroups, useGroups, type Group, type GroupKind } from './groups';
+import { isMobile } from '@/lib/platform';
 
 /** Every group at the school, like Hold: search, a kind filter, and each group's schedule and members. */
 export default function GroupsPage() {
@@ -74,7 +75,8 @@ function GroupList({ groups }: { groups: Group[] }) {
         <div className="relative min-w-52 flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle" />
           <Input
-            autoFocus
+            // Not in the phone app: focus would raise the keyboard over the list.
+            autoFocus={!isMobile}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -142,7 +144,7 @@ function GroupRow({ group }: { group: Group }) {
       <Link to={groupRoute(group.id)} title={group.name} className="group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-2/70">
         <span aria-hidden className="h-6 w-1 shrink-0 rounded-full bg-border-strong" />
         <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-fg">{group.name}</span>
-        <ChevronRight className="size-4 shrink-0 text-fg-subtle opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" />
+        <ChevronRight className="size-4 shrink-0 text-fg-subtle opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100 mobile:opacity-100" />
       </Link>
     </li>
   );

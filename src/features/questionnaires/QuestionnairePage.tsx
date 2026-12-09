@@ -40,7 +40,7 @@ export default function QuestionnairePage() {
 
   return (
     <Page className="max-w-[820px]">
-      <Button variant="ghost" size="sm" asChild className="-ml-2.5 mb-3 text-fg-muted">
+      <Button variant="ghost" size="sm" asChild className="-ml-2.5 mb-3 text-fg-muted mobile:hidden">
         <Link to="/questionnaires" onClick={back}><ArrowLeft /> Spørgeskemaer</Link>
       </Button>
       {query.isPending ? (
@@ -186,7 +186,7 @@ function Questionnaire({ loaded, url, deadline }: { loaded: Loaded<Questionnaire
       )}
 
       {!readOnly && (
-        <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface/95 px-3 py-2.5 shadow-lg backdrop-blur">
+        <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface/95 px-3 py-2.5 shadow-lg backdrop-blur mobile:bottom-[calc(var(--chrome-bottom)+0.75rem)]">
           <Button variant="primary" onClick={submit} disabled={busy || !data.actions?.submit}>
             {busy && action.variables === 'submit' ? <LoaderCircle className="animate-spin" /> : <Send />} {busy && action.variables === 'submit' ? 'Indsender…' : 'Indsend'}
           </Button>
@@ -335,14 +335,14 @@ function Option({ type, name, label, checked, disabled, onChange }: { type: 'rad
   return (
     <label
       className={cn(
-        'flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-[14px] transition-colors',
+        'flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-[14px] transition-colors mobile:min-h-12 mobile:rounded-xl mobile:text-[15px]',
         checked ? 'border-accent/50 bg-accent-soft/60 text-fg' : 'border-border bg-surface text-fg hover:border-border-strong hover:bg-surface-2',
         disabled && 'cursor-default hover:border-border hover:bg-surface',
         disabled && checked && 'hover:border-accent/50 hover:bg-accent-soft/60',
         disabled && !checked && 'opacity-60',
       )}
     >
-      <input type={type} name={name} checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="size-4 shrink-0 accent-[var(--color-accent)]" />
+      <input type={type} name={name} checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="size-4 shrink-0 accent-[var(--color-accent)] mobile:size-5" />
       <span className="min-w-0 break-words">{label || '–'}</span>
     </label>
   );

@@ -5,6 +5,7 @@
 // away clients that aren't a browser, so it is only asked from the extension.
 
 import { extApi, isExtension } from '@/lib/storage';
+import { http } from '@/lib/http';
 import { STUDIENET_HOME, STUDIENET_ORIGINS } from './studienet-origins';
 
 export { STUDIENET_HOME, STUDIENET_ORIGINS };
@@ -165,7 +166,7 @@ interface RawResult {
 export async function searchStudienet(query: string, category: number | null, signal?: AbortSignal, limit = 5): Promise<StudienetResults> {
   const params = new URLSearchParams({ q: query });
   if (category) params.set('category', String(category));
-  const res = await fetch(`${STUDIENET_HOME}/api/content/s?${params}`, { credentials: 'omit', signal, headers: { accept: 'application/json' } });
+  const res = await http(`${STUDIENET_HOME}/api/content/s?${params}`, { credentials: 'omit', signal, headers: { accept: 'application/json' } });
   if (!res.ok) throw new Error(`studienet.dk svarede ${res.status}`);
   const json = (await res.json()) as { bucket?: { results?: RawResult[]; total?: number } };
   const seen = new Set<string>();

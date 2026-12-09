@@ -12,6 +12,7 @@ import {
 import { cn } from '@/lib/cn';
 import type { UploadedEditorFile } from '@/lib/lectio/client';
 import { fileLinkHtml, imageHtml, tableHtml, toAbsolute } from './feedback-html';
+import { deferLectioImages, loadLectioImages, needsDownload, withoutBlobSrc } from '@/components/lectio-media';
 
 export interface FeedbackEditorHandle {
   getHtml(): string;
@@ -96,17 +97,23 @@ export const FeedbackEditor = forwardRef<FeedbackEditorHandle, Props>(function F
   useEffect(() => {
     const el = area.current;
     if (!el) return;
-    el.innerHTML = html || '<p><br></p>';
-    initial.current = el.innerHTML;
+    el.innerHTML = deferLectioImages(html) || '<p><br></p>';
+    initial.current = withoutBlobSrc(el.innerHTML);
     onDirtyChange?.(false);
     checkEmpty();
+    // The phone app downloads the document's Lectio pictures itself; a no-op elsewhere.
+    return loadLectioImages(el);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetKey]);
+
+  // Pictures uploaded while editing: shown the same way, freed when the editor goes away.
+  const uploaded = useRef<Array<() => void>>([]);
+  useEffect(() => () => uploaded.current.forEach((free) => free()), []);
 
   const changed = useCallback(() => {
     const el = area.current;
     if (!el) return;
-    onDirtyChange?.(el.innerHTML !== initial.current);
+    onDirtyChange?.(withoutBlobSrc(el.innerHTML) !== initial.current);
     checkEmpty();
   }, [onDirtyChange, checkEmpty]);
 
@@ -295,8 +302,10 @@ export const FeedbackEditor = forwardRef<FeedbackEditorHandle, Props>(function F
         const res = await onUpload(file);
         const asImage = kind === 'image' || /^image\/(png|jpe?g|gif)$/i.test(file.type);
         if (asImage) {
-          const size = await imageSize(toAbsolute(res.url));
-          insertHtml(`<p>${imageHtml(res.url, size?.width, size?.height)}</p>`);
+          // The phone app can't load the picture by its address to measure it; it is shown at its own size there.
+          const size = needsDownload(toAbsolute(res.url)) ? null : await imageSize(toAbsolute(res.url));
+          insertHtml(deferLectioImages(`<p>${imageHtml(res.url, size?.width, size?.height)}</p>`));
+          if (area.current) uploaded.current.push(loadLectioImages(area.current));
         } else insertHtml(fileLinkHtml(res.url, res.fileName));
       } catch (e) {
         setUploadError(e instanceof Error ? e.message : `Kunne ikke uploade ${file.name}`);
@@ -369,7 +378,7 @@ export const FeedbackEditor = forwardRef<FeedbackEditorHandle, Props>(function F
         ref={toolbar}
         role="toolbar"
         aria-label="Formatering"
-        className="sticky top-0 z-10 flex flex-wrap items-center gap-0.5 rounded-t-xl border-b border-border bg-surface/95 px-1.5 py-1.5 backdrop-blur"
+        className="sticky top-0 z-10 flex flex-wrap items-center gap-0.5 rounded-t-xl border-b border-border bg-surface/95 px-1.5 py-1.5 backdrop-blur mobile:top-[var(--chrome-top)]"
         onMouseDown={(e) => {
           // Keep the text selection when clicking toolbar buttons.
           if ((e.target as HTMLElement).closest('button')) e.preventDefault();
@@ -453,9 +462,9 @@ export const FeedbackEditor = forwardRef<FeedbackEditorHandle, Props>(function F
                   onChange={(e) => setLinkUrl(e.target.value)}
                   placeholder="https://…"
                   aria-label="Linkadresse"
-                  className="h-8 min-w-0 flex-1 rounded-md border border-border bg-surface px-2 text-[13px] text-fg outline-none focus:border-accent"
+                  className="h-8 min-w-0 flex-1 rounded-md border border-border bg-surface px-2 text-[13px] text-fg outline-none focus:border-accent mobile:h-10 mobile:rounded-lg mobile:px-3 mobile:text-base"
                 />
-                <button type="submit" className="h-8 rounded-md bg-accent px-2.5 text-[12.5px] font-medium text-accent-fg hover:bg-accent-hover">OK</button>
+                <button type="submit" className="h-8 rounded-md bg-accent px-2.5 text-[12.5px] font-medium text-accent-fg hover:bg-accent-hover mobile:h-10 mobile:rounded-lg mobile:px-4 mobile:text-[14.5px]">OK</button>
                 {state.link && (
                   <button type="button" title="Fjern link" aria-label="Fjern link" className="flex size-8 items-center justify-center rounded-md text-fg-muted hover:bg-surface-2 hover:text-fg" onMouseDown={(e) => e.preventDefault()} onClick={removeLink}>
                     <Unlink className="size-4" />

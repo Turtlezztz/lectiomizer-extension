@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the native shell. Kept apart from strings.xml, which Capacitor writes. -->
+<resources>
+    <string name="shell_back">Tilbage</string>
+    <string name="shell_close">Luk</string>
+    <string name="shell_tabs">Navigation</string>
+    <string name="web_session_loading">Henter side</string>
+    <string name="web_session_no_app">Ingen app på telefonen kan åbne linket.</string>
+    <string name="web_session_no_download">Filer kan ikke hentes herfra endnu.</string>
+</resources>

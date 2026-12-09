@@ -30,7 +30,7 @@ export default function FeedbackPage() {
 
   return (
     <Page>
-      <Button variant="ghost" size="sm" asChild className="-ml-2.5 mb-3 text-fg-muted">
+      <Button variant="ghost" size="sm" asChild className="-ml-2.5 mb-3 text-fg-muted mobile:hidden">
         <Link replace to={`/lesson/${encodeURIComponent(id)}`}><ArrowLeft /> Lektion</Link>
       </Button>
       {query.isPending ? <FeedbackSkeleton /> : query.error ? (
@@ -196,7 +196,7 @@ function Roster({ data }: { data: FeedbackData }) {
   const done = people.filter((r) => r.entries.length > 0).length;
   return (
     <aside className="hidden lg:block">
-      <div className="sticky top-6 rounded-xl border border-border bg-surface p-3 shadow-card">
+      <div className="sticky top-6 rounded-xl border border-border bg-surface p-3 shadow-card mobile:top-[calc(var(--chrome-top)+1rem)]">
         <p className="mb-2 flex items-center justify-between px-1.5 text-[12px] font-semibold text-fg-muted">
           Holdet <span className="font-normal text-fg-subtle tabular-nums">{done}/{people.length} har skrevet</span>
         </p>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="lm_bg">@color/lm_dark_bg</color>
+    <color name="lm_border">@color/lm_dark_border</color>
+    <color name="lm_fg">@color/lm_dark_fg</color>
+    <color name="lm_fg_muted">@color/lm_dark_fg_muted</color>
+    <color name="lm_accent">@color/lm_dark_accent</color>
+    <color name="lm_accent_fg">@color/lm_dark_accent_fg</color>
+    <color name="lm_accent_soft">@color/lm_dark_accent_soft</color>
+    <color name="lm_accent_soft_fg">@color/lm_dark_accent_soft_fg</color>
+</resources>

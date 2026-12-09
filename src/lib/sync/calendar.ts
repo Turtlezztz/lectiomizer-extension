@@ -7,6 +7,7 @@ import { weeksFrom } from '../lectio/readers/schedule.js';
 import { BUILT_IN_CLIENT_ID, loadPrefs, savePrefs, saveCalendarStatus } from './store';
 import type { Week } from './read';
 import { getItem, setItem } from '../storage';
+import { isMobile } from '../platform';
 
 
 /** Client id from Indstillinger, else the one baked in at build time. */
@@ -14,7 +15,9 @@ async function clientId(): Promise<string> {
   return (await loadPrefs()).googleClientId.trim() || BUILT_IN_CLIENT_ID;
 }
 
-const session = (browser.storage as any).session ?? browser.storage.local;
+// The phone app has no Google sync (platform.ts `can.googleCalendar`), but check.ts brings
+// this module along: there is no `browser` to read from while it loads.
+const session = isMobile ? null : ((browser.storage as any).session ?? browser.storage.local);
 
 let renewal: Promise<string> | null = null;
 async function getToken({ refresh = false } = {}): Promise<string> {

@@ -7,6 +7,7 @@ import { browser } from 'wxt/browser';
 import { compareAll, scheduleScope, LOCK } from './changes.js';
 import { HISTORY_KEY, digestDue, inQuietHours, isCheckDue, loadHistory, loadPrefs, typeEnabled, typeOfKind, updateHistory, type AccountState, type Notice, type NoticeKind, type SyncPrefs } from './store';
 import { getItem } from '../storage';
+import { isMobile } from '../platform';
 import { syncToGoogle } from './calendar';
 import { loadFeed, syncFeed } from './feed';
 import { noticeBody, noticeTitle } from './notice';
@@ -92,8 +93,19 @@ export async function runCheck(read: Reader, { force = false, onOpen = false } =
   return inFlight;
 }
 
+// The phone app has no `notifications` API: it shows the new notices through the
+// system's own (src/mobile/notifications.ts), under the same rules as below.
+let present: ((notices: Notice[]) => Promise<void>) | null = null;
+export const setNoticePresenter = (p: (notices: Notice[]) => Promise<void>) => {
+  present = p;
+};
+
 // Stilletimer only silence the system notifications; the history keeps everything.
 async function notify(notices: Notice[], prefs: SyncPrefs, now: number) {
+  if (present) {
+    if (prefs.system && notices.length && !inQuietHours(prefs, now)) await present(notices).catch((e) => console.warn('Lectiomizer: kunne ikke vise notifikationer', e));
+    return;
+  }
   if (!prefs.system || !notices.length || !browser.notifications || inQuietHours(prefs, now)) return;
   const icon = browser.runtime.getURL('/icon/128.png' as any);
   if (notices.length > 3) {
@@ -106,6 +118,7 @@ async function notify(notices: Notice[], prefs: SyncPrefs, now: number) {
 }
 
 export async function updateBadge() {
+  if (isMobile) return; // no toolbar button; the tab bar's badge follows the history itself
   const history = await loadHistory();
   const account = history.current ? history.accounts[history.current] : undefined;
   const unread = (account?.messages || []).filter((m) => !m.read).length;

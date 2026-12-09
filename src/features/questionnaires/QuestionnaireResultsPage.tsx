@@ -21,6 +21,7 @@ import { pageUrl, questionnaireResultsPath } from '@/lib/lectio/paths';
 import { readQuestionnaireResults } from '@/lib/lectio/readers/questionnaire.js';
 import { useBack } from '@/lib/nav';
 import { cn } from '@/lib/cn';
+import { clearOfBars, isMobile } from '@/lib/platform';
 import { downloadText } from '@/features/schedule/ics';
 import {
   NO_FILTER, describeFilter, groupsOf, isFiltered, matchingKeys, openState, respondentsOf, responseRate, responsesFor, tally, textAnswers, toggleChoice,
@@ -39,7 +40,7 @@ export default function QuestionnaireResultsPage() {
 
   return (
     <Page className="max-w-[880px]">
-      <Button variant="ghost" size="sm" asChild className="-ml-2.5 mb-3 text-fg-muted">
+      <Button variant="ghost" size="sm" asChild className="-ml-2.5 mb-3 text-fg-muted mobile:hidden">
         <Link to="/questionnaires" onClick={back}><ArrowLeft /> Spørgeskemaer</Link>
       </Button>
       {query.isPending ? (
@@ -142,7 +143,7 @@ function Results({ results, url }: { results: QuestionnaireResults; url: string 
               <Button variant="ghost" size="sm" onClick={() => setFilter(NO_FILTER)}><X /> Ryd filter</Button>
             </div>
           ) : canFilter ? (
-            <p className="px-1 text-[12.5px] text-fg-subtle">Tip: Klik på et svar for kun at se resultaterne fra dem, der valgte det.</p>
+            <p className="px-1 text-[12.5px] text-fg-subtle">Tip: {isMobile ? 'Tryk' : 'Klik'} på et svar for kun at se resultaterne fra dem, der valgte det.</p>
           ) : null}
         </div>
       )}
@@ -366,8 +367,8 @@ function ResponseList({ responses }: { responses: Array<{ who: { key: string; na
 // ------------------------------------------------------------ export
 
 const item =
-  'flex cursor-default items-start gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] text-fg outline-none select-none data-[disabled]:opacity-50 data-[highlighted]:bg-surface-2 [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-fg-subtle';
-const panel = 'z-50 w-[290px] max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto animate-pop rounded-xl border border-border bg-surface p-1 shadow-pop';
+  'flex cursor-default items-start gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] text-fg outline-none select-none data-[disabled]:opacity-50 data-[highlighted]:bg-surface-2 mobile:min-h-11 mobile:items-center mobile:rounded-lg mobile:px-3 mobile:text-[14.5px] [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-fg-subtle mobile:[&>svg]:mt-0';
+const panel = 'z-50 w-[290px] max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto animate-pop rounded-xl border border-border bg-surface p-1 shadow-pop mobile:w-[320px] mobile:max-w-[calc(100vw-16px)]';
 const label = 'px-2.5 pt-1.5 pb-1 text-[11.5px] font-medium text-fg-subtle';
 
 const ICONS: Record<ExportFormat, React.ReactNode> = {
@@ -385,7 +386,8 @@ function ExportMenu({ results, filter }: { results: QuestionnaireResults; filter
     const options = { filter, includeResponses: withResponses };
     const name = exportName(results);
     if (format === 'pdf') printHtml(toHtml(results, options), name);
-    else downloadText(render(format, results, options), `${name}.${FORMATS[format].ext}`, FORMATS[format].type);
+    // The phone's share sheet can be dismissed; nothing to report then.
+    else downloadText(render(format, results, options), `${name}.${FORMATS[format].ext}`, FORMATS[format].type).catch(() => {});
   };
   const filtered = isFiltered(filter);
   return (
@@ -394,10 +396,10 @@ function ExportMenu({ results, filter }: { results: QuestionnaireResults; filter
         <Button variant="secondary" size="sm"><Download /> Eksportér <ChevronDown className="!size-3.5 text-fg-subtle" /></Button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align="end" sideOffset={6} collisionPadding={8} className={panel}>
+        <DropdownMenu.Content align="end" sideOffset={6} collisionPadding={clearOfBars(8)} className={panel}>
           {filtered && <DropdownMenu.Label className={cn(label, 'text-accent-soft-fg')}>Kun de filtrerede respondenter eksporteres</DropdownMenu.Label>}
           <DropdownMenu.Label className={label}>Rapport</DropdownMenu.Label>
-          {(['pdf', 'html', 'markdown'] as const).map((f) => <ExportItem key={f} format={f} onSelect={() => run(f)} />)}
+          {(['pdf', 'html', 'markdown'] as const).filter((f) => f !== 'pdf' || !isMobile).map((f) => <ExportItem key={f} format={f} onSelect={() => run(f)} />)}
           <DropdownMenu.CheckboxItem
             checked={withResponses}
             onSelect={(e) => {

@@ -5,7 +5,7 @@
 // are saved, and only the student's own pages (see SAVABLE). The store is per
 // school and is emptied when another student's pages start arriving.
 import { LectioHttpError, NotLoggedInError, parseDocument } from './client';
-import { extApi, getItem, isExtension, setItem } from '../storage';
+import { getItem, removeItems, setItem } from '../storage';
 
 export const LIMITS = {
   /** Pages kept per school. */
@@ -115,14 +115,6 @@ export function serialisePage(doc: Document): string {
 
 const indexKey = (school: string) => `offline-pages:${school}`;
 const pageKey = (school: string, url: string) => `offline-page:${school}:${hash(url)}`;
-
-async function removeItems(keys: string[]) {
-  if (!keys.length) return;
-  if (isExtension) return extApi.storage.local.remove(keys);
-  try {
-    for (const k of keys) localStorage.removeItem(`lx:${k}`);
-  } catch {}
-}
 
 // Saves run one at a time so the index's read-modify-write never races.
 let chain: Promise<unknown> = Promise.resolve();

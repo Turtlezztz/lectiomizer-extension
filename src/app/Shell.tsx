@@ -1,9 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useIsFetching } from '@tanstack/react-query';
-import {
-  BookCopy, BookOpen, FolderOpen, CalendarDays, ChevronDown, FileText, HandHelping, IdCard, ListTree, UserRound, ClipboardList, ListChecks, DoorOpen, ExternalLink, GraduationCap, House, Layers, Mail, Presentation, Users, UsersRound, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sparkles, Sun, SunMoon, UserX, X,
-} from 'lucide-react';
+import { ChevronDown, ExternalLink, House, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sun, SunMoon, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useSettings } from '@/lib/settings';
 import { originalLectioUrl } from '@/lib/takeover';
@@ -18,43 +16,7 @@ import { OfflineBanner } from './OfflineBanner';
 import { Tour } from './Tour';
 import { WhatsNew } from '@/features/whatsnew/WhatsNew';
 import { RatePrompt } from '@/features/rate/RatePrompt';
-
-export const NAV = [
-  { to: '/', label: 'Overblik', icon: House, end: true },
-  { to: '/schedule', label: 'Skema', icon: CalendarDays },
-  { to: '/assignments', label: 'Opgaver', icon: ClipboardList },
-  { to: '/homework', label: 'Lektier', icon: BookOpen },
-  { to: '/messages', label: 'Beskeder', icon: Mail },
-  { to: '/grades', label: 'Karakterer', icon: GraduationCap },
-  { to: '/absence', label: 'Fravær', icon: UserX },
-  { to: '/questionnaires', label: 'Spørgeskemaer', icon: ListChecks },
-  { to: '/chat', label: 'Assistent', icon: Sparkles },
-] as const;
-
-/** Study material and the student's own records. */
-export const NAV_STUDY = [
-  { to: '/studyplan', label: 'Studieplan', icon: ListTree },
-  { to: '/descriptions', label: 'Undervisningsbeskrivelser', icon: FileText },
-  { to: '/documents', label: 'Dokumenter', icon: FolderOpen },
-  { to: '/books', label: 'Bøger', icon: BookCopy },
-] as const;
-
-/** The student's own pages, reached from the name and photo at the bottom of the menu (and the command palette). */
-export const NAV_PROFILE = [
-  { to: '/profile', label: 'Profil', icon: UserRound },
-  { to: '/profile/groups', label: 'Mine hold og grupper', icon: Layers },
-  { to: '/profile/studentcard', label: 'Studiekort', icon: IdCard },
-  { to: '/profile/sps', label: 'SPS', icon: HandHelping },
-] as const;
-
-/** The school's directories: people, teams, groups and rooms, each with their own schedule. */
-export const NAV_SCHOOL = [
-  { to: '/students', label: 'Elever', icon: Users },
-  { to: '/teachers', label: 'Lærere', icon: Presentation },
-  { to: '/teams', label: 'Hold', icon: Layers },
-  { to: '/groups', label: 'Grupper', icon: UsersRound },
-  { to: '/rooms', label: 'Lokaler', icon: DoorOpen },
-] as const;
+import { NAV, NAV_SCHOOL, NAV_STUDY } from './nav-items';
 
 function NavItem({ to, label, icon: Icon, end, collapsed, onNavigate }: { to: string; label: string; icon: typeof House; end?: boolean; collapsed: boolean; onNavigate?: () => void }) {
   return (

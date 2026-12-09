@@ -90,7 +90,7 @@ export function CountdownsCard({ countdowns, now, onAdd, onRemove }: { countdown
             <span key={c.id} className="group inline-flex h-7 items-center gap-1.5 rounded-full bg-surface-2 pr-1 pl-3 text-[12.5px]" title={at.toLocaleDateString('da-DK', { day: 'numeric', month: 'long', year: 'numeric' })}>
               <SmartLink href={c.href} className="max-w-48 truncate font-medium text-fg">{c.title}</SmartLink>
               <span className={cn('tabular-nums', soon ? 'font-medium text-accent-soft-fg' : 'text-fg-muted')}>· {countdownText(at, now)}</span>
-              <button type="button" aria-label={`Fjern ${c.title}`} onClick={() => onRemove(c.id)} className="flex size-5 items-center justify-center rounded-full text-fg-subtle opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-surface-3 hover:text-fg focus-visible:opacity-100">
+              <button type="button" aria-label={`Fjern ${c.title}`} onClick={() => onRemove(c.id)} className="flex size-5 items-center justify-center rounded-full text-fg-subtle opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 mobile:opacity-100 hover:bg-surface-3 hover:text-fg focus-visible:opacity-100">
                 <X className="size-3" />
               </button>
             </span>

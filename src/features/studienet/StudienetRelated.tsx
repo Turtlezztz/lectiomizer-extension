@@ -147,7 +147,7 @@ function ArticleRow({ article }: { article: StudienetArticle }) {
           <p className="text-[13.5px] leading-snug font-medium text-fg group-hover:text-accent-soft-fg">{article.title}</p>
           {meta && <p className="mt-0.5 truncate text-[12px] text-fg-subtle">{meta}</p>}
         </div>
-        <ArrowUpRight className="mt-0.5 size-3.5 shrink-0 text-fg-subtle opacity-0 transition-opacity group-hover:opacity-100" />
+        <ArrowUpRight className="mt-0.5 size-3.5 shrink-0 text-fg-subtle opacity-0 transition-opacity group-hover:opacity-100 mobile:opacity-100" />
       </a>
     </li>
   );

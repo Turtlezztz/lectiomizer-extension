@@ -6,9 +6,10 @@ import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/button';
 import { currentYear, isPastTerm, termLabel } from '@/lib/lectio/term';
 import { useSwitchTerm, useTermOptions } from '@/lib/lectio/useTerm';
+import { isMobile } from '@/lib/platform';
 
 /** Switch year; a ?week= from the old year would be outside the new one, so drop it. */
-function useSwitch() {
+export function useYearSwitch() {
   const switcher = useSwitchTerm();
   const [, setParams] = useSearchParams();
   const go = (year: number) =>
@@ -29,7 +30,7 @@ function useSwitch() {
 
 export function YearSelect({ collapsed }: { collapsed: boolean }) {
   const term = useTermOptions();
-  const { go, pending, error } = useSwitch();
+  const { go, pending, error } = useYearSwitch();
   if (collapsed || !term || term.options.length < 2) return null;
   return (
     <div className="px-1 pb-1">
@@ -61,7 +62,7 @@ export function YearSelect({ collapsed }: { collapsed: boolean }) {
 /** Shown above every page while Lectio shows an earlier school year. */
 export function PastTermBanner() {
   const term = useTermOptions();
-  const { go, pending, error } = useSwitch();
+  const { go, pending, error } = useYearSwitch();
   if (!term || !isPastTerm(term)) return null;
   const now = currentYear(term);
   return (
@@ -70,7 +71,7 @@ export function PastTermBanner() {
         <History className="size-4 shrink-0" />
         <p className="min-w-0 flex-1 text-[13px]">
           <span className="font-medium">Du ser skoleåret {termLabel(term.year)}.</span>{' '}
-          <span className={cn('opacity-85', error && 'hidden')}>Det gælder også Lectio i andre faner, og tjek for nyt er sat på pause.</span>
+          <span className={cn('opacity-85', error && 'hidden')}>{isMobile ? 'Tjek for nyt er sat på pause imens.' : 'Det gælder også Lectio i andre faner, og tjek for nyt er sat på pause.'}</span>
           {error && <span>{error.message}</span>}
         </p>
         <Button size="sm" variant="secondary" disabled={pending} onClick={() => go(now)}>

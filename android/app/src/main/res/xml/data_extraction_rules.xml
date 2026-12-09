@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+. The student's Lectio session must never leave this phone: the web view's data
+     (cookies, including the ones SessionCookies keeps) and the shell's own notes stay out of
+     cloud backup and out of a transfer to a new phone. Settings and other app data still follow. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="app_webview" />
+        <exclude domain="sharedpref" path="lectiomizer_shell.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="app_webview" />
+        <exclude domain="sharedpref" path="lectiomizer_shell.xml" />
+    </device-transfer>
+</data-extraction-rules>
