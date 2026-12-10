@@ -5,155 +5,212 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lectiomizer</title>
 <meta name="description" content="Et hurtigt og moderne Lectio: dit skema, dine opgaver, beskeder og karakterer samlet ét sted. Gratis udvidelse til Chrome og Firefox.">
+<meta name="theme-color" content="#fbf9f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16181f" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" href="/assets/favicon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..750&display=swap" rel="stylesheet">
+<link rel="preload" href="/assets/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
-<script>try{var t=localStorage.getItem('theme');if(t&&t!=='system')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('theme');if(t&&t!=='system')document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body data-page="home">
 <header class="topnav" id="topnav">
-  <div class="container topnav-inner">
+  <div class="topnav-inner">
     <a href="/" class="logo" aria-label="Lectiomizer, forside"><span class="logo-mark"><svg viewBox="26 26 76 76" aria-hidden="true"><path d="M36 37a8 8 0 0 1 16 0v46h40a8 8 0 0 1 0 16H44a8 8 0 0 1-8-8z"/><rect x="62" y="29" width="30" height="30" rx="8" fill-opacity=".92"/><rect x="62" y="64" width="30" height="11" rx="5.5" fill-opacity=".45"/></svg></span><span class="logo-text">Lectiomizer</span></a>
     <nav class="nav-links" aria-label="Hovedmenu"><a class="nav-link" href="/" aria-current="page">Forside</a><a class="nav-link" href="/features/">Features</a><a class="nav-link" href="/laerere/">For lærere</a></nav>
     <div class="nav-actions">
       <button class="icon-btn" id="theme" type="button" aria-label="Tema: System" title="Tema: System"><svg aria-hidden="true"><use href="/assets/icons.svg#i-sunmoon"/></svg></button>
-      <a class="btn btn-primary btn-sm" href="/#download" data-download><svg aria-hidden="true"><use href="/assets/icons.svg#i-download"/></svg><span>Download</span></a>
+      <a class="btn btn-primary btn-sm" href="/#alle-browsere" data-download><svg aria-hidden="true"><use href="/assets/icons.svg#i-download"/></svg><span>Download</span></a>
       <button class="icon-btn menu-btn" id="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="mobile-menu"><svg aria-hidden="true"><use href="/assets/icons.svg#i-menu"/></svg></button>
     </div>
   </div>
   <nav class="mobile-menu" id="mobile-menu" aria-label="Menu" hidden>
     <a class="nav-link" href="/" aria-current="page">Forside</a><a class="nav-link" href="/features/">Features</a><a class="nav-link" href="/laerere/">For lærere</a>
-    <a class="btn btn-primary" href="/#download" data-download><svg aria-hidden="true"><use href="/assets/icons.svg#i-download"/></svg><span>Download</span></a>
+    <a class="btn btn-primary" href="/#alle-browsere" data-download><svg aria-hidden="true"><use href="/assets/icons.svg#i-download"/></svg><span>Download</span></a>
   </nav>
 </header>
-<main>
+<div class="week" aria-hidden="true"><div class="week-inner"><span class="week-no" id="week-no"></span><span class="day">Man<b></b></span><span class="day">Tir<b></b></span><span class="day">Ons<b></b></span><span class="day">Tor<b></b></span><span class="day">Fre<b></b></span></div></div>
+<div class="nowline" id="nowline" aria-hidden="true"><div class="nowline-inner"><span class="nowline-bar"></span><span class="nowline-time" id="now-time">07:45</span></div></div>
 
-<section class="hero" id="download">
-  <div class="container">
-    <div class="hero-badges">
-      <span class="pill"><span class="dot"></span><span id="version-badge">Gratis til Chrome og Firefox</span></span>
-      <span class="pill" id="installs-pill" hidden></span>
-    </div>
-    <h1>Lectio, bare <em>hurtigere</em>.</h1>
-    <p class="lede">Dit skema, dine opgaver, beskeder og karakterer samlet i én moderne app. Med det Lectio-login, du allerede har. Ingen ny konto og ingen server imellem.</p>
-    <div class="hero-actions">
-      <a class="btn btn-primary btn-lg" id="dl-primary" href="https://github.com/Turtlezztz/lectiomizer-extension/releases/latest"><svg aria-hidden="true"><use href="/assets/icons.svg#i-download"/></svg><span id="dl-primary-label">Download</span></a>
-      <a class="btn btn-lg" href="/features/">Se features <svg aria-hidden="true"><use href="/assets/icons.svg#i-arrow-right"/></svg></a>
-      <a class="btn btn-lg" href="https://github.com/Turtlezztz/lectiomizer-extension" target="_blank" rel="noreferrer"><svg aria-hidden="true"><use href="/assets/icons.svg#i-github"/></svg><span>GitHub</span></a>
-    </div>
-    <p class="dl-note" id="dl-note"></p>
-  </div>
-  <div class="hero-shot">
-    <div class="frame"><div class="frame-bar"><i></i><i></i><i></i><span>Lectiomizer · Overblik</span></div><img id="hero-img" src="/assets/overview.png" data-shot-src="/assets/overview.png" alt="Lectiomizers overblik med næste lektion, dagens moduler og kommende afleveringer" width="1440" height="900"></div>
-    <p class="caption">Alle skærmbilleder er taget med opdigtede demodata.</p>
-  </div>
-</section>
+<main class="sheet">
 
-<section class="section">
-  <div class="container">
-    <div class="section-head center">
-      <p class="kicker">Hvorfor Lectiomizer</p>
-      <h2>Bygget som en app, ikke et lag oven på Lectio</h2>
-      <p>Lectiomizer henter dine data fra Lectio i baggrunden og viser dem i sin egen app. Lectio forbliver urørt ved siden af.</p>
-    </div>
-    <div class="grid-3">
-      <article class="card feature"><span class="f-icon" style="--c:var(--dot-2)"><svg aria-hidden="true"><use href="/assets/icons.svg#i-zap"/></svg></span><h3>Hurtigere</h3><p>Du venter ikke på en hel Lectio-side ved hvert klik. Det, appen allerede ved, vises med det samme.</p></article>
-      <article class="card feature"><span class="f-icon" style="--c:var(--dot-0)"><svg aria-hidden="true"><use href="/assets/icons.svg#i-layout"/></svg></span><h3>Samme design overalt</h3><p>Hver side er bygget med de samme komponenter, så alt ser ens ud. Også i mørkt tema og på mobil.</p></article>
-      <article class="card feature"><span class="f-icon" style="--c:var(--dot-3)"><svg aria-hidden="true"><use href="/assets/icons.svg#i-lock"/></svg></span><h3>Alt bliver i din browser</h3><p>Dit Lectio-login og dine data forlader aldrig din computer. Der er ingen Lectiomizer-konto.</p></article>
-    </div>
-  </div>
-</section>
-
-<section class="section">
-  <div class="container">
-    <div class="split">
+<section class="slot hero" id="download" data-start="08:00" data-end="09:30" aria-labelledby="hero-title">
+  <div class="slot-time"><div><b>08:00</b><span>09:30</span><i>1. modul</i></div></div>
+  <div class="lesson all" data-s="red">
+    <div class="lesson-head"><span class="dot"></span>Lectiomizer<span class="tags"><span class="tag now-tag" aria-hidden="true">Nu</span></span></div>
+    <div class="hero-row">
       <div>
-        <p class="kicker">Skema</p>
-        <h3>Hele ugen på ét blik</h3>
-        <p>Farver pr. fag, ændrede og aflyste moduler og en linje, der viser, hvor langt dagen er nået.</p>
-        <ul class="checks">
-          <li><svg aria-hidden="true"><use href="/assets/icons.svg#i-check"/></svg>Sammenlign med en klassekammerats skema</li>
-          <li><svg aria-hidden="true"><use href="/assets/icons.svg#i-check"/></svg>Skemaet i Google Kalender med ét klik</li>
-          <li><svg aria-hidden="true"><use href="/assets/icons.svg#i-check"/></svg>Notifikationer, når noget ændrer sig</li>
-        </ul>
-        <a class="more-link" href="/features/">Alle features <svg aria-hidden="true"><use href="/assets/icons.svg#i-arrow-right"/></svg></a>
+        <h1 id="hero-title">Lectio, bare <em>hurtigere</em>.</h1>
+        <p class="lede">Dit skema, dine opgaver, beskeder og karakterer samlet i én moderne app. Med det Lectio-login, du allerede har. Ingen ny konto og ingen server imellem.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" id="dl-primary" href="https://github.com/Turtlezztz/lectiomizer-extension/releases/latest"><svg aria-hidden="true"><use href="/assets/icons.svg#i-download"/></svg><span id="dl-primary-label">Download</span></a>
+          <a class="btn btn-lg" href="/features/">Se features <svg class="arrow" aria-hidden="true"><use href="/assets/icons.svg#i-arrow-right"/></svg></a>
+          <a class="btn btn-lg" href="https://github.com/Turtlezztz/lectiomizer-extension" target="_blank" rel="noreferrer"><svg aria-hidden="true"><use href="/assets/icons.svg#i-github"/></svg><span>GitHub</span></a>
+        </div>
+        <p class="dl-note" id="dl-note"></p>
       </div>
-      <div class="frame"><div class="frame-bar"><i></i><i></i><i></i><span>Lectiomizer · Skema</span></div><img src="/assets/schedule.png" data-shot-src="/assets/schedule.png" alt="Skemaet i Lectiomizer" width="1440" height="900" loading="lazy"></div>
+      <div class="hero-side">
+        <span class="pill"><span class="dot"></span><span id="version-badge">Gratis til Chrome og Firefox</span></span>
+        <span class="pill" id="installs-pill" hidden></span>
+      </div>
     </div>
-    <div class="split reverse">
-      <div>
-        <p class="kicker">Karakterer</p>
-        <h3>Dit snit, regnet ud for dig</h3>
-        <p>Se eksamenssnit med og uden bonus, fordelingen af dine karakterer, og prøv "Hvad nu hvis" med kommende karakterer.</p>
-        <ul class="checks">
-          <li><svg aria-hidden="true"><use href="/assets/icons.svg#i-check"/></svg>Vægtet snit på tværs af fag</li>
-          <li><svg aria-hidden="true"><use href="/assets/icons.svg#i-check"/></svg>Tidligere skoleår med</li>
-        </ul>
-      </div>
-      <div class="frame"><div class="frame-bar"><i></i><i></i><i></i><span>Lectiomizer · Karakterer</span></div><img src="/assets/grades.png" data-shot-src="/assets/grades.png" alt="Karaktersiden i Lectiomizer" width="1440" height="900" loading="lazy"></div>
+    <div class="lesson-meta"><span>08:00–09:30</span><span>Lokale: din browser</span></div>
+  </div>
+</section>
+
+<section class="slot" data-start="09:40" data-end="11:10" aria-label="Overblik">
+  <div class="slot-time"><div><b>09:40</b><span>11:10</span><i>2. modul</i></div></div>
+  <figure class="lesson all" data-s="blue">
+    <div class="lesson-head"><span class="dot"></span>Overblik<span class="tags"><span class="tag now-tag" aria-hidden="true">Nu</span></span></div>
+    <div class="screen"><img id="hero-img" src="/assets/overview.png" data-shot-src="/assets/overview.png" alt="Lectiomizers overblik med næste lektion, dagens moduler og kommende afleveringer" width="1440" height="900" fetchpriority="high"></div>
+    <figcaption class="lesson-meta"><span>Alle skærmbilleder er taget med opdigtede demodata.</span></figcaption>
+  </figure>
+</section>
+
+<section class="slot pause" data-start="11:10" data-end="11:40" aria-hidden="true">
+  <div class="slot-time"><div><b>11:10</b></div></div>
+  <div class="pause-band">Frokostpause</div>
+</section>
+
+<section class="slot" data-start="11:40" data-end="13:10" aria-labelledby="why-title">
+  <div class="slot-time"><div><b>11:40</b><span>13:10</span><i>3. modul</i></div></div>
+  <div class="plain head d12">
+    <h2 id="why-title">Bygget som en app, ikke et lag oven på Lectio</h2>
+    <p>Lectiomizer henter dine data fra Lectio i baggrunden og viser dem i sin egen app. Lectio forbliver urørt ved siden af.</p>
+  </div>
+  <div class="trio">
+    <article class="lesson d3" data-s="orange">
+      <div class="lesson-head"><span class="dot"></span>Fart<span class="tags"><span class="tag now-tag" aria-hidden="true">Nu</span></span></div>
+      <svg class="lesson-icon" aria-hidden="true"><use href="/assets/icons.svg#i-zap"/></svg>
+      <h3>Hurtigere</h3><p>Du venter ikke på en hel Lectio-side ved hvert klik. Det, appen allerede ved, vises med det samme.</p>
+      <div class="lesson-meta"><span>11:40–12:25</span></div>
+    </article>
+    <article class="lesson d4 at-1" data-s="violet">
+      <div class="lesson-head"><span class="dot"></span>Design<span class="tags"><span class="tag now-tag" aria-hidden="true">Nu</span></span></div>
+      <svg class="lesson-icon" aria-hidden="true"><use href="/assets/icons.svg#i-layout"/></svg>
+      <h3>Samme design overalt</h3><p>Hver side er bygget med de samme komponenter, så alt ser ens ud. Også i mørkt tema og på mobil.</p>
+      <div class="lesson-meta"><span>12:00–12:45</span></div>
+    </article>
+    <article class="lesson d5 at-2" data-s="teal">
+      <div class="lesson-head"><span class="dot"></span>Privatliv<span class="tags"><span class="tag now-tag" aria-hidden="true">Nu</span></span></div>
+      <svg class="lesson-icon" aria-hidden="true"><use href="/assets/icons.svg#i-lock"/></svg>
+      <h3>Alt bliver i din browser</h3><p>Dit Lectio-login og dine data forlader aldrig din computer. Der er ingen Lectiomizer-konto.</p>
+      <div class="lesson-meta"><span>12:25–13:10</span></div>
+    </article>
+  </div>
+</section>
+
+<section class="slot" data-start="13:20" data-end="14:05" aria-labelledby="skema-title">
+  <div class="slot-time"><div><b>13:20</b><span>14:05</span><i>4. modul</i></div></div>
+  <div class="lesson d12" data-s="indigo">
+    <div class="lesson-head"><span class="dot"></span>Skema<span class="tags"><span class="tag now-tag" aria-hidden="true">Nu</span></span></div>
+    <h3 id="skema-title">Hele ugen på ét blik</h3>
+    <p>Farver pr. fag, ændrede og aflyste moduler og en linje, der viser, hvor langt dagen er nået.</p>
+    <ul class="checks">
+      <li><svg aria-hidden="true"><use href="/assets/icons.svg#i-check"/></svg>Sammenlign med en klassekammerats skema</li>
+      <li><svg aria-hidden="true"><use href="/assets/icons.svg#i-check"/></svg>Skemaet i Google Kalender med ét klik</li>
+      <li><svg aria-hidden="true"><use href="/assets/icons.svg#i-check"/></svg>Notifikationer, når noget ændrer sig</li>
+    </ul>
+    <a class="more" href="/features/">Alle features <svg aria-hidden="true"><use href="/assets/icons.svg#i-arrow-right"/></svg></a>
+    <div class="lesson-meta"><span>13:20–14:05</span></div>
+  </div>
+  <figure class="lesson d35" data-s="indigo">
+    <div class="lesson-head"><span class="dot"></span>Ugeskema<span class="tags"><span class="tag now-tag" aria-hidden="true">Nu</span></span></div>
+    <div class="screen"><img src="/assets/schedule.png" data-shot-src="/assets/schedule.png" alt="Skemaet i Lectiomizer" width="1440" height="900" loading="lazy"></div>
+  </figure>
+</section>
+
+<section class="slot reverse" data-start="14:15" data-end="15:00" aria-labelledby="grades-title">
+  <div class="slot-time"><div><b>14:15</b><span>15:00</span><i>5. modul</i></div></div>
+  <figure class="lesson d13" data-s="green">
+    <div class="lesson-head"><span class="dot"></span>Karakterer<span class="tags"><span class="tag now-tag" aria-hidden="true">Nu</span></span></div>
+    <div class="screen"><img src="/assets/grades.png" data-shot-src="/assets/grades.png" alt="Karaktersiden i Lectiomizer" width="1440" height="900" loading="lazy"></div>
+  </figure>
+  <div class="lesson d45 plain-alt" data-s="green">
+    <div class="lesson-head"><span class="dot"></span>Snit<span class="tags"><span class="tag now-tag" aria-hidden="true">Nu</span></span></div>
+    <h3 id="grades-title">Dit snit, regnet ud for dig</h3>
+    <p>Se eksamenssnit med og uden bonus, fordelingen af dine karakterer, og prøv "Hvad nu hvis" med kommende karakterer.</p>
+    <ul class="checks">
+      <li><svg aria-hidden="true"><use href="/assets/icons.svg#i-check"/></svg>Vægtet snit på tværs af fag</li>
+      <li><svg aria-hidden="true"><use href="/assets/icons.svg#i-check"/></svg>Tidligere skoleår med</li>
+    </ul>
+    <div class="lesson-meta"><span>14:15–15:00</span></div>
+  </div>
+</section>
+
+<section class="slot" data-start="15:10" data-end="15:55" aria-labelledby="privacy-title">
+  <div class="slot-time"><div><b>15:10</b><span>15:55</span><i>6. modul</i></div></div>
+  <div class="plain head d12">
+    <h2 id="privacy-title">Ingen server mellem dig og Lectio</h2>
+    <p>Lectiomizer gør det samme som dig, når du klikker rundt i Lectio, bare hurtigere.</p>
+    <a class="row-link" href="https://github.com/Turtlezztz/lectiomizer-extension/blob/main/PRIVACY.md" target="_blank" rel="noreferrer">Læs privatlivspolitikken <svg aria-hidden="true"><use href="/assets/icons.svg#i-arrow"/></svg></a>
+  </div>
+  <div class="lesson d35" data-s="teal">
+    <div class="lesson-head"><span class="dot"></span>Privatliv<span class="tags"><span class="tag now-tag" aria-hidden="true">Nu</span></span></div>
+    <div class="rows">
+      <div class="row"><svg aria-hidden="true"><use href="/assets/icons.svg#i-lock"/></svg><div><strong>Dit login bliver i din browser</strong><p>Udvidelsen bruger den Lectio-session, du allerede har, og gemmer intet andre steder.</p></div></div>
+      <div class="row"><svg aria-hidden="true"><use href="/assets/icons.svg#i-shield"/></svg><div><strong>Vi modtager ingen data om dig</strong><p>Kun et anonymt tal, når udvidelsen installeres, og koder og stemmer, hvis du bruger lærerbedømmelser.</p></div></div>
+      <div class="row"><svg aria-hidden="true"><use href="/assets/icons.svg#i-github"/></svg><div><strong>Åben kildekode</strong><p>Al koden ligger på GitHub, så alle kan se, hvad udvidelsen gør.</p></div></div>
+    </div>
+    <div class="lesson-meta"><span>15:10–15:55</span></div>
+  </div>
+</section>
+
+<section class="slot" id="alle-browsere" data-start="16:00" data-end="16:30" aria-labelledby="browsers-title">
+  <div class="slot-time"><div><b>16:00</b><span>16:30</span><i>Download</i></div></div>
+  <div class="plain head d12">
+    <h2 id="browsers-title">Vælg din browser</h2>
+    <p>Lectiomizer virker i Chrome, Edge, Brave, Opera og Firefox på din computer.</p>
+  </div>
+  <div class="stack d35">
+    <div class="split3">
+      <a class="lesson browser" data-s="blue" href="https://chromewebstore.google.com/detail/lectiomizer/bcjodfpidkofibnfmdobgdmgdelekhdc" data-browser="chrome" target="_blank" rel="noreferrer">
+        <div class="lesson-head"><span class="dot"></span>Web Store<span class="tags"><span class="tag current-tag">Din browser</span></span></div>
+        <svg aria-hidden="true"><use href="/assets/icons.svg#i-chrome"/></svg><strong>Chrome</strong><span class="sub">Chrome Web Store</span>
+      </a>
+      <a class="lesson browser" data-s="indigo" href="https://chromewebstore.google.com/detail/lectiomizer/bcjodfpidkofibnfmdobgdmgdelekhdc" data-browser="edge" target="_blank" rel="noreferrer">
+        <div class="lesson-head"><span class="dot"></span>Web Store<span class="tags"><span class="tag current-tag">Din browser</span></span></div>
+        <svg aria-hidden="true"><use href="/assets/icons.svg#i-globe"/></svg><strong>Edge, Brave, Opera, Arc</strong><span class="sub">Chrome Web Store</span>
+      </a>
+      <a class="lesson browser" data-s="orange" href="https://github.com/Turtlezztz/lectiomizer-extension/releases/latest" data-browser="firefox" id="firefox-card">
+        <div class="lesson-head"><span class="dot"></span>Mozilla<span class="tags"><span class="tag current-tag">Din browser</span></span></div>
+        <svg aria-hidden="true"><use href="/assets/icons.svg#i-globe"/></svg><strong>Firefox</strong><span class="sub" id="firefox-card-sub">Version 142 eller nyere</span>
+      </a>
+    </div>
+    <div class="lesson planned" data-s="magenta">
+      <div class="lesson-head"><span class="dot"></span>Telefon<span class="tags"><span class="tag">Planlagt</span></span></div>
+      <p class="planned-text">En app til iPhone og Android er på vej. Indtil da kræver Lectiomizer en browser på din computer.</p>
     </div>
   </div>
 </section>
 
-<section class="section">
-  <div class="container">
-    <div class="band">
-      <div>
-        <p class="kicker">Privatliv</p>
-        <h2>Ingen server mellem dig og Lectio</h2>
-        <p>Lectiomizer gør det samme som dig, når du klikker rundt i Lectio, bare hurtigere.</p>
-        <a class="row-link" href="https://github.com/Turtlezztz/lectiomizer-extension/blob/main/PRIVACY.md" target="_blank" rel="noreferrer">Læs privatlivspolitikken <svg aria-hidden="true"><use href="/assets/icons.svg#i-arrow"/></svg></a>
-      </div>
-      <div class="rows">
-        <div class="row"><span class="row-icon"><svg aria-hidden="true"><use href="/assets/icons.svg#i-lock"/></svg></span><div><strong>Dit login bliver i din browser</strong><p>Udvidelsen bruger den Lectio-session, du allerede har, og gemmer intet andre steder.</p></div></div>
-        <div class="row"><span class="row-icon"><svg aria-hidden="true"><use href="/assets/icons.svg#i-shield"/></svg></span><div><strong>Vi modtager ingen data om dig</strong><p>Kun et anonymt tal, når udvidelsen installeres, og koder og stemmer, hvis du bruger lærerbedømmelser.</p></div></div>
-        <div class="row"><span class="row-icon"><svg aria-hidden="true"><use href="/assets/icons.svg#i-github"/></svg></span><div><strong>Åben kildekode</strong><p>Al koden ligger på GitHub, så alle kan se, hvad udvidelsen gør.</p></div></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="section" id="alle-browsere">
-  <div class="container">
-    <div class="section-head center">
-      <p class="kicker">Download</p>
-      <h2>Vælg din browser</h2>
-      <p>Lectiomizer virker i Chrome, Edge, Brave, Opera og Firefox på din computer.</p>
-    </div>
-    <div class="browser-grid">
-        <a class="card browser" href="https://chromewebstore.google.com/detail/lectiomizer/bcjodfpidkofibnfmdobgdmgdelekhdc" data-browser="chrome" target="_blank" rel="noreferrer"><svg aria-hidden="true"><use href="/assets/icons.svg#i-chrome"/></svg><div><strong>Chrome</strong><span>Chrome Web Store</span></div></a>
-        <a class="card browser" href="https://chromewebstore.google.com/detail/lectiomizer/bcjodfpidkofibnfmdobgdmgdelekhdc" data-browser="edge" target="_blank" rel="noreferrer"><svg aria-hidden="true"><use href="/assets/icons.svg#i-globe"/></svg><div><strong>Edge, Brave, Opera, Arc</strong><span>Chrome Web Store</span></div></a>
-        <a class="card browser" href="https://github.com/Turtlezztz/lectiomizer-extension/releases/latest" data-browser="firefox" id="firefox-card"><svg aria-hidden="true"><use href="/assets/icons.svg#i-globe"/></svg><div><strong>Firefox</strong><span id="firefox-card-sub">Version 142 eller nyere</span></div></a>
-      </div>
-  </div>
-</section>
-
-<section class="section">
-  <div class="container">
-    <div class="section-head center"><h2>Spørgsmål</h2></div>
-    <div class="card faq">
-      <details><summary>Er Lectiomizer lavet af Lectio?</summary><p>Nej. Lectiomizer er et uafhængigt projekt og er ikke tilknyttet Lectio, Macom eller nogen skole.</p></details>
-      <details><summary>Koster det noget?</summary><p>Nej, Lectiomizer er gratis. Vil du bruge assistenten, kræver den dit eget betalte ChatGPT-abonnement (fx Plus).</p></details>
-      <details><summary>Virker det på min telefon?</summary><p>Udvidelsen kræver Chrome, Edge, Brave, Opera eller Firefox på en computer. Selve appen tilpasser sig også små skærme.</p></details>
-      <details><summary>Hvad med Safari?</summary><p>Safari er ikke understøttet endnu. Brug Chrome, Edge, Brave eller Firefox indtil videre.</p></details>
-      <details><summary>Opdaterer den sig selv?</summary><p>Ja. Chrome opdaterer den fra Chrome Web Store, og Firefox-versionen fra GitHub opdaterer sig også selv.</p></details>
-      <details><summary>Kan jeg stadig bruge Lectio?</summary><p>Ja. Lectiomizer ændrer ikke lectio.dk. Det, Lectiomizer ikke har endnu, åbner du i Lectio som før.</p></details>
-    </div>
+<section class="slot" data-start="16:30" data-end="17:00" aria-labelledby="faq-title">
+  <div class="slot-time"><div><b>16:30</b><span>17:00</span><i>Spørgetime</i></div></div>
+  <div class="plain head d12"><h2 id="faq-title">Spørgsmål</h2></div>
+  <div class="lesson faq d35" data-s="violet">
+    <details><summary>Er Lectiomizer lavet af Lectio?<svg aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Nej. Lectiomizer er et uafhængigt projekt og er ikke tilknyttet Lectio, Macom eller nogen skole.</p></details>
+    <details><summary>Koster det noget?<svg aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Nej, Lectiomizer er gratis. Vil du bruge assistenten, kræver den dit eget betalte ChatGPT-abonnement (fx Plus).</p></details>
+    <details><summary>Virker det på min telefon?<svg aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Udvidelsen kræver Chrome, Edge, Brave, Opera eller Firefox på en computer. Selve appen tilpasser sig også små skærme, og en app til telefonen er på vej.</p></details>
+    <details><summary>Hvad med Safari?<svg aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Safari er ikke understøttet endnu. Brug Chrome, Edge, Brave eller Firefox indtil videre.</p></details>
+    <details><summary>Opdaterer den sig selv?<svg aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Ja. Chrome opdaterer den fra Chrome Web Store, og Firefox-versionen fra GitHub opdaterer sig også selv.</p></details>
+    <details><summary>Kan jeg stadig bruge Lectio?<svg aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Ja. Lectiomizer ændrer ikke lectio.dk. Det, Lectiomizer ikke har endnu, åbner du i Lectio som før.</p></details>
   </div>
 </section>
 </main>
-<footer class="footer">
-  <div class="container footer-inner">
-    <div>
-      <a href="/" class="logo"><span class="logo-mark"><svg viewBox="26 26 76 76" aria-hidden="true"><path d="M36 37a8 8 0 0 1 16 0v46h40a8 8 0 0 1 0 16H44a8 8 0 0 1-8-8z"/><rect x="62" y="29" width="30" height="30" rx="8" fill-opacity=".92"/><rect x="62" y="64" width="30" height="11" rx="5.5" fill-opacity=".45"/></svg></span><span class="logo-text">Lectiomizer</span></a>
-      <p>Et hurtigt og moderne Lectio. Lectiomizer er ikke tilknyttet Lectio, Macom eller nogen skole.</p>
-    </div>
-    <div class="footer-links">
-      <div><h4>Lectiomizer</h4><a href="/">Forside</a><a href="/features/">Features</a><a href="/#download">Download</a></div>
-      <div><h4>Skolen</h4><a href="/laerere/">For lærere</a><a href="mailto:ov@turtlezz.dk">Kontakt</a></div>
-      <div><h4>Om</h4><a href="https://github.com/Turtlezztz/lectiomizer-extension" target="_blank" rel="noreferrer">GitHub</a><a href="https://github.com/Turtlezztz/lectiomizer-extension/blob/main/PRIVACY.md" target="_blank" rel="noreferrer">Privatliv</a><a href="https://github.com/Turtlezztz/lectiomizer-extension/blob/main/TERMS.md" target="_blank" rel="noreferrer">Vilkår</a></div>
+
+<footer class="footer sheet">
+  <div class="slot" data-start="17:00" data-end="17:00">
+    <div class="slot-time"><div><b>Fri</b></div></div>
+    <div class="footer-inner">
+      <div>
+        <a href="/" class="logo"><span class="logo-mark"><svg viewBox="26 26 76 76" aria-hidden="true"><path d="M36 37a8 8 0 0 1 16 0v46h40a8 8 0 0 1 0 16H44a8 8 0 0 1-8-8z"/><rect x="62" y="29" width="30" height="30" rx="8" fill-opacity=".92"/><rect x="62" y="64" width="30" height="11" rx="5.5" fill-opacity=".45"/></svg></span><span class="logo-text">Lectiomizer</span></a>
+        <p>Et hurtigt og moderne Lectio. Lectiomizer er ikke tilknyttet Lectio, Macom eller nogen skole.</p>
+      </div>
+      <div class="footer-links">
+        <div><h4>Lectiomizer</h4><a href="/">Forside</a><a href="/features/">Features</a><a href="/#alle-browsere">Download</a></div>
+        <div><h4>Skolen</h4><a href="/laerere/">For lærere</a><a href="mailto:ov@turtlezz.dk">Kontakt</a></div>
+        <div><h4>Om</h4><a href="https://github.com/Turtlezztz/lectiomizer-extension" target="_blank" rel="noreferrer">GitHub</a><a href="https://github.com/Turtlezztz/lectiomizer-extension/blob/main/PRIVACY.md" target="_blank" rel="noreferrer">Privatliv</a><a href="https://github.com/Turtlezztz/lectiomizer-extension/blob/main/TERMS.md" target="_blank" rel="noreferrer">Vilkår</a></div>
+      </div>
     </div>
   </div>
 </footer>

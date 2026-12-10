@@ -40,10 +40,13 @@
     refreshShots();
   }
   applyTheme();
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   themeBtn?.addEventListener('click', () => {
     theme = { system: 'light', light: 'dark', dark: 'system' }[theme];
     store.set('theme', theme);
-    applyTheme();
+    // Cross-fade the whole page where View Transitions exist.
+    if (document.startViewTransition && !reduceMotion.matches) document.startViewTransition(applyTheme);
+    else applyTheme();
   });
   mq.addEventListener?.('change', () => theme === 'system' && applyTheme());
 
@@ -65,15 +68,139 @@
   document.addEventListener('keydown', (e) => e.key === 'Escape' && setMenu(false));
   matchMedia('(min-width: 721px)').addEventListener?.('change', (e) => e.matches && setMenu(false));
 
+  /* ---------- The week: this week's dates, today highlighted ---------- */
+  const days = [...document.querySelectorAll('.week .day')];
+  if (days.length) {
+    const now = new Date();
+    const dow = (now.getDay() + 6) % 7; // 0 = Monday
+    const monday = new Date(now);
+    // On weekends, show the coming week.
+    monday.setDate(now.getDate() - dow + (dow > 4 ? 7 : 0));
+    days.forEach((el, i) => {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      el.querySelector('b').textContent = d.getDate();
+      el.classList.toggle('today', dow <= 4 && i === dow);
+    });
+    // ISO week number
+    const t = new Date(Date.UTC(monday.getFullYear(), monday.getMonth(), monday.getDate() + 3));
+    const firstThu = new Date(Date.UTC(t.getUTCFullYear(), 0, 4));
+    const week = 1 + Math.round(((t - firstThu) / 864e5 - 3 + ((firstThu.getUTCDay() + 6) % 7)) / 7);
+    const weekNo = $('week-no');
+    if (weekNo) weekNo.textContent = `Uge ${week}`;
+  }
+
+  /* ---------- The now-line: the clock follows your scroll through the school day ----------
+     Each .slot carries data-start/data-end. The line sits at the bottom of the sticky week
+     header; whatever lesson block is under it becomes "Nu", like the current lesson in the app. */
+  const nowline = $('nowline');
+  const nowTime = $('now-time');
+  const slots = [...document.querySelectorAll('.slot[data-start]')];
+  if (nowline && nowTime && slots.length) {
+    const toMin = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+    const fmt = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`;
+    const lessons = [...document.querySelectorAll('.slot .lesson')];
+    let marks = [];
+    let lineY = 0;
+    const measure = () => {
+      lineY = nowline.getBoundingClientRect().top;
+      marks = slots.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { top: r.top + scrollY, bottom: r.bottom + scrollY, start: toMin(el.dataset.start), end: toMin(el.dataset.end) };
+      });
+    };
+    // Minutes at document position y: inside a slot, interpolate start → end; between slots,
+    // interpolate the gap; above the first slot, count down from 07:45.
+    const timeAt = (y) => {
+      const first = marks[0];
+      if (y <= first.top) return Math.max(first.start - 15, first.start - 15 * (first.top - y) / Math.max(first.top, 1));
+      for (let i = 0; i < marks.length; i++) {
+        const m = marks[i];
+        if (y <= m.bottom) {
+          if (y >= m.top) return m.start + (m.end - m.start) * (y - m.top) / Math.max(m.bottom - m.top, 1);
+          const p = marks[i - 1];
+          return p.end + (m.start - p.end) * (y - p.bottom) / Math.max(m.top - p.bottom, 1);
+        }
+      }
+      return marks[marks.length - 1].end;
+    };
+    let shown = -1;
+    let current = null;
+    let override = null; // the intro count-up drives the clock for its first second
+    const render = () => {
+      const y = scrollY + lineY;
+      const minutes = override ?? timeAt(y);
+      const whole = Math.floor(minutes);
+      if (whole !== shown) { shown = whole; nowTime.textContent = fmt(whole); }
+      // The lesson being read: the first block reaching a probe a little below the line, so
+      // its "Nu" tag is in view rather than tucked under the sticky week header.
+      const probe = lineY + Math.min(160, innerHeight * 0.18);
+      let hit = null;
+      for (const el of lessons) {
+        const r = el.getBoundingClientRect();
+        if (r.bottom > probe && r.top <= probe) { hit = el; break; }
+      }
+      if (hit !== current) {
+        current?.classList.remove('is-now');
+        hit?.classList.add('is-now');
+        current = hit;
+      }
+    };
+    let ticking = false;
+    const onScrollLine = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => { ticking = false; render(); });
+    };
+    measure();
+    render();
+    addEventListener('scroll', onScrollLine, { passive: true });
+    addEventListener('resize', () => { measure(); render(); });
+    document.fonts?.ready.then(() => { measure(); render(); });
+    addEventListener('load', () => { measure(); render(); });
+    // Images without dimensions can shift the layout: re-measure when they settle.
+    if ('ResizeObserver' in window) new ResizeObserver(() => { measure(); render(); }).observe(document.body);
+
+    // Intro: the line draws in while the clock counts up from 07:30 to where it should be.
+    if (!reduceMotion.matches) {
+      nowline.classList.add('intro');
+      const target = timeAt(scrollY + lineY);
+      const from = target - 30;
+      const t0 = performance.now();
+      const dur = 1300;
+      const step = (t) => {
+        const p = Math.min(1, (t - t0) / dur);
+        const e = 1 - Math.pow(2, -10 * p); // exponential ease-out
+        override = p < 1 ? from + (target - from) * e : null;
+        render();
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+  }
+
   /* ---------- Screenshot tabs (Features) ---------- */
   const tabs = [...document.querySelectorAll('.tab')];
   const shotImg = $('shot-img');
   const altText = { schedule: 'Skemaet', assignments: 'Opgaverne', homework: 'Lektierne', messages: 'Beskederne', grades: 'Karaktererne' };
   tabs.forEach((tab, i) => {
     tab.addEventListener('click', () => {
-      tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
-      shotImg.src = shotSrc(tab.dataset.shot);
-      shotImg.alt = `${altText[tab.dataset.shot]} i Lectiomizer`;
+      tabs.forEach((t) => {
+        t.setAttribute('aria-selected', String(t === tab));
+        t.tabIndex = t === tab ? 0 : -1;
+      });
+      const next = shotSrc(tab.dataset.shot);
+      const swap = () => {
+        shotImg.src = next;
+        shotImg.alt = `${altText[tab.dataset.shot]} i Lectiomizer`;
+      };
+      if (reduceMotion.matches) { swap(); return; }
+      // Fade out, swap once the new image is decoded, fade back in.
+      shotImg.classList.add('swapping');
+      const pre = new Image();
+      pre.src = next;
+      const done = () => { swap(); requestAnimationFrame(() => shotImg.classList.remove('swapping')); };
+      (pre.decode ? pre.decode() : Promise.resolve()).then(done, done);
     });
     tab.addEventListener('keydown', (e) => {
       const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;

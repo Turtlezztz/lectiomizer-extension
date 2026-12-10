@@ -6,24 +6,39 @@
 web
 
 ## Stack
-React, with extension CSS and a bundled content script. User requested React.
+Extension and app: React + TypeScript, built with WXT (Chrome and Firefox) and Vite. A Capacitor wrapper of the same React app exists for iOS and Android on the `mobile-app` branch (unreleased). Website (`website/`): static HTML, CSS and a small vanilla `site.js`, no build step.
 
 ## Users
-Lectio students checking their schedule, assignments, messages, absence and grades.
+Danish upper-secondary (gymnasium) students who use Lectio every day to check their schedule, homework, assignments, messages, grades and absence. Secondary audience: their teachers, who reach the website to understand or opt out of teacher ratings (`/laerere/`).
 
 ## Product Purpose
-A Firefox extension that revamps Lectio with sidebar navigation and a coherent new design system across its pages.
+Lectiomizer is a free browser extension that turns Lectio into a fast, modern app. It reads the student's data from Lectio in the background, using the Lectio login they already have, and shows it in its own interface. Lectio itself stays untouched alongside. Success means a student opens Lectiomizer instead of Lectio, and the parts Lectiomizer lacks still open in Lectio one click away.
+
+## Positioning
+"Lectio, bare hurtigere." It's the same Lectio and the same login, with no new account and no server in between, but built as one coherent app instead of a layer on top. It adds what Lectio lacks: weighted grade average and "what if", an absence calculator, homework as a checklist, change notifications, iBøger reading, calendar sync, ⌘K search, dark theme, an assistant and an MCP server.
 
 ## Operating Context
-Runs on lectio.dk, preserving the existing school session and Lectio's server-rendered data and actions. Authenticated inspection used a session signed into by the user; no session or student records are saved in the project.
+Students install it in Chrome, Edge, Brave, Opera, Arc or Firefox 142+ on a computer. Chrome builds ship through the Chrome Web Store. Firefox builds are signed on AMO and served from GitHub releases. The website detects the visitor's browser and points Download at the right store or file. The website also fetches the live install count (`lectiomizer.turtlezz.dk/v1/stats`) and the latest release version from GitHub.
 
 ## Capabilities and Constraints
-Integrate discovered pages and preserve native form controls, uploads, links and postbacks. Package a locally testable Firefox extension. Staff-only workflows remain unconfirmed. No fabricated academic data.
+- Independent project, not affiliated with Lectio, Macom or any school. This must stay stated.
+- Free. The assistant requires the student's own paid ChatGPT plan.
+- No Safari support yet. On phones the extension isn't installable today. A mobile app is in progress and may only be teased ("on the way"), with no store links or dates.
+- Teacher ratings: one vote per student, codes only, deleted after a year, shown only after five votes; teachers can opt out by mail.
+- Website language is Danish.
+
+## Brand Commitments
+- Name "Lectiomizer" and the existing logo mark (an L with two stacked tiles) stay.
+- Voice: plain, friendly Danish, addressed to the student as "du". No hype.
 
 ## Evidence on Hand
-Public Lectio homepage, school directory and all 13 primary student sections inspected structurally. Compact visual direction approved by the user. Representative synthetic fixtures, seven passing adapter/integration tests and a packaged Firefox development build exist. Live Firefox authenticated actions remain user validation.
+- App screenshots made with synthetic demo data, in `website/assets/`: overview (light and dark), schedule (light and dark), assignments, homework, messages and grades. They must stay labeled as demo data.
+- Live install count and release version (fetched at runtime).
+- Open source on GitHub (`Turtlezztz/lectiomizer-extension`), plus PRIVACY.md and TERMS.md.
+- No testimonials, school endorsements, press or user numbers beyond the live count. Do not invent any.
 
 ## Product Principles
-- Keep real student information and actions intact.
-- Put daily tasks within reach through persistent navigation.
-- Make the extension easy to test and disable.
+- Keep real student information and actions intact. Lectio stays one click away.
+- Everything stays in the student's browser: no Lectiomizer account, no server in between.
+- Put daily tasks within reach. Speed and coherence are the product.
+- Be honest about limits (browsers, phones, paid assistant).

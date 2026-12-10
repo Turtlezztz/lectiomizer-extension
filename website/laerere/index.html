@@ -4,113 +4,126 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>For lærere · Lectiomizer</title>
-<meta name="description" content="Information til lærere om lærerbedømmelser i Lectiomizer, og hvordan du fravælger dem.">
+<meta name="description" content="Sådan fravælger du lærerbedømmelser i Lectiomizer, og hvad vi gemmer om dig.">
+<meta name="theme-color" content="#fbf9f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16181f" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" href="/assets/favicon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..750&display=swap" rel="stylesheet">
+<link rel="preload" href="/assets/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
-<script>try{var t=localStorage.getItem('theme');if(t&&t!=='system')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('theme');if(t&&t!=='system')document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
-<body data-page="teachers">
+<body data-page="laerere">
 <header class="topnav" id="topnav">
-  <div class="container topnav-inner">
+  <div class="topnav-inner">
     <a href="/" class="logo" aria-label="Lectiomizer, forside"><span class="logo-mark"><svg viewBox="26 26 76 76" aria-hidden="true"><path d="M36 37a8 8 0 0 1 16 0v46h40a8 8 0 0 1 0 16H44a8 8 0 0 1-8-8z"/><rect x="62" y="29" width="30" height="30" rx="8" fill-opacity=".92"/><rect x="62" y="64" width="30" height="11" rx="5.5" fill-opacity=".45"/></svg></span><span class="logo-text">Lectiomizer</span></a>
     <nav class="nav-links" aria-label="Hovedmenu"><a class="nav-link" href="/">Forside</a><a class="nav-link" href="/features/">Features</a><a class="nav-link" href="/laerere/" aria-current="page">For lærere</a></nav>
     <div class="nav-actions">
       <button class="icon-btn" id="theme" type="button" aria-label="Tema: System" title="Tema: System"><svg aria-hidden="true"><use href="/assets/icons.svg#i-sunmoon"/></svg></button>
-      <a class="btn btn-primary btn-sm" href="/#download" data-download><svg aria-hidden="true"><use href="/assets/icons.svg#i-download"/></svg><span>Download</span></a>
+      <a class="btn btn-primary btn-sm" href="/#alle-browsere" data-download><svg aria-hidden="true"><use href="/assets/icons.svg#i-download"/></svg><span>Download</span></a>
       <button class="icon-btn menu-btn" id="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="mobile-menu"><svg aria-hidden="true"><use href="/assets/icons.svg#i-menu"/></svg></button>
     </div>
   </div>
   <nav class="mobile-menu" id="mobile-menu" aria-label="Menu" hidden>
     <a class="nav-link" href="/">Forside</a><a class="nav-link" href="/features/">Features</a><a class="nav-link" href="/laerere/" aria-current="page">For lærere</a>
-    <a class="btn btn-primary" href="/#download" data-download><svg aria-hidden="true"><use href="/assets/icons.svg#i-download"/></svg><span>Download</span></a>
+    <a class="btn btn-primary" href="/#alle-browsere" data-download><svg aria-hidden="true"><use href="/assets/icons.svg#i-download"/></svg><span>Download</span></a>
   </nav>
 </header>
-<main>
+<div class="week" aria-hidden="true"><div class="week-inner"><span class="week-no" id="week-no"></span><span class="day">Man<b></b></span><span class="day">Tir<b></b></span><span class="day">Ons<b></b></span><span class="day">Tor<b></b></span><span class="day">Fre<b></b></span></div></div>
+<div class="nowline" id="nowline" aria-hidden="true"><div class="nowline-inner"><span class="nowline-bar"></span><span class="nowline-time" id="now-time">07:45</span></div></div>
 
-<section class="page-hero">
-  <div class="container">
-    <span class="pill pill-soft">For lærere</span>
-    <h1>Fjern dig selv fra lærerbedømmelser</h1>
+<main class="sheet">
+
+<section class="slot hero" data-start="08:00" data-end="08:45" aria-labelledby="page-title">
+  <div class="slot-time"><div><b>08:00</b><span>08:45</span><i>Lærermøde</i></div></div>
+  <div class="lesson all" data-s="red">
+    <div class="lesson-head"><span class="dot"></span>For lærere<span class="tags"><span class="tag now-tag" aria-hidden="true">Nu</span></span></div>
+    <h1 id="page-title" class="page-h1">Fjern dig selv fra lærerbedømmelser</h1>
     <p class="lede">Elever med Lectiomizer kan give deres lærere 👍 eller 👎. Vil du ikke være med, sletter vi alle stemmer om dig, og der kan ikke afgives nye.</p>
+    <div class="lesson-meta"><span>08:00–08:45</span><span>Lokale: lærerværelset</span></div>
   </div>
 </section>
 
-<section class="section" style="padding-top:40px;padding-bottom:0">
-  <div class="container">
-    <div class="section-head">
-      <p class="kicker">Hvorfor</p>
-      <h2>Hvorfor findes lærerbedømmelser?</h2>
-      <p>Elever vil gerne vide, hvad de går ind til. Når de skal vælge valgfag eller studieretning, eller når de får en ny lærer, spørger de hinanden: Er læreren god? Forklarer læreren godt? Giver læreren fair karakterer? Det sker allerede på gangene og i gruppechats, men kun mellem dem, der tilfældigvis kender hinanden.</p>
-      <p>Bedømmelserne samler det indtryk ét sted, på en enkel og anonym måde, så alle elever på skolen kan se det samlede billede. Det er ment som et fingerpeg fra elev til elev, ikke som en vurdering af dig som lærer.</p>
-    </div>
+<section class="slot" data-start="08:55" data-end="09:40" aria-labelledby="why-title">
+  <div class="slot-time"><div><b>08:55</b><span>09:40</span><i>2. modul</i></div></div>
+  <div class="plain head d12"><h2 id="why-title">Hvorfor findes lærerbedømmelser?</h2></div>
+  <div class="lesson d35 prose" data-s="indigo">
+    <div class="lesson-head"><span class="dot"></span>Baggrund<span class="tags"><span class="tag now-tag" aria-hidden="true">Nu</span></span></div>
+    <p class="prose-first">Elever vil gerne vide, hvad de går ind til. Når de skal vælge valgfag eller studieretning, eller når de får en ny lærer, spørger de hinanden: Er læreren god? Forklarer læreren godt? Giver læreren fair karakterer? Det sker allerede på gangene og i gruppechats, men kun mellem dem, der tilfældigvis kender hinanden.</p>
+    <p>Bedømmelserne samler det indtryk ét sted, på en enkel og anonym måde, så alle elever på skolen kan se det samlede billede. Det er ment som et fingerpeg fra elev til elev, ikke som en vurdering af dig som lærer.</p>
+    <div class="lesson-meta"><span>08:55–09:40</span></div>
   </div>
 </section>
 
-<section class="section" style="padding-top:8px">
-  <div class="container">
-    <div class="grid-2">
-      <div class="card">
-        <div class="card-head">
-          <svg class="card-icon" aria-hidden="true"><use href="/assets/icons.svg#i-presentation"/></svg>
-          <div><h3>Sådan fravælger du</h3><p class="muted small">Det tager et par minutter</p></div>
-        </div>
-        <ol class="steps">
-          <li><span class="step-n">1</span><div><strong>Skriv en mail til <a href="mailto:ov@turtlezz.dk">ov@turtlezz.dk</a></strong><p>Skriv dit navn og din skole. Du må gerne sende et link til dit skema i Lectio, så finder vi dig hurtigere. Det ser ud som <code>lectio.dk/lectio/123/SkemaNy.aspx?laererid=…</code></p></div></li>
-          <li><span class="step-n">2</span><div><strong>Vi gennemfører fravalget</strong><p>Alle stemmer om dig slettes, og der spærres for nye. Det sker hurtigst muligt og senest inden for 30 dage.</p></div></li>
-          <li><span class="step-n">3</span><div><strong>Du får svar, og din mail slettes</strong><p>Elever ser derefter "Læreren har fravalgt bedømmelser" i stedet for et tal.</p></div></li>
-        </ol>
-        <div class="card-foot">
-          <a class="btn btn-primary" id="optout-mail" href="mailto:ov@turtlezz.dk"><svg aria-hidden="true"><use href="/assets/icons.svg#i-mail"/></svg><span>Skriv mailen</span></a>
-          <button class="btn" id="copy-mail" type="button"><svg aria-hidden="true"><use href="/assets/icons.svg#i-copy"/></svg><span>Kopiér adressen</span></button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <svg class="card-icon" aria-hidden="true"><use href="/assets/icons.svg#i-help"/></svg>
-          <div><h3>Det skal du vide</h3></div>
-        </div>
-        <dl class="facts">
-          <div><dt>Hvad vi har om dig</dt><dd>En kode lavet ud fra din skoles nummer og dit Lectio-id, og stemmerne om dig. Ikke dit navn eller din e-mail.</dd></div>
-          <div><dt>Hvem ser det</dt><dd>Kun elever med funktionen slået til. De ser ét samlet tal, når mindst 5 har stemt, og ikke hvem der har stemt. Ingen kommentarer eller fritekst.</dd></div>
-          <div><dt>Hvad det ikke er</dt><dd>Tallet bruges ikke til at vurdere dig og deles ikke med din skole.</dd></div>
-          <div><dt>Fortryd</dt><dd>Du kan altid blive bedømt igen. De slettede stemmer kommer ikke tilbage.</dd></div>
-          <div><dt>Indsigt</dt><dd>Spørg, så får du at vide, hvilket tal der står ved dit navn, og hvor mange stemmer det bygger på.</dd></div>
-        </dl>
-        <a class="row-link" href="https://github.com/Turtlezztz/lectiomizer-extension/blob/main/docs/laererbedoemmelser-afvejning.md" target="_blank" rel="noreferrer">Afvejning og konsekvensanalyse <svg aria-hidden="true"><use href="/assets/icons.svg#i-arrow"/></svg></a>
-      </div>
+<section class="slot" data-start="09:50" data-end="11:20" aria-labelledby="optout-title">
+  <div class="slot-time"><div><b>09:50</b><span>11:20</span><i>3. modul</i></div></div>
+  <div class="lesson d13" data-s="red">
+    <div class="lesson-head"><span class="dot"></span>Det tager et par minutter<span class="tags"><span class="tag now-tag" aria-hidden="true">Nu</span></span></div>
+    <h3 id="optout-title">Sådan fravælger du</h3>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><strong>Skriv en mail til <a href="mailto:ov@turtlezz.dk">ov@turtlezz.dk</a></strong><p>Skriv dit navn og din skole. Du må gerne sende et link til dit skema i Lectio, så finder vi dig hurtigere. Det ser ud som <code>lectio.dk/lectio/123/SkemaNy.aspx?laererid=…</code></p></div></li>
+      <li><span class="step-n">2</span><div><strong>Vi gennemfører fravalget</strong><p>Alle stemmer om dig slettes, og der spærres for nye. Det sker hurtigst muligt og senest inden for 30 dage.</p></div></li>
+      <li><span class="step-n">3</span><div><strong>Du får svar, og din mail slettes</strong><p>Elever ser derefter "Læreren har fravalgt bedømmelser" i stedet for et tal.</p></div></li>
+    </ol>
+    <div class="card-foot">
+      <a class="btn btn-primary" id="optout-mail" href="mailto:ov@turtlezz.dk"><svg aria-hidden="true"><use href="/assets/icons.svg#i-mail"/></svg><span>Skriv mailen</span></a>
+      <button class="btn" id="copy-mail" type="button"><svg aria-hidden="true"><use href="/assets/icons.svg#i-copy"/></svg><span>Kopiér adressen</span></button>
     </div>
+  </div>
+  <div class="lesson d45" data-s="teal">
+    <div class="lesson-head"><span class="dot"></span>Fakta<span class="tags"><span class="tag now-tag" aria-hidden="true">Nu</span></span></div>
+    <h3>Det skal du vide</h3>
+    <dl class="facts">
+      <div><dt>Hvad vi har om dig</dt><dd>En kode lavet ud fra din skoles nummer og dit Lectio-id, og stemmerne om dig. Ikke dit navn eller din e-mail.</dd></div>
+      <div><dt>Hvem ser det</dt><dd>Kun elever med funktionen slået til. De ser ét samlet tal, når mindst 5 har stemt, og ikke hvem der har stemt. Ingen kommentarer eller fritekst.</dd></div>
+      <div><dt>Hvad det ikke er</dt><dd>Tallet bruges ikke til at vurdere dig og deles ikke med din skole.</dd></div>
+      <div><dt>Fortryd</dt><dd>Du kan altid blive bedømt igen. De slettede stemmer kommer ikke tilbage.</dd></div>
+      <div><dt>Indsigt</dt><dd>Spørg, så får du at vide, hvilket tal der står ved dit navn, og hvor mange stemmer det bygger på.</dd></div>
+    </dl>
+    <a class="row-link" href="https://github.com/Turtlezztz/lectiomizer-extension/blob/main/docs/laererbedoemmelser-afvejning.md" target="_blank" rel="noreferrer">Afvejning og konsekvensanalyse <svg aria-hidden="true"><use href="/assets/icons.svg#i-arrow"/></svg></a>
   </div>
 </section>
 
-<section class="section">
-  <div class="container">
-    <div class="section-head">
-      <p class="kicker">Om funktionen</p>
-      <h2>Hvad er lærerbedømmelser?</h2>
-    </div>
-    <div class="grid-3">
-      <article class="card feature"><span class="f-icon" style="--c:var(--dot-0)"><svg aria-hidden="true"><use href="/assets/icons.svg#i-check"/></svg></span><h3>Én stemme pr. elev</h3><p>Hver elev kan give hver lærer 👍 eller 👎 og kan altid ændre eller fjerne stemmen.</p></article>
-      <article class="card feature"><span class="f-icon" style="--c:var(--dot-3)"><svg aria-hidden="true"><use href="/assets/icons.svg#i-shield"/></svg></span><h3>Kun koder, ingen navne</h3><p>Serveren laver id'erne om til koder med det samme. Navne og id'er i læsbar form gemmes aldrig.</p></article>
-      <article class="card feature"><span class="f-icon" style="--c:var(--dot-2)"><svg aria-hidden="true"><use href="/assets/icons.svg#i-calendar"/></svg></span><h3>Slettes efter et år</h3><p>En stemme slettes automatisk ét år efter, at den sidst er givet eller ændret.</p></article>
-    </div>
-    <div class="notice" style="margin-top:20px"><svg aria-hidden="true"><use href="/assets/icons.svg#i-help"/></svg><div><strong>Har du andre spørgsmål?</strong> Skriv til <a href="mailto:ov@turtlezz.dk">ov@turtlezz.dk</a>. Hele beskrivelsen står i <a href="https://github.com/Turtlezztz/lectiomizer-extension/blob/main/PRIVACY.md#til-lærere" target="_blank" rel="noreferrer">privatlivspolitikken under "Til lærere"</a>.</div></div>
+<section class="slot" data-start="11:30" data-end="12:15" aria-labelledby="about-title">
+  <div class="slot-time"><div><b>11:30</b><span>12:15</span><i>4. modul</i></div></div>
+  <div class="plain head d12"><h2 id="about-title">Hvad er lærerbedømmelser?</h2></div>
+  <div class="trio">
+    <article class="lesson d3" data-s="blue">
+      <div class="lesson-head"><span class="dot"></span>Stemmer<span class="tags"><span class="tag now-tag" aria-hidden="true">Nu</span></span></div>
+      <svg class="lesson-icon" aria-hidden="true"><use href="/assets/icons.svg#i-check"/></svg>
+      <h3>Én stemme pr. elev</h3><p>Hver elev kan give hver lærer 👍 eller 👎 og kan altid ændre eller fjerne stemmen.</p>
+    </article>
+    <article class="lesson d4 at-1" data-s="teal">
+      <div class="lesson-head"><span class="dot"></span>Anonymitet<span class="tags"><span class="tag now-tag" aria-hidden="true">Nu</span></span></div>
+      <svg class="lesson-icon" aria-hidden="true"><use href="/assets/icons.svg#i-shield"/></svg>
+      <h3>Kun koder, ingen navne</h3><p>Serveren laver id'erne om til koder med det samme. Navne og id'er i læsbar form gemmes aldrig.</p>
+    </article>
+    <article class="lesson d5 at-2" data-s="orange">
+      <div class="lesson-head"><span class="dot"></span>Sletning<span class="tags"><span class="tag now-tag" aria-hidden="true">Nu</span></span></div>
+      <svg class="lesson-icon" aria-hidden="true"><use href="/assets/icons.svg#i-calendar"/></svg>
+      <h3>Slettes efter et år</h3><p>En stemme slettes automatisk ét år efter, at den sidst er givet eller ændret.</p>
+    </article>
+  </div>
+  <div class="lesson planned all notice-block" data-s="indigo">
+    <div class="lesson-head"><span class="dot"></span>Har du andre spørgsmål?</div>
+    <p class="planned-text">Skriv til <a href="mailto:ov@turtlezz.dk">ov@turtlezz.dk</a>. Hele beskrivelsen står i <a href="https://github.com/Turtlezztz/lectiomizer-extension/blob/main/PRIVACY.md#til-lærere" target="_blank" rel="noreferrer">privatlivspolitikken under "Til lærere"</a>.</p>
   </div>
 </section>
 </main>
-<footer class="footer">
-  <div class="container footer-inner">
-    <div>
-      <a href="/" class="logo"><span class="logo-mark"><svg viewBox="26 26 76 76" aria-hidden="true"><path d="M36 37a8 8 0 0 1 16 0v46h40a8 8 0 0 1 0 16H44a8 8 0 0 1-8-8z"/><rect x="62" y="29" width="30" height="30" rx="8" fill-opacity=".92"/><rect x="62" y="64" width="30" height="11" rx="5.5" fill-opacity=".45"/></svg></span><span class="logo-text">Lectiomizer</span></a>
-      <p>Et hurtigt og moderne Lectio. Lectiomizer er ikke tilknyttet Lectio, Macom eller nogen skole.</p>
-    </div>
-    <div class="footer-links">
-      <div><h4>Lectiomizer</h4><a href="/">Forside</a><a href="/features/">Features</a><a href="/#download">Download</a></div>
-      <div><h4>Skolen</h4><a href="/laerere/">For lærere</a><a href="mailto:ov@turtlezz.dk">Kontakt</a></div>
-      <div><h4>Om</h4><a href="https://github.com/Turtlezztz/lectiomizer-extension" target="_blank" rel="noreferrer">GitHub</a><a href="https://github.com/Turtlezztz/lectiomizer-extension/blob/main/PRIVACY.md" target="_blank" rel="noreferrer">Privatliv</a><a href="https://github.com/Turtlezztz/lectiomizer-extension/blob/main/TERMS.md" target="_blank" rel="noreferrer">Vilkår</a></div>
+
+<footer class="footer sheet">
+  <div class="slot" data-start="12:15" data-end="12:15">
+    <div class="slot-time"><div><b>Fri</b></div></div>
+    <div class="footer-inner">
+      <div>
+        <a href="/" class="logo"><span class="logo-mark"><svg viewBox="26 26 76 76" aria-hidden="true"><path d="M36 37a8 8 0 0 1 16 0v46h40a8 8 0 0 1 0 16H44a8 8 0 0 1-8-8z"/><rect x="62" y="29" width="30" height="30" rx="8" fill-opacity=".92"/><rect x="62" y="64" width="30" height="11" rx="5.5" fill-opacity=".45"/></svg></span><span class="logo-text">Lectiomizer</span></a>
+        <p>Et hurtigt og moderne Lectio. Lectiomizer er ikke tilknyttet Lectio, Macom eller nogen skole.</p>
+      </div>
+      <div class="footer-links">
+        <div><h4>Lectiomizer</h4><a href="/">Forside</a><a href="/features/">Features</a><a href="/#alle-browsere">Download</a></div>
+        <div><h4>Skolen</h4><a href="/laerere/">For lærere</a><a href="mailto:ov@turtlezz.dk">Kontakt</a></div>
+        <div><h4>Om</h4><a href="https://github.com/Turtlezztz/lectiomizer-extension" target="_blank" rel="noreferrer">GitHub</a><a href="https://github.com/Turtlezztz/lectiomizer-extension/blob/main/PRIVACY.md" target="_blank" rel="noreferrer">Privatliv</a><a href="https://github.com/Turtlezztz/lectiomizer-extension/blob/main/TERMS.md" target="_blank" rel="noreferrer">Vilkår</a></div>
+      </div>
     </div>
   </div>
 </footer>
