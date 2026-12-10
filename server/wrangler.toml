@@ -22,9 +22,13 @@ ALLOWED_ORIGINS = "chrome-extension://bcjodfpidkofibnfmdobgdmgdelekhdc,chrome-ex
 [triggers]
 crons = ["17 3 * * *"]
 
-# No request logs or traces (see PRIVACY.md).
+# Persist application logs without request URLs (calendar links contain secret tokens).
 [observability]
-enabled = false
+enabled = true
+
+[observability.logs]
+enabled = true
+invocation_logs = false
 
 [[d1_databases]]
 binding = "DB"

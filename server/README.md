@@ -151,7 +151,7 @@ Via dashboardet (sådan blev den sat op):
 1. `npm run build` og indsæt `dist/worker.js` som Workerens kode (Workers & Pages → `lectiomizer-votes` → Edit code).
 2. Binding: D1-databasen `lectiomizer-votes` som `DB` (oprettet med EU-jurisdiktion).
 3. Secrets: `PEPPER` og `CLIENT_KEY` fra `server/.env`.
-4. Observability: Workers Logs og Traces slået fra. `workers.dev` og Preview URLs slået fra.
+4. Observability: Workers Logs slået til, automatiske invocation logs og Traces slået fra. `workers.dev` og Preview URLs slået fra.
 5. Cron Trigger: Settings → Trigger events → Add → Cron trigger, `17 3 * * *`.
 6. Custom domain: `lectiomizer.turtlezz.dk`.
 
@@ -161,7 +161,8 @@ Eller med wrangler (installeret med `npm install` her i `server/`; D1-databasens
 Hjemmesiden (`website/`) bliver lagt op sammen med Workeren som statiske filer (`[assets]` i `wrangler.toml`). Workeren kører først på hvert kald: `http://` sendes videre til `https://` (301), stier uden for `/v1/` får hjemmesidens filer med en HSTS-header, og `/v1/*` er API'et.
 
 Bemærk: Cloudflare ser IP-adresser, når forespørgsler passerer dets net, ligesom enhver vært eller proxy. Vi
-logger dem ikke.
+logger dem ikke. Workers Logs gemmer kun applikationens fejltyper og antal slettede udløbne poster;
+automatiske invocation logs er slået fra, så kalenderlinkenes hemmelige tokens ikke havner i adgangslogs.
 
 ## Fravalg (opt-out) fra lærere
 

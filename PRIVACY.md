@@ -185,7 +185,8 @@ kun ligger på serveren. Den gemmer kun:
 - datoen for stemmen (kun dagen, ikke klokkeslættet)
 
 **Hvad der ikke gemmes:** navne, skole-, lærer- og elev-id'er i læsbar form, din IP-adresse og
-forespørgslerne selv. Serveren fører ingen adgangslog og ingen statistik. IP-adresser bruges kun i
+forespørgslerne selv. Serveren fører ingen adgangslog. Til drift gemmes fejltyper og antal slettede
+udløbne poster i Cloudflare Workers Logs, uden indholdet af forespørgsler eller kalenderlinks. IP-adresser bruges kun i
 hukommelsen til at begrænse, hvor mange kald der kan komme fra samme sted, og skrives aldrig ned.
 For at opdage forsøg på at stemme mange gange på én lærer tælles stemmerne per lærer i 15 minutter ad gangen.
 Tælleren hører til lærerens kode, ikke til dig, og slettes efter ca. 15 minutter.
