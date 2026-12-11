@@ -3,11 +3,12 @@ import { useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { BookOpen, CalendarPlus, CalendarX2, ChevronLeft, ChevronRight, Clock, Columns2, ExternalLink, Loader2, Lock, StickyNote, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { isMobile } from '@/lib/platform';
 import { getPage } from '@/lib/lectio/client';
 import { pageUrl, PATHS } from '@/lib/lectio/paths';
 import { useLectioPage, useSchoolId, type Loaded } from '@/lib/lectio/query';
 import { readDayNotes, readSchedule } from '@/lib/lectio/readers/schedule.js';
-import { Page, PageHeader } from '@/components/ui/page';
+import { Page, PageHeader, usePageBar } from '@/components/ui/page';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
@@ -16,8 +17,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { toLessons, dominant, modulesOnly, appointmentId, type Lesson, type RawLesson } from './lessons';
 import { AppointmentProvider, defaultStart, useAppointmentOpener, useDeletingAppointments } from './appointments';
 import { WeekGrid, WeekGridSkeleton, type Day } from './WeekGrid';
-import { HiddenNotesBadge, useDayNotesMode, type DayNote } from './day-notes';
-import { AgendaSkeleton, DayAgenda, DayPicker } from './DayAgenda';
+import { DayNotesSheet, HiddenNotesBadge, useDayNotesMode, type DayNote, type NotesControl } from './day-notes';
+import { PhoneDayHeader, SwipeDays, SwipeDaysSkeleton } from './SwipeDays';
 import { useDarkClass, useNow } from './hooks';
 import { inSchoolYear, isPastTerm, sameDayIn, schoolYearOf, termLabel } from '@/lib/lectio/term';
 import { useSwitchTerm, useTerm } from '@/lib/lectio/useTerm';
@@ -29,6 +30,8 @@ import './print.css';
 
 const read = readSchedule as (doc: Document) => RawLesson[];
 const NONE: string[] = [];
+/** The phone keeps day notes in a sheet: the week grid (on an unfolded phone) shows none. */
+const NOTES_OFF: NotesControl = { mode: 'hidden', set: () => {} };
 /** Warm the cache for neighbouring weeks (same key shape as useLectioPage). */
 function usePrefetchWeeks(base: string, center: WeekRef | null) {
   const client = useQueryClient();
@@ -53,10 +56,13 @@ function usePrefetchWeeks(base: string, center: WeekRef | null) {
 }
 
 export default function SchedulePage() {
+  // The phone shows the date large instead of "Skema" (PhoneDayHeader).
+  usePageBar({ heading: false });
   return (
     <Page wide>
       <AppointmentProvider>
-        <WeekSchedule base={PATHS.schedule} eyebrow="Skema" own />
+        {/* In the phone app the top bar already says "Skema". */}
+        <WeekSchedule base={PATHS.schedule} eyebrow={isMobile ? undefined : 'Skema'} own />
       </AppointmentProvider>
     </Page>
   );
@@ -167,14 +173,43 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
     return () => window.removeEventListener('keydown', onKey);
   }, [go, goToday, keys]);
 
-  // Mobile: selected day. Default to today when it is in view, else the first day with lessons.
+  // Narrow screens: one day at a time, swiped through. `picked` is the day in view; index -1 is the
+  // week's last day (swiping back into the previous week). Default: today, else the first day with lessons.
   const [picked, setPicked] = useState<{ week: string; index: number } | null>(null);
+  const [jump, setJump] = useState(0);
   const todayIdx = days.find((d) => dayKey(d.date) === dayKey(now))?.index;
+  const fallback = todayIdx ?? days.find((d) => d.lessons.length)?.index ?? days[0].index;
   const selected =
-    picked && picked.week === weekParam(shown) && days.some((d) => d.index === picked.index)
-      ? picked.index
-      : (todayIdx ?? days.find((d) => d.lessons.length)?.index ?? 0);
+    picked && picked.week === weekParam(shown)
+      ? picked.index < 0
+        ? days[days.length - 1].index
+        : days.some((d) => d.index === picked.index)
+          ? picked.index
+          : fallback
+      : fallback;
   const selectedDay = days.find((d) => d.index === selected) ?? days[0];
+  const onEdge = (dir: -1 | 1) => {
+    setPicked({ week: weekParam(shiftWeek(shown, dir)), index: dir < 0 ? -1 : 0 });
+    setJump((n) => n + 1);
+    go(dir);
+  };
+  const jumpToday = () => {
+    setPicked(null);
+    setJump((n) => n + 1);
+    goToday();
+  };
+  /** A tap in the week strip. */
+  const showDay = (index: number) => {
+    setPicked({ week: weekParam(shown), index });
+    setJump((n) => n + 1);
+  };
+  /** A swipe on the week strip: the same weekday in the other week. */
+  const changeWeek = (dir: -1 | 1) => {
+    setPicked({ week: weekParam(shiftWeek(shown, dir)), index: selected });
+    setJump((n) => n + 1);
+    go(dir);
+  };
+  const [notesFor, setNotesFor] = useState<number | null | undefined>(undefined);
 
   const visibleRange = fmtRange(days[0].date, days[days.length - 1].date);
   const rel = relativeWeek(shown, now);
@@ -184,9 +219,69 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
   const changed = inWeek.filter((l) => l.status === 'changed').length;
   const cancelled = inWeek.filter((l) => l.status === 'cancelled').length;
   const homework = inWeek.filter((l) => l.hasHomework && l.status !== 'cancelled').length;
+  const lectioUrl = pageUrl(school, weekPath(base, shown));
+  const compareChip = own && compare.person && (
+    <span className={cn('inline-flex h-6 items-center gap-1.5 rounded-full pr-1 pl-2.5 text-[12px] font-medium mobile:h-auto mobile:min-h-8 mobile:py-1 mobile:text-[13px] print:pr-2.5', compare.error ? 'bg-danger-soft text-danger-soft-fg' : 'bg-success-soft text-success-soft-fg')}>
+      {compare.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <Columns2 className="size-3.5" />}
+      {compare.error ? `${compare.name}s skema kunne ikke hentes` : compare.isPending ? `Henter ${compare.name}s skema…` : `Sammenlignet med ${compare.name} · grøn: I har begge fri`}
+      <button type="button" onClick={() => compare.set(null)} aria-label="Stop sammenligning" title="Stop sammenligning" className="rounded-full p-0.5 hover:bg-surface/60 mobile:p-1.5 print:hidden">
+        <X className="size-3.5" />
+      </button>
+    </span>
+  );
 
   return (
     <div className={cn(own && 'lx-schedule-print')}>
+      {isMobile ? (
+        // The phone, after its own calendar: the date large, the week's days below; a new appointment and Lectio are in the menu.
+        <PhoneDayHeader
+          days={days}
+          selected={selected}
+          now={now}
+          week={shown.week}
+          onSelect={showDay}
+          onWeek={changeWeek}
+          onNotes={setNotesFor}
+          chips={
+            (past || (own && holds.hidden.length > 0) || compareChip) && (
+              <>
+                {past && <Badge tone="warning">{termLabel(term!.year)}</Badge>}
+                {own && <HiddenBadge count={hiddenInWeek} hidden={holds.hidden} onToggle={holds.toggle} onShowAll={() => holds.show('all')} />}
+                {compareChip}
+              </>
+            )
+          }
+          actions={
+          <>
+          {(!isCurrent || (todayIdx != null && selected !== todayIdx)) && (
+            <Button variant="secondary" size="sm" onClick={jumpToday} className="mr-0.5">
+              I dag
+            </Button>
+          )}
+          {own ? (
+            <ScheduleMenu
+              holds={holdChoices(allLessons.filter((l) => weekKeys.has(l.day)), holds.hidden)}
+              hidden={holds.hidden}
+              onToggleHold={holds.toggle}
+              comparing={!!compare.person}
+              onCompare={compare.set}
+              onSearch={() => setPicking(true)}
+              onExport={ics.run}
+              exporting={ics.busy}
+              onAppointment={opener && !past ? () => opener.open({ start: defaultStart(selectedDay?.date ?? null, now) }) : undefined}
+              lectioUrl={lectioUrl}
+            />
+          ) : (
+            <Button variant="ghost" size="icon" asChild aria-label="Åbn i Lectio">
+              <a href={lectioUrl} target="_blank" rel="noreferrer">
+                <ExternalLink />
+              </a>
+            </Button>
+          )}
+          </>
+          }
+        />
+      ) : (
       <PageHeader
         eyebrow={eyebrow}
         title={
@@ -247,13 +342,14 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
           </div>
         }
       />
+      )}
       {own && <ComparePicker open={picking} onOpenChange={setPicking} onPick={(f) => compare.set(f)} />}
       {ics.message && (
         <p role="status" className={cn('-mt-3 mb-4 flex items-center gap-2 text-[13px] print:hidden', ics.error ? 'text-danger-soft-fg' : 'text-fg-muted')}>
           {ics.busy && <Loader2 className="size-3.5 animate-spin" />}
           {ics.message}
           {!ics.busy && (
-            <button type="button" onClick={ics.dismiss} aria-label="Luk" className="rounded p-0.5 text-fg-subtle hover:bg-surface-2 hover:text-fg">
+            <button type="button" onClick={ics.dismiss} aria-label="Luk" className="rounded p-0.5 text-fg-subtle hover:bg-surface-2 hover:text-fg mobile:-my-2 mobile:p-2.5">
               <X className="size-3.5" />
             </button>
           )}
@@ -266,15 +362,15 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
         </Card>
       ) : isPending ? (
         <>
-          <div className="mb-4 hidden gap-2 md:flex">
+          <div className={cn('mb-4 hidden gap-2', !isMobile && 'md:flex')}>
             <Skeleton className="h-5 w-24 rounded-full" />
             <Skeleton className="h-5 w-20 rounded-full" />
           </div>
-          <div className="hidden md:block">
+          <div className="hidden md:block mobile:fold:block">
             <WeekGridSkeleton />
           </div>
-          <div className="md:hidden">
-            <AgendaSkeleton />
+          <div className="md:hidden mobile:fold:hidden">
+            <SwipeDaysSkeleton />
           </div>
         </>
       ) : inWeek.length === 0 && outsideTerm ? (
@@ -297,7 +393,8 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
             }
           />
         </Card>
-      ) : inWeek.length === 0 ? (
+      ) : inWeek.length === 0 && !isMobile ? (
+        // The phone shows the empty days instead, so swiping on to other weeks still works.
         <Card>
           <EmptyState
             icon={<CalendarX2 />}
@@ -326,7 +423,7 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
         </Card>
       ) : (
         <>
-          <div className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-2">
+          <div className={cn('mb-4 flex flex-wrap items-center gap-x-2 gap-y-2', isMobile && 'hidden')}>
             <Badge tone="outline" className="tabular-nums">
               {modules - cancelled} moduler
             </Badge>
@@ -344,15 +441,7 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
             )}
             <HiddenNotesBadge count={notesInWeek} control={notesMode} />
             {own && <HiddenBadge count={hiddenInWeek} hidden={holds.hidden} onToggle={holds.toggle} onShowAll={() => holds.show('all')} />}
-            {own && compare.person && (
-              <span className={cn('inline-flex h-6 items-center gap-1.5 rounded-full pr-1 pl-2.5 text-[12px] font-medium print:pr-2.5', compare.error ? 'bg-danger-soft text-danger-soft-fg' : 'bg-success-soft text-success-soft-fg')}>
-                {compare.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <Columns2 className="size-3.5" />}
-                {compare.error ? `${compare.name}s skema kunne ikke hentes` : compare.isPending ? `Henter ${compare.name}s skema…` : `Sammenlignet med ${compare.name} · grøn: I har begge fri`}
-                <button type="button" onClick={() => compare.set(null)} aria-label="Stop sammenligning" title="Stop sammenligning" className="rounded-full p-0.5 hover:bg-surface/60 print:hidden">
-                  <X className="size-3.5" />
-                </button>
-              </span>
-            )}
+            {compareChip}
             <span className="ml-auto hidden items-center gap-3 text-[12px] text-fg-subtle lg:flex">
               <span className="inline-flex items-center gap-1"><BookOpen className="size-3.5" /> Lektier</span>
               <span className="inline-flex items-center gap-1"><StickyNote className="size-3.5" /> Note</span>
@@ -361,15 +450,26 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
               <span className="text-fg-subtle/80 print:hidden">← → skifter uge</span>
             </span>
           </div>
-          <div className="lx-print-grid hidden md:block">
-            <WeekGrid days={days} now={now} compareName={comparing ? compare.name : undefined} notes={notesMode} />
+          {/* The week grid needs about 600px: the browser from md up, and a foldable's inner screen.
+              Both views stay mounted, so folding keeps the picked day and the week. */}
+          <div className="lx-print-grid hidden md:block mobile:fold:block">
+            <WeekGrid days={days} now={now} compareName={comparing ? compare.name : undefined} notes={isMobile ? NOTES_OFF : notesMode} />
           </div>
-          <div className={cn('lx-print-agenda space-y-4 md:hidden')}>
-            <DayPicker days={days} selected={selected} onSelect={(index) => setPicked({ week: weekParam(shown), index })} now={now} />
-            <DayAgenda day={selectedDay} now={now} compareName={comparing ? compare.name : undefined} notes={notesMode} />
+          <div className="lx-print-agenda md:hidden mobile:fold:hidden">
+            <SwipeDays
+              days={days}
+              now={now}
+              anchor={selected}
+              anchorKey={`${weekParam(shown)}:${jump}`}
+              week={{ prev: shiftWeek(shown, -1).week, next: shiftWeek(shown, 1).week }}
+              onAnchor={(index) => setPicked((p) => (p?.week === weekParam(shown) && p.index === index ? p : { week: weekParam(shown), index }))}
+              onEdge={onEdge}
+              compareName={comparing ? compare.name : undefined}
+            />
           </div>
         </>
       )}
+      <DayNotesSheet days={days} open={notesFor !== undefined} onOpenChange={(open) => !open && setNotesFor(undefined)} focus={notesFor} />
     </div>
   );
 }

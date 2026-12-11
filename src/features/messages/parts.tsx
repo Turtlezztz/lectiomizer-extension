@@ -3,6 +3,7 @@ import { DropdownMenu } from 'radix-ui';
 import { AlertCircle, Users } from 'lucide-react';
 import { Avatar } from '@/components/ui/avatar';
 import { cn } from '@/lib/cn';
+import { clearOfBars, isMobile } from '@/lib/platform';
 import { usePhoto } from './data';
 import { hasPhoto } from './model';
 
@@ -71,7 +72,12 @@ export const MenuTrigger = DropdownMenu.Trigger;
 export function MenuContent({ children, align = 'end' }: { children: ReactNode; align?: 'start' | 'end' }) {
   return (
     <DropdownMenu.Portal>
-      <DropdownMenu.Content align={align} sideOffset={6} className="z-50 min-w-[200px] animate-pop rounded-xl border border-border bg-surface p-1 shadow-pop">
+      <DropdownMenu.Content
+        align={align}
+        sideOffset={6}
+        collisionPadding={clearOfBars(isMobile ? 8 : 0)}
+        className="z-50 min-w-[200px] animate-pop rounded-xl border border-border bg-surface p-1 shadow-pop mobile:max-h-[var(--radix-dropdown-menu-content-available-height)] mobile:max-w-[calc(100vw-16px)] mobile:min-w-[240px] mobile:overflow-y-auto"
+      >
         {children}
       </DropdownMenu.Content>
     </DropdownMenu.Portal>
@@ -95,7 +101,7 @@ export const MenuItem = forwardRef<
       disabled={disabled}
       onSelect={onSelect}
       className={cn(
-        'flex h-8 cursor-default items-center gap-2.5 rounded-md px-2.5 text-[13px] outline-none select-none data-[disabled]:opacity-50 data-[highlighted]:bg-surface-2 [&_svg]:size-4 [&_svg]:shrink-0',
+        'flex h-8 cursor-default items-center gap-2.5 rounded-md px-2.5 text-[13px] outline-none select-none data-[disabled]:opacity-50 data-[highlighted]:bg-surface-2 mobile:h-11 mobile:rounded-lg mobile:px-3 mobile:text-[15px] [&_svg]:size-4 [&_svg]:shrink-0',
         danger ? 'text-danger-soft-fg' : 'text-fg [&_svg]:text-fg-subtle',
       )}
     >

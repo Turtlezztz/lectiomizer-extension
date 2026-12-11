@@ -168,10 +168,10 @@ function MissingCard({ table, onEdit, onSaved }: { table: AbsenceTable; onEdit: 
                       const key = keyOf(row);
                       const isOn = !!row.edit && selected.has(key);
                       return (
-                        <li key={key + i} className={cn('flex items-center gap-3 px-5 py-2.5 transition-colors', isOn && 'bg-accent-soft/40')}>
+                        <li key={key + i} className={cn('flex items-center gap-3 px-5 py-2.5 transition-colors mobile:min-h-13 mobile:px-4 mobile:py-1.5', isOn && 'bg-accent-soft/40')}>
                           <input
                             type="checkbox"
-                            className="size-4 shrink-0 accent-accent disabled:opacity-40"
+                            className="size-4 shrink-0 accent-accent disabled:opacity-40 mobile:size-5"
                             checked={isOn}
                             disabled={!row.edit}
                             onChange={() => toggle([key])}
@@ -197,7 +197,7 @@ function MissingCard({ table, onEdit, onSaved }: { table: AbsenceTable; onEdit: 
             </div>
           )}
           {chosen.length > 0 && (
-            <div className="sticky bottom-0 space-y-2 border-t border-border bg-surface-2 px-5 py-3">
+            <div className="sticky bottom-0 space-y-2 border-t border-border bg-surface-2 px-5 py-3 mobile:bottom-[var(--chrome-bottom)] mobile:px-4">
               <p className="text-[13px] font-medium text-fg tabular-nums">{chosen.length} {chosen.length === 1 ? 'modul' : 'moduler'} valgt</p>
               <CauseEditor
                 rows={chosen}
@@ -259,7 +259,7 @@ function HistoryCard({ table, onEdit, onSaved }: { table: AbsenceTable; onEdit: 
                       <div className="flex items-center gap-2">
                         {row.cause ? <Badge tone="success">{row.cause}</Badge> : <Badge tone="warning">Ingen årsag</Badge>}
                         {row.edit && (
-                          <button type="button" onClick={() => setEditing(row.edit)} className="inline-flex items-center gap-1 text-[12px] font-medium text-fg-muted hover:text-accent md:hidden">
+                          <button type="button" onClick={() => setEditing(row.edit)} className="inline-flex items-center gap-1 text-[12px] font-medium text-fg-muted hover:text-accent md:hidden mobile:-my-2 mobile:min-h-10 mobile:px-1 mobile:text-[13px]">
                             <Pencil className="size-3" /> Ret
                           </button>
                         )}

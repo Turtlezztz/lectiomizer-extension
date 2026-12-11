@@ -238,8 +238,8 @@ function CurrentGrades({ types, subjects, sim }: { types: string[]; subjects: Su
   };
   return (
     <Card className="overflow-hidden">
-      {/* Desktop: matrix */}
-      <div className="hidden overflow-x-auto sm:block">
+      {/* Desktop: matrix. `relative` keeps the cells' sr-only labels (absolutely positioned) inside the scroller. */}
+      <div className="relative hidden overflow-x-auto sm:block">
         <table className="w-full text-[13.5px]">
           <thead>
             <tr className="border-b border-border text-left">
@@ -359,7 +359,7 @@ function DiplomaCard({ diploma, sim }: { diploma: Diploma; sim: SimCtx | null })
       />
       <Card className="overflow-hidden">
         {/* Desktop: table with grouped headings like Lectio */}
-        <div className="hidden overflow-x-auto sm:block">
+        <div className="relative hidden overflow-x-auto sm:block">
           <table className="w-full text-[13.5px]">
             <thead>
               <tr className="text-left">
@@ -555,7 +555,7 @@ function Protocol({ table }: { table: RecordTable }) {
 
 function GenericTable({ table }: { table: RecordTable }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="w-full text-[13px]">
         <thead>
           <tr className="text-left text-[12px] text-fg-subtle">{table.columns.map((c) => <th key={c} scope="col" className="px-4 py-2 font-medium">{c}</th>)}</tr>

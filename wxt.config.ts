@@ -13,7 +13,7 @@ export default defineConfig({
   srcDir: 'src',
   modules: ['@wxt-dev/module-react'],
   // The sources zip for Mozilla's review: never captured Lectio pages (personal data) or scratch files.
-  zip: { excludeSources: ['fixtures/**', 'scripts/tmp-*', '.idea/**', '.claude/**', '.impeccable/**', '.env*', 'server/**', 'safari/**'] },
+  zip: { excludeSources: ['fixtures/**', 'scripts/tmp-*', '.idea/**', '.claude/**', '.impeccable/**', '.env*', 'server/**', 'safari/**', 'ios/**', 'android/**', 'dist-mobile/**'] },
   vite: () => ({ plugins: [tailwindcss()] }),
   hooks: {
     // The toolbar popup (entrypoints/popup) is attached at runtime by the background

@@ -108,7 +108,7 @@ export function FolderMenu({
       <MenuTrigger asChild>
         <button
           type="button"
-          className="-ml-1.5 flex min-w-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-left hover:bg-surface-2"
+          className="-ml-1.5 flex min-w-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-left hover:bg-surface-2 mobile:min-h-10"
           aria-label={`Mappe: ${label}. Skift mappe`}
         >
           <h1 className="truncate text-[19px] font-semibold tracking-[-0.02em] text-fg">{label}</h1>
@@ -143,7 +143,7 @@ function Row({ row, active, read: wasRead, pinned, onOpen }: { row: MessageRow; 
         onClick={onOpen}
         aria-current={active ? 'true' : undefined}
         className={cn(
-          'group relative flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors',
+          'group relative flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors mobile:py-3 mobile:active:bg-surface-2',
           active ? 'bg-accent-soft/70 ring-1 ring-accent/20' : 'hover:bg-surface-2',
         )}
       >
@@ -155,7 +155,7 @@ function Row({ row, active, read: wasRead, pinned, onOpen }: { row: MessageRow; 
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
             <span
-              className={cn('min-w-0 flex-1 truncate text-[13.5px]', unread ? 'font-semibold text-fg' : 'font-medium text-fg')}
+              className={cn('min-w-0 flex-1 truncate text-[13.5px] mobile:text-[15px]', unread ? 'font-semibold text-fg' : 'font-medium text-fg')}
               title={row.senderTitle || row.sender}
             >
               {/* The list shortens students' names ("Malte Fru (L3d)"); only the title has the whole name to look them up by. */}
@@ -164,7 +164,7 @@ function Row({ row, active, read: wasRead, pinned, onOpen }: { row: MessageRow; 
             <span className={cn('shrink-0 text-[12px] tabular-nums', unread ? 'font-medium text-accent-soft-fg' : 'text-fg-subtle')}>{row.changed}</span>
           </span>
           <span className="mt-0.5 flex items-center gap-1.5">
-            <span className={cn('min-w-0 flex-1 truncate text-[13px]', unread ? 'font-semibold text-fg' : 'text-fg-muted')}>
+            <span className={cn('min-w-0 flex-1 truncate text-[13px] mobile:text-[14px]', unread ? 'font-semibold text-fg' : 'text-fg-muted')}>
               {row.subject || '(intet emne)'}
             </span>
             {row.attachment && <Paperclip className="size-3.5 shrink-0 text-fg-subtle" aria-label="Vedhæftet fil" />}
@@ -282,7 +282,7 @@ export function MessageList({
             </p>
           </div>
           <Button variant="primary" size="sm" className="xl:hidden" onClick={onCompose} aria-label="Ny besked">
-            <SquarePen /> <span className="max-sm:hidden">Ny besked</span>
+            <SquarePen /> <span className="max-sm:hidden mobile:hidden mobile:md:inline">Ny besked</span>
           </Button>
           <Menu>
             <MenuTrigger asChild>
@@ -322,14 +322,15 @@ export function MessageList({
             onKeyDown={(e) => e.key === 'Escape' && setFilter('')}
             placeholder="Søg i beskeder"
             aria-label="Søg i beskeder"
-            className="h-8 w-full rounded-lg border border-transparent bg-surface-3/60 pr-8 pl-8 text-[13px] text-fg outline-none placeholder:text-fg-subtle focus:border-accent focus:bg-surface focus:ring-3 focus:ring-accent/15 [&::-webkit-search-cancel-button]:hidden"
+            enterKeyHint="search"
+            className="h-8 w-full rounded-lg border border-transparent bg-surface-3/60 pr-8 pl-8 text-[13px] text-fg outline-none placeholder:text-fg-subtle focus:border-accent focus:bg-surface focus:ring-3 focus:ring-accent/15 mobile:h-10 mobile:rounded-xl mobile:pr-10 mobile:pl-9 mobile:text-base [&::-webkit-search-cancel-button]:hidden"
           />
           {filter && (
             <button
               type="button"
               aria-label="Ryd søgning"
               onClick={() => setFilter('')}
-              className="absolute top-1/2 right-1.5 flex size-5 -translate-y-1/2 items-center justify-center rounded-full text-fg-subtle hover:bg-surface-3 hover:text-fg"
+              className="absolute top-1/2 right-1.5 flex size-5 -translate-y-1/2 items-center justify-center rounded-full text-fg-subtle hover:bg-surface-3 hover:text-fg mobile:right-0.5 mobile:size-9"
             >
               <X className="size-3.5" />
             </button>

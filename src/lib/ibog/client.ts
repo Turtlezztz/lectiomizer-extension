@@ -10,6 +10,7 @@
 // redirect through ibog.dk, which sets the book's cookie.
 
 import { extApi, isExtension } from '@/lib/storage';
+import { http } from '@/lib/http';
 import { IBOG_DOMAINS, IBOG_HOME, IBOG_ORIGINS } from './origins';
 
 export class IbogLoginError extends Error {
@@ -71,7 +72,7 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   let response: Response;
   try {
     response = isExtension
-      ? await fetch(url, { credentials: 'include', headers: { accept: 'application/json' }, signal })
+      ? await http(url, { credentials: 'include', headers: { accept: 'application/json' }, signal })
       : // `npm run dev:app`: captured responses (vite.app.config.ts).
         await fetch(`/__ibog?url=${encodeURIComponent(url)}`, { signal });
   } catch (error) {
@@ -231,7 +232,7 @@ async function signInToBook(origin: string, signal?: AbortSignal): Promise<boole
   const check = await getJson<{ loggedin?: boolean }>(`${IBOG_HOME}/api/?eID=tx_systimessoserver_loggedin&url=${encodeURIComponent(origin)}`, signal).catch(() => null);
   if (!check?.loggedin) return false;
   // Redirects through ibog.dk and back; the last hop sets the book's session cookie.
-  await fetch(`${origin}/api/?eID=tx_systimessoclient_login&redirect_url=${encodeURIComponent(origin + '/')}`, { credentials: 'include', signal }).catch(() => null);
+  await http(`${origin}/api/?eID=tx_systimessoclient_login&redirect_url=${encodeURIComponent(origin + '/')}`, { credentials: 'include', signal }).catch(() => null);
   return true;
 }
 

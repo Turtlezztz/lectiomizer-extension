@@ -8,6 +8,7 @@ import { useLectioPage, useSchoolId } from '@/lib/lectio/query';
 import { PATHS, pageUrl } from '@/lib/lectio/paths';
 import { readStudentCard } from '@/lib/lectio/readers/student.js';
 import { cn } from '@/lib/cn';
+import { useLectioSrc } from '@/components/lectio-media';
 
 export interface StudentCardData {
   name: string;
@@ -43,7 +44,10 @@ export function StudentCardView() {
   const lectioUrl = pageUrl(school, PATHS.studentCard);
   const card = loaded?.data;
   const [side, setSide] = useState<'photo' | 'qr'>('photo');
-  const qr = useFreshUrl(card?.qr ?? null, card?.qrRefreshMs ?? null);
+  // Lectio's pictures need the student's session; the phone app downloads them (lectio-media.ts).
+  const qr = useLectioSrc(useFreshUrl(card?.qr ?? null, card?.qrRefreshMs ?? null));
+  const photo = useLectioSrc(card?.photo);
+  const logo = useLectioSrc(card?.logo);
   const now = useClock();
 
   return (
@@ -61,14 +65,14 @@ export function StudentCardView() {
             <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-10 size-56 rounded-full bg-black/10" />
             <div className="relative flex items-start justify-between gap-3">
               <span className="text-[12px] font-semibold tracking-[0.2em] opacity-85">STUDIEKORT</span>
-              {card.logo && <img src={card.logo} alt="" className="h-8 max-w-28 object-contain" />}
+              {logo && <img src={logo} alt="" className="h-8 max-w-28 object-contain" />}
             </div>
             <div className="relative mt-4 flex items-end gap-4">
               <div className="flex aspect-[3/4] w-32 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white shadow-md">
                 {side === 'qr' ? (
                   qr ? <img src={qr} alt="QR-kode til studiekortet" className="size-full object-contain p-1.5" /> : <QrCode className="size-10 text-black/30" />
-                ) : card.photo ? (
-                  <img src={card.photo} alt={`Billede af ${card.name}`} className="size-full object-cover" />
+                ) : photo ? (
+                  <img src={photo} alt={`Billede af ${card.name}`} className="size-full object-cover" />
                 ) : (
                   <UserRound className="size-10 text-black/30" />
                 )}

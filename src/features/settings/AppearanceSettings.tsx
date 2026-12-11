@@ -4,6 +4,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { Select } from '@/components/ui/select';
 import { useSettings, type Settings } from '@/lib/settings';
 import { cn } from '@/lib/cn';
+import { can, isMobile } from '@/lib/platform';
 import { Row } from './Row';
 
 type Accent = NonNullable<Settings['accent']>;
@@ -33,7 +34,7 @@ export function AppearanceSettings() {
   return (
     <>
       <Row label="Accentfarve">
-        <div role="radiogroup" aria-label="Accentfarve" className="flex gap-1.5">
+        <div role="radiogroup" aria-label="Accentfarve" className="flex gap-1.5 mobile:gap-2">
           {ACCENTS.map((a) => (
             <button
               key={a.value}
@@ -43,7 +44,7 @@ export function AppearanceSettings() {
               aria-label={a.label}
               title={a.label}
               onClick={() => update({ accent: a.value })}
-              className={cn('flex size-7 items-center justify-center rounded-full border-2 transition-transform hover:scale-110', accent === a.value ? 'border-fg' : 'border-transparent')}
+              className={cn('flex size-7 items-center justify-center rounded-full border-2 transition-transform hover:scale-110 mobile:size-10', accent === a.value ? 'border-fg' : 'border-transparent')}
               style={{ background: a.swatch }}
             >
               {accent === a.value && <Check className="size-3.5 text-white" strokeWidth={3} />}
@@ -68,8 +69,8 @@ export function AppearanceSettings() {
 export function StartPageRow() {
   const { settings, update } = useSettings();
   return (
-    <Row label="Startside" hint="Siden appen åbner på fra værktøjslinjen.">
-      <Select value={settings.startPage ?? 'home'} onChange={(e) => update({ startPage: e.target.value as StartPage })} aria-label="Startside">
+    <Row label="Startside" hint={can.toolbarPopup ? 'Siden appen åbner på fra værktøjslinjen.' : 'Siden appen åbner på.'}>
+      <Select value={settings.startPage ?? (isMobile ? 'schedule' : 'home')} onChange={(e) => update({ startPage: e.target.value as StartPage })} aria-label="Startside">
         {START_PAGES.map((p) => (
           <option key={p.value} value={p.value}>{p.label}</option>
         ))}

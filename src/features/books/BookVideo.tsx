@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router';
 import { ExternalLink, Play } from 'lucide-react';
 import { allowVideoFrames, requestVideoAccess, type BookVideo } from '@/lib/ibog/video';
+import { can, platformHost } from '@/lib/platform';
 
 export function BookVideoView({ video, title }: { video: BookVideo; title: string }) {
   const host = (useParams().host || '').toLowerCase();
@@ -15,6 +16,13 @@ export function BookVideoView({ video, title }: { video: BookVideo; title: strin
   const name = title || `Video på ${site}`;
 
   const play = () => {
+    // Where the player can't run inside the page (the phone app), the video opens on its own site instead.
+    if (!can.inlineBookVideos) {
+      const app = platformHost();
+      if (app) void app.openUrl(video.watch).catch(() => {});
+      else window.open(video.watch, '_blank', 'noreferrer');
+      return;
+    }
     // The permission prompt needs the click, so it comes before any await.
     const asked = requestVideoAccess();
     setState('loading');
@@ -41,7 +49,7 @@ export function BookVideoView({ video, title }: { video: BookVideo; title: strin
                 alt=""
                 loading="lazy"
                 onError={() => setThumbFailed(true)}
-                className="size-full object-cover opacity-90 transition-opacity group-hover:opacity-100"
+                className="size-full object-cover opacity-90 transition-opacity group-hover:opacity-100 mobile:opacity-100"
               />
             )}
             <span className="absolute inset-0 flex items-center justify-center">

@@ -4,9 +4,12 @@ import { Check, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/cn';
+import { platformHost } from '@/lib/platform';
 import { dateKey } from './todo-model';
 
 export function CheckButton({ checked, onChange, label, className }: { checked: boolean; onChange: () => void; label: string; className?: string }) {
+  // A tick the student just set pops once; ticks already there when the page loads stay still.
+  const [pop, setPop] = useState(false);
   return (
     <button
       type="button"
@@ -17,11 +20,22 @@ export function CheckButton({ checked, onChange, label, className }: { checked: 
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
+        if (!checked) {
+          setPop(true);
+          platformHost()?.haptic('selection');
+        }
         onChange();
       }}
+      onAnimationEnd={() => setPop(false)}
       className={cn(
-        'flex size-[18px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors',
-        checked ? 'border-accent bg-accent text-accent-fg' : 'border-border-strong text-transparent hover:border-accent hover:text-accent/60',
+        // On the phone the circle is a little larger and its tap area (the ::after) reaches 44px.
+        "flex size-[18px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-[background-color,border-color,color,transform] duration-200 active:scale-90 mobile:relative mobile:size-[22px] mobile:after:absolute mobile:after:-inset-3 mobile:after:content-['']",
+        // The check is drawn in (stroke-dashoffset), a beat after the circle fills.
+        '[&_path]:[stroke-dasharray:24] [&_path]:transition-[stroke-dashoffset] [&_path]:duration-300 [&_path]:ease-out',
+        checked
+          ? 'border-accent bg-accent text-accent-fg [&_path]:[stroke-dashoffset:0] [&_path]:delay-75'
+          : 'border-border-strong text-transparent [&_path]:[stroke-dashoffset:24] [&_path]:duration-150 hover:border-accent hover:text-accent/60 hover:[&_path]:[stroke-dashoffset:0]',
+        pop && 'animate-[check-pop_320ms_var(--ease-out)] motion-reduce:animate-none',
         className,
       )}
     >

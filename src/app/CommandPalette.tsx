@@ -5,9 +5,9 @@ import { CornerDownLeft, Search } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { cn } from '@/lib/cn';
 import { appRoute } from '@/lib/lectio/paths';
-import { NAV, NAV_PROFILE, NAV_SCHOOL, NAV_STUDY } from './Shell';
+import { NAV, NAV_PROFILE, NAV_SCHOOL, NAV_STUDY } from './nav-items';
 
-interface Item {
+export interface SearchItem {
   id: string;
   label: string;
   hint?: string;
@@ -16,8 +16,8 @@ interface Item {
 }
 
 /** Collect searchable things already loaded into the query cache (assignments, messages…). */
-function cachedItems(client: ReturnType<typeof useQueryClient>, go: (to: string) => void): Item[] {
-  const out: Item[] = [];
+function cachedItems(client: ReturnType<typeof useQueryClient>, go: (to: string) => void): SearchItem[] {
+  const out: SearchItem[] = [];
   for (const query of client.getQueryCache().getAll()) {
     if (query.queryKey[0] === 'lectio-directory' && Array.isArray(query.state.data)) {
       const kind = query.queryKey[2] as string;
@@ -71,6 +71,15 @@ function cachedItems(client: ReturnType<typeof useQueryClient>, go: (to: string)
   return out.filter((i) => !seen.has(i.id) && !!seen.add(i.id));
 }
 
+/** What a search for `q` finds: the app's pages, then what is already loaded. Shared with the phone app's search page. */
+export function searchItems(client: ReturnType<typeof useQueryClient>, go: (to: string) => void, q: string, limit = 40): SearchItem[] {
+  const nav: SearchItem[] = [...NAV, ...NAV_STUDY, ...NAV_PROFILE, ...NAV_SCHOOL].map((n) => ({ id: n.to, label: n.label, group: 'Gå til', run: () => go(n.to) }));
+  nav.push({ id: '/wrapped', label: 'Lectio Wrapped', hint: 'Dit skoleår i tal', group: 'Gå til', run: () => go('/wrapped') });
+  const all = [...nav, ...cachedItems(client, go)];
+  const needle = q.trim().toLocaleLowerCase('da');
+  return (needle ? all.filter((i) => `${i.label} ${i.hint ?? ''}`.toLocaleLowerCase('da').includes(needle)) : all).slice(0, limit);
+}
+
 export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -83,11 +92,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
   };
   const items = useMemo(() => {
     if (!open) return [];
-    const nav: Item[] = [...NAV, ...NAV_STUDY, ...NAV_PROFILE, ...NAV_SCHOOL].map((n) => ({ id: n.to, label: n.label, group: 'Gå til', run: () => go(n.to) }));
-    nav.push({ id: '/wrapped', label: 'Lectio Wrapped', hint: 'Dit skoleår i tal', group: 'Gå til', run: () => go('/wrapped') });
-    const all = [...nav, ...cachedItems(client, go)];
-    const needle = q.trim().toLocaleLowerCase('da');
-    return (needle ? all.filter((i) => `${i.label} ${i.hint ?? ''}`.toLocaleLowerCase('da').includes(needle)) : all).slice(0, 40);
+    return searchItems(client, go, q);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, q, client]);
   useEffect(() => {
@@ -100,15 +105,15 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
     listRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [active]);
 
-  const groups = items.reduce<Record<string, Item[]>>((acc, i) => ((acc[i.group] ||= []).push(i), acc), {});
+  const groups = items.reduce<Record<string, SearchItem[]>>((acc, i) => ((acc[i.group] ||= []).push(i), acc), {});
   let index = -1;
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px] animate-in" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px]" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed top-[12vh] left-1/2 z-50 w-[min(600px,calc(100vw-32px))] -translate-x-1/2 overflow-hidden rounded-2xl border border-border bg-surface shadow-pop animate-pop"
+          className="fixed top-[12vh] left-1/2 z-50 w-[min(600px,calc(100vw-32px))] -translate-x-1/2 overflow-hidden rounded-2xl border border-border bg-surface shadow-pop"
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(items.length - 1, a + 1)); }
             if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }

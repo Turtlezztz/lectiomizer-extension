@@ -2,6 +2,7 @@
 // one the student had. The background stores that previous version (PENDING_KEY) when the browser
 // updates the extension; the notes are the "## Nyt" section of the GitHub releases, which
 // scripts/release.mjs copies from CHANGELOG.md.
+import { http } from '@/lib/http';
 
 export const REPO = 'Turtlezztz/lectiomizer-extension';
 export const RELEASES_URL = `https://github.com/${REPO}/releases`;
@@ -66,7 +67,7 @@ export function notesBetween(releases: GitHubRelease[], since: string, current: 
 }
 
 export async function fetchNotes(since: string, current: string): Promise<ReleaseNotes[]> {
-  const res = await fetch(RELEASES_API, { headers: { Accept: 'application/vnd.github+json' } });
+  const res = await http(RELEASES_API, { headers: { Accept: 'application/vnd.github+json' } });
   if (!res.ok) throw new Error(`GitHub svarede ${res.status}`);
   return notesBetween((await res.json()) as GitHubRelease[], since, current);
 }

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- The app's design tokens (colors.xml) on Material 3, so the bars, dialogs and anything else
+         native starts from the same warm neutrals and coral as the web pages. -->
+    <style name="AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/lm_accent</item>
+        <item name="colorOnPrimary">@color/lm_accent_fg</item>
+        <item name="colorPrimaryContainer">@color/lm_accent_soft</item>
+        <item name="colorOnPrimaryContainer">@color/lm_accent_soft_fg</item>
+        <item name="colorSecondary">@color/lm_accent</item>
+        <item name="colorOnSecondary">@color/lm_accent_fg</item>
+        <item name="colorSecondaryContainer">@color/lm_accent_soft</item>
+        <item name="colorOnSecondaryContainer">@color/lm_accent_soft_fg</item>
+        <item name="android:colorBackground">@color/lm_bg</item>
+        <item name="colorOnBackground">@color/lm_fg</item>
+        <item name="colorSurface">@color/lm_bg</item>
+        <item name="colorOnSurface">@color/lm_fg</item>
+        <item name="colorOnSurfaceVariant">@color/lm_fg_muted</item>
+        <item name="colorSurfaceContainer">@color/lm_bg</item>
+        <item name="colorOutline">@color/lm_fg_muted</item>
+        <item name="colorOutlineVariant">@color/lm_border</item>
+        <item name="android:windowBackground">@color/lm_bg</item>
+        <!-- Edge to edge: the app draws behind both system bars (MainActivity, ChromeController). -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">@bool/lm_light_system_bars</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">@bool/lm_light_system_bars</item>
+    </style>
+
+    <!-- BridgeActivity sets this one by name when it starts. -->
+    <style name="AppTheme.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+    </style>
+
+    <!-- While the app starts: the app's background with its mark, light or dark as the system is. -->
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/lm_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+    </style>
+
+    <!-- The in-app browser (WebSessionDialog): a dialog that fills the screen like a page of its own. -->
+    <style name="AppTheme.WebSession" parent="AppTheme.NoActionBar">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowAnimationStyle">@style/WebSessionAnimation</item>
+    </style>
+
+    <style name="WebSessionAnimation" parent="@android:style/Animation">
+        <item name="android:windowEnterAnimation">@anim/web_session_enter</item>
+        <item name="android:windowExitAnimation">@anim/web_session_exit</item>
+    </style>
+
+    <!-- Bar titles a step below Material's 22sp: the pages under them are dense, 14px-based. -->
+    <style name="TextAppearance.Lectiomizer.BarTitle" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textSize">19sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="TextAppearance.Lectiomizer.BarSubtitle" parent="TextAppearance.Material3.BodySmall" />
+</resources>

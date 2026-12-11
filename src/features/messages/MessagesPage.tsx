@@ -9,6 +9,8 @@ import { pageUrl } from '@/lib/lectio/paths';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/states';
 import { cn } from '@/lib/cn';
+import { isMobile } from '@/lib/platform';
+import { fillHeight, keyboardStyle, useKeyboardInset } from '@/components/use-keyboard-inset';
 import { useMessageList } from './data';
 import { NEW_ID, composePath, listPath, threadPath } from './model';
 import { FolderRail, MessageList } from './MessageList';
@@ -22,7 +24,7 @@ const DRAFTS_ENTRY: Folder = {
   id: DRAFTS_FOLDER,
   depth: 0,
   label: 'Kladder',
-  title: 'Beskeder, du ikke har sendt endnu (gemt i denne browser)',
+  title: `Beskeder, du ikke har sendt endnu (gemt ${isMobile ? 'på denne telefon' : 'i denne browser'})`,
   source: null,
   toggle: null,
   open: false,
@@ -74,6 +76,7 @@ export default function MessagesPage() {
     : (folder && folders.find((f) => f.id === folder)?.label) || data?.folder || folders.find((f) => f.id === current)?.label || 'Beskeder';
   const detail = !!id;
   const composing = id === NEW_ID;
+  const keyboard = useKeyboardInset();
 
   const notice =
     sent || draftSaved ? (
@@ -83,6 +86,7 @@ export default function MessagesPage() {
         <button
           type="button"
           aria-label="Luk"
+          className="mobile:-m-2 mobile:p-2.5"
           onClick={() =>
             navigate(location.pathname + location.search, {
               replace: true,
@@ -96,13 +100,15 @@ export default function MessagesPage() {
     ) : undefined;
 
   return (
-    <div className="flex h-[calc(100dvh-3.5rem)] min-h-0 overflow-hidden md:h-dvh">
+    // List and thread side by side from lg up, and on a foldable's inner screen (`mobile:fold:`);
+    // on a phone they are separate steps. Both are CSS only, so folding keeps the open thread.
+    <div className={cn('flex h-[calc(100dvh-3.5rem)] min-h-0 overflow-hidden md:h-dvh', fillHeight)} style={keyboardStyle(keyboard)}>
       <FolderRail className="hidden xl:flex" folders={folders} current={current} onSelect={selectFolder} onCompose={() => compose()} />
       <section
         aria-label="Tråde"
         className={cn(
-          'min-h-0 min-w-0 flex-col border-border bg-bg lg:w-[340px] lg:shrink-0 lg:border-r xl:w-[360px]',
-          detail ? 'hidden lg:flex' : 'flex flex-1 lg:flex-none',
+          'min-h-0 min-w-0 flex-col border-border bg-bg lg:w-[340px] lg:shrink-0 lg:border-r xl:w-[360px] mobile:fold:w-[272px] mobile:fold:shrink-0 mobile:fold:border-r',
+          detail ? 'hidden lg:flex mobile:fold:flex' : 'flex flex-1 lg:flex-none mobile:fold:flex-none',
         )}
       >
         {inDrafts ? (
@@ -130,7 +136,7 @@ export default function MessagesPage() {
           />
         )}
       </section>
-      <section aria-label={composing ? 'Ny besked' : 'Tråd'} className={cn('min-h-0 min-w-0 flex-1 flex-col bg-bg', detail ? 'flex' : 'hidden lg:flex')}>
+      <section aria-label={composing ? 'Ny besked' : 'Tråd'} className={cn('min-h-0 min-w-0 flex-1 flex-col bg-bg', detail ? 'flex' : 'hidden lg:flex mobile:fold:flex')}>
         {composing ? (
           <ComposePane
             key={`${to || ''}|${kladde || ''}`}

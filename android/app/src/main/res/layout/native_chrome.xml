@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The native bars around the web view (ChromeController). The web view itself is moved into
+     chrome_web_slot when the app starts, so it sits between the bars and nothing of a page is hidden. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/chrome_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- Padded by the status bar and cutouts in code; both bars stay hidden until the web app has set its tabs. -->
+    <LinearLayout
+        android:id="@+id/chrome_top"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/chrome_toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:background="@android:color/transparent"
+            android:minHeight="56dp"
+            app:titleTextAppearance="@style/TextAppearance.Lectiomizer.BarTitle" />
+
+        <View
+            android:id="@+id/chrome_top_rule"
+            android:layout_width="match_parent"
+            android:layout_height="1dp" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/chrome_web_slot"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <LinearLayout
+        android:id="@+id/chrome_bottom"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <View
+            android:id="@+id/chrome_bottom_rule"
+            android:layout_width="match_parent"
+            android:layout_height="1dp" />
+
+        <com.google.android.material.bottomnavigation.BottomNavigationView
+            android:id="@+id/chrome_tabs"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/shell_tabs"
+            app:elevation="0dp"
+            app:labelVisibilityMode="labeled" />
+    </LinearLayout>
+</LinearLayout>

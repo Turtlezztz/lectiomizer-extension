@@ -8,6 +8,7 @@
 //   student marks here is there too, and the other way round.
 
 import { isExtension } from '@/lib/storage';
+import { http } from '@/lib/http';
 import { IbogHttpError, IbogPermissionError, hasIbogAccess, originFor } from './client';
 
 const SEARCH = 'https://solr-proxy.eu-west-1.systime.dk/api/v2';
@@ -20,7 +21,7 @@ async function serviceJson<T>(url: string, token: string, init: { method?: strin
   let response: Response;
   try {
     // `npm run dev:app` passes these through (vite.app.config.ts).
-    response = await fetch(isExtension ? url : `/__ibogsvc?url=${encodeURIComponent(url)}`, request);
+    response = await http(isExtension ? url : `/__ibogsvc?url=${encodeURIComponent(url)}`, request);
   } catch (error) {
     if (!init.signal?.aborted) {
       const origin = originFor(new URL(url).hostname);

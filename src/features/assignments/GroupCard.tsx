@@ -100,7 +100,7 @@ export function GroupCard({ group, mutate, pending, error, busy }: { group: Grou
                     value={choice}
                     disabled={busy}
                     onChange={(e) => setChoice(e.target.value)}
-                    className="h-9 w-full appearance-none truncate rounded-lg border border-border bg-surface pr-8 pl-3 text-sm text-fg outline-none hover:border-border-strong focus:border-accent focus:ring-3 focus:ring-accent/15 disabled:opacity-60"
+                    className="h-9 w-full appearance-none truncate rounded-lg border border-border bg-surface pr-8 pl-3 text-sm text-fg outline-none hover:border-border-strong focus:border-accent focus:ring-3 focus:ring-accent/15 disabled:opacity-60 mobile:h-11 mobile:rounded-xl mobile:text-base"
                   >
                     <option value="">Vælg elev…</option>
                     {add.options.map((o) => (

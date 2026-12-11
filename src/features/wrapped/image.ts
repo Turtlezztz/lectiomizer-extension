@@ -2,6 +2,7 @@
 // story format (1080×1920) and shares or downloads it as a PNG. Only the
 // student's own numbers, subjects and Lectio type – never names of other people
 // (teachers, classmates).
+import { saveFile } from '@/components/save-file';
 
 export interface ImageTile {
   value: string;
@@ -160,12 +161,5 @@ export async function saveSummaryImage(summary: ImageSummary, share = false): Pr
       if ((e as Error)?.name === 'AbortError') return;
     }
   }
-  const url = URL.createObjectURL(file);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = file.name;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  await saveFile(file, file.name);
 }

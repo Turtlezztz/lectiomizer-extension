@@ -128,7 +128,7 @@ function StudyRow({ entry }: { entry: StudyEntry }) {
         </span>
         {title && <span className="min-w-0 truncate text-fg-muted">{title}</span>}
         {lesson.status === 'cancelled' && <span className="text-[12px] text-danger-soft-fg">Aflyst</span>}
-        <ChevronRight className="ml-auto size-4 shrink-0 self-center text-fg-subtle opacity-0 transition-opacity group-hover:opacity-100" />
+        <ChevronRight className="ml-auto size-4 shrink-0 self-center text-fg-subtle opacity-0 transition-opacity group-hover:opacity-100 mobile:opacity-100" />
       </Link>
       {content.note && (
         <p className="mb-2 flex gap-2 rounded-lg bg-warning-soft/60 px-3 py-2 text-[13.5px] whitespace-pre-line text-fg">

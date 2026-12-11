@@ -8,6 +8,7 @@
 import { ChatGPTError, readEvents } from './openai.js';
 import { TOOL_SPECS } from './tool-specs.js';
 import { retrying } from './agent';
+import { http } from '../http';
 
 export interface Provider {
   id: string;
@@ -163,7 +164,7 @@ export function modelsFrom(baseUrl: string, body: any): Array<{ slug: string; na
 export async function listKeyModels({ fetch = globalThis.fetch, baseUrl, key }: { fetch?: typeof globalThis.fetch; baseUrl: string; key: string }) {
   let response: Response;
   try {
-    response = await fetch(`${baseUrl}/models`, { credentials: 'omit', headers: keyHeaders(baseUrl, key) });
+    response = await http(`${baseUrl}/models`, { credentials: 'omit', headers: keyHeaders(baseUrl, key) });
   } catch {
     throw unreachable(baseUrl);
   }
@@ -363,7 +364,7 @@ async function* streamOnce(request: CompletionsRequest, signal: AbortSignal | un
   const { baseUrl, key = '' } = credentials;
   let response: Response;
   try {
-    response = await fetch(`${baseUrl}/chat/completions`, {
+    response = await http(`${baseUrl}/chat/completions`, {
       method: 'POST',
       credentials: 'omit',
       signal,

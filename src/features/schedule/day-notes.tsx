@@ -1,7 +1,9 @@
 // Lectio's dagsbemærkninger: school-wide whole-day notes shown above each day.
-// They can be shown in full, minimised to a count per day, or hidden.
+// The week grid shows them in full, minimised to a count per day, or not at all;
+// the phone keeps them in a sheet (DayNotesSheet) until asked for.
 import { ChevronDown, ChevronRight, Eye, EyeOff, Info } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { Sheet } from '@/components/ui/sheet';
 import { useLocalItem } from './stored';
 
 export interface DayNote {
@@ -26,7 +28,7 @@ export function useDayNotesMode(): NotesControl {
 const noteText = (n: DayNote) => [n.when, n.title, n.details].filter(Boolean).join(' · ');
 const noteKey = (n: DayNote) => n.title + n.when + n.details;
 const countText = (n: number) => `${n} ${n === 1 ? 'dagsnote' : 'dagsnoter'}`;
-const iconButton = 'rounded p-0.5 text-fg-subtle hover:bg-surface-2 hover:text-fg print:hidden [&_svg]:size-3.5';
+const iconButton = 'rounded p-0.5 text-fg-subtle hover:bg-surface-2 hover:text-fg mobile:p-2.5 mobile:[&_svg]:size-4 print:hidden [&_svg]:size-3.5';
 
 function Toggles({ control }: { control: NotesControl }) {
   const open = control.mode === 'open';
@@ -85,39 +87,6 @@ export function WeekNotesRow({ days, control, cols }: { days: { index: number; n
   );
 }
 
-/** The day view's notes: a header with the toggles, the notes below it when open. */
-export function DayNotesList({ notes, control }: { notes?: DayNote[]; control: NotesControl }) {
-  if (control.mode === 'hidden' || !notes?.length) return null;
-  const open = control.mode === 'open';
-  return (
-    <div className="mb-2.5">
-      <div className="flex items-center gap-1.5 text-[12px] text-fg-subtle">
-        <button type="button" onClick={() => control.set(open ? 'compact' : 'open')} aria-expanded={open} className="inline-flex items-center gap-1 rounded py-0.5 hover:text-fg">
-          {open ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
-          {countText(notes.length)}
-        </button>
-        <button type="button" className={cn(iconButton, 'ml-auto')} onClick={() => control.set('hidden')} aria-label="Skjul dagsnoter" title="Skjul dagsnoter">
-          <EyeOff />
-        </button>
-      </div>
-      {open && (
-        <ul aria-label="Dagsnoter" className="mt-1 space-y-1">
-          {notes.map((n) => (
-            <li key={noteKey(n)} className="flex gap-1.5 rounded-lg bg-surface-2 px-3 py-1.5 text-[12.5px] text-fg-muted">
-              <Info aria-hidden className="mt-0.5 size-3.5 shrink-0 text-fg-subtle" />
-              <span className="min-w-0 whitespace-pre-line">
-                {n.when && <span className="tabular-nums text-fg-subtle">{n.when} · </span>}
-                {n.title}
-                {n.details && <span className="block text-fg-subtle">{n.details}</span>}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
 /** In the badge row while the notes are hidden: brings them back. */
 export function HiddenNotesBadge({ count, control }: { count: number; control: NotesControl }) {
   if (control.mode !== 'hidden' || !count) return null;
@@ -126,9 +95,44 @@ export function HiddenNotesBadge({ count, control }: { count: number; control: N
       type="button"
       onClick={() => control.set('open')}
       title="Vis dagsnoter igen"
-      className="inline-flex h-5 items-center gap-1 rounded-full border border-dashed border-border-strong px-2 text-[11.5px] font-medium text-fg-muted tabular-nums hover:bg-surface-2 hover:text-fg print:hidden [&_svg]:size-3"
+      className="inline-flex h-5 items-center gap-1 rounded-full border border-dashed border-border-strong px-2 text-[11.5px] font-medium text-fg-muted tabular-nums hover:bg-surface-2 hover:text-fg mobile:h-8 mobile:px-3 mobile:text-[13px] print:hidden [&_svg]:size-3"
     >
       <Eye /> {countText(count)} skjult
     </button>
+  );
+}
+
+/**
+ * The phone's day notes: out of the way until asked for, then a sheet with the
+ * week's notes by day. `focus` (a day index) is listed first.
+ */
+export function DayNotesSheet({ days, open, onOpenChange, focus }: { days: { index: number; date: Date; notes?: DayNote[] }[]; open: boolean; onOpenChange: (open: boolean) => void; focus?: number | null }) {
+  const withNotes = days.filter((d) => d.notes?.length);
+  const ordered = focus == null ? withNotes : [...withNotes.filter((d) => d.index === focus), ...withNotes.filter((d) => d.index !== focus)];
+  const count = withNotes.reduce((n, d) => n + d.notes!.length, 0);
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange} title="Dagsnoter" description={`${countText(count)} i ugen`}>
+      <div className="space-y-4 px-4 py-3">
+        {ordered.map((d) => (
+          <section key={d.index}>
+            <h3 className="mb-1.5 text-[13px] font-medium text-fg-muted">
+              {d.date.toLocaleDateString('da-DK', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toLocaleUpperCase('da'))}
+            </h3>
+            <ul className="space-y-1.5">
+              {d.notes!.map((n) => (
+                <li key={noteKey(n)} className="flex gap-2 rounded-xl bg-surface-2 px-3 py-2 text-[14px] text-fg">
+                  <Info aria-hidden className="mt-[3px] size-4 shrink-0 text-fg-subtle" />
+                  <span className="min-w-0 whitespace-pre-line">
+                    {n.when && <span className="tabular-nums text-fg-muted">{n.when} · </span>}
+                    {n.title}
+                    {n.details && <span className="mt-0.5 block text-[13px] text-fg-muted">{n.details}</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </Sheet>
   );
 }

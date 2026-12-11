@@ -10,6 +10,8 @@ import { fetchFile } from '@/lib/lectio/client';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/cn';
+import { isMobile } from '@/lib/platform';
+import { saveFile } from '@/components/save-file';
 import { AUTO_LOAD_BYTES, fileType, sizeBytes, type FileKind } from './files';
 import type { Attachment } from './types';
 
@@ -51,14 +53,16 @@ export function AttachmentView({ file }: { file: Attachment }) {
   const big = sizeBytes(file.size) > AUTO_LOAD_BYTES;
   const [wanted, setWanted] = useState(!big);
   const [open, setOpen] = useState(false);
-  const previewable = type.kind !== 'other';
+  // A phone's web view cannot show a PDF inside a page (iOS draws the first page only, Android
+  // nothing), so there the PDF stays a link that the app opens with the system's own viewer.
+  const previewable = type.kind !== 'other' && !(isMobile && type.kind === 'pdf');
   const q = useFile(file, previewable && wanted);
   const url = useObjectUrl(q.data, type.mime);
 
   if (!previewable) return <FileChip file={file} kind={type.kind} />;
 
   const bar = (
-    <FileBar file={file} kind={type.kind} download={url} onExpand={url && type.kind !== 'audio' ? () => setOpen(true) : undefined} />
+    <FileBar file={file} kind={type.kind} download={url} blob={q.data} mime={type.mime} onExpand={url && type.kind !== 'audio' ? () => setOpen(true) : undefined} />
   );
 
   let body: ReactNode;
@@ -67,7 +71,7 @@ export function AttachmentView({ file }: { file: Attachment }) {
       <button
         type="button"
         onClick={() => setWanted(true)}
-        className="flex h-24 w-full items-center justify-center gap-2 text-[13px] font-medium text-accent-soft-fg hover:bg-surface-2"
+        className="flex h-24 w-full items-center justify-center gap-2 text-[13px] font-medium text-accent-soft-fg hover:bg-surface-2 mobile:text-[14.5px]"
       >
         Vis filen ({file.size})
       </button>
@@ -107,7 +111,7 @@ export function AttachmentView({ file }: { file: Attachment }) {
       {body}
       {bar}
       {url && q.data && (
-        <Lightbox open={open} onOpenChange={setOpen} file={file} kind={type.kind} url={url} blob={q.data} />
+        <Lightbox open={open} onOpenChange={setOpen} file={file} kind={type.kind} url={url} blob={q.data} mime={type.mime} />
       )}
     </div>
   );
@@ -120,7 +124,7 @@ function FileChip({ file, kind }: { file: Attachment; kind: FileKind }) {
       href={file.href}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex max-w-full items-center gap-2 rounded-xl border border-border bg-surface px-2.5 py-1.5 text-[13px] text-fg shadow-card transition-colors hover:border-border-strong hover:bg-surface-2"
+      className="inline-flex max-w-full items-center gap-2 rounded-xl border border-border bg-surface px-2.5 py-1.5 text-[13px] text-fg shadow-card transition-colors hover:border-border-strong hover:bg-surface-2 mobile:min-h-11 mobile:px-3 mobile:text-[14.5px]"
     >
       <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-soft-fg">
         <Icon className="size-3.5" />
@@ -132,7 +136,10 @@ function FileChip({ file, kind }: { file: Attachment; kind: FileKind }) {
   );
 }
 
-function FileBar({ file, kind, download, onExpand }: { file: Attachment; kind: FileKind; download: string | null; onExpand?: () => void }) {
+/** In the phone app a blob link with `download` does nothing: the file goes to the share sheet instead. */
+const shareBlob = (blob: Blob, mime: string, name: string) => saveFile(new Blob([blob], { type: mime }), name).catch(() => {});
+
+function FileBar({ file, kind, download, blob, mime, onExpand }: { file: Attachment; kind: FileKind; download: string | null; blob?: Blob; mime: string; onExpand?: () => void }) {
   const Icon = ICONS[kind];
   return (
     <div className="flex items-center gap-2 border-t border-border py-1.5 pr-1.5 pl-3 text-[13px]">
@@ -146,18 +153,24 @@ function FileBar({ file, kind, download, onExpand }: { file: Attachment; kind: F
           <Maximize2 />
         </Button>
       )}
-      <Button variant="ghost" size="icon-sm" asChild>
-        <a
-          href={download || file.href}
-          download={download ? file.name : undefined}
-          target={download ? undefined : '_blank'}
-          rel="noreferrer"
-          aria-label={`Hent ${file.name}`}
-          title="Hent"
-        >
+      {isMobile && blob ? (
+        <Button variant="ghost" size="icon-sm" aria-label={`Hent ${file.name}`} onClick={() => shareBlob(blob, mime, file.name)}>
           <Download />
-        </a>
-      </Button>
+        </Button>
+      ) : (
+        <Button variant="ghost" size="icon-sm" asChild>
+          <a
+            href={download || file.href}
+            download={download ? file.name : undefined}
+            target={download ? undefined : '_blank'}
+            rel="noreferrer"
+            aria-label={`Hent ${file.name}`}
+            title="Hent"
+          >
+            <Download />
+          </a>
+        </Button>
+      )}
     </div>
   );
 }
@@ -228,7 +241,7 @@ function DocxView({ blob, page }: { blob: Blob; page?: boolean }) {
       ref={host}
       className={cn(
         'size-full overflow-auto bg-white text-black',
-        page ? '[&_.docx-wrapper]:bg-surface-2! [&_.docx-wrapper]:p-6!' : '[&_section.docx]:px-5! [&_section.docx]:py-4! [&_section.docx]:mb-0!',
+        page ? '[&_.docx-wrapper]:bg-surface-2! [&_.docx-wrapper]:p-6! mobile:[&_.docx-wrapper]:p-2!' : '[&_section.docx]:px-5! [&_section.docx]:py-4! [&_section.docx]:mb-0!',
       )}
     />
   );
@@ -241,6 +254,7 @@ function Lightbox({
   kind,
   url,
   blob,
+  mime,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -248,23 +262,30 @@ function Lightbox({
   kind: FileKind;
   url: string;
   blob: Blob;
+  mime: string;
 }) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] animate-in" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] animate-fade" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed inset-2 z-50 flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-pop animate-pop sm:inset-6"
+          className="fixed inset-2 z-50 flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-pop animate-pop sm:inset-6 mobile:top-[calc(var(--chrome-top)+0.5rem)] mobile:bottom-[calc(var(--chrome-bottom)+0.5rem)] mobile:fold:inset-x-4"
         >
           <div className="flex items-center gap-2 border-b border-border py-2 pr-2 pl-4">
             <Dialog.Title className="min-w-0 flex-1 truncate text-[14px] font-semibold text-fg">{file.name}</Dialog.Title>
             {file.size && <span className="shrink-0 text-[12px] text-fg-subtle tabular-nums">{file.size}</span>}
-            <Button variant="ghost" size="sm" asChild>
-              <a href={url} download={file.name}>
+            {isMobile ? (
+              <Button variant="ghost" size="sm" onClick={() => shareBlob(blob, mime, file.name)}>
                 <Download /> Hent
-              </a>
-            </Button>
+              </Button>
+            ) : (
+              <Button variant="ghost" size="sm" asChild>
+                <a href={url} download={file.name}>
+                  <Download /> Hent
+                </a>
+              </Button>
+            )}
             <Dialog.Close asChild>
               <Button variant="ghost" size="icon-sm" aria-label="Luk">
                 <X />

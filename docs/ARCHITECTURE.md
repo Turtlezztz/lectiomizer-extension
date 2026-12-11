@@ -166,5 +166,44 @@ raw Tailwind colours except via `subjectColor()`.
   `.output/chrome-mv3`; Firefox → `about:debugging` → Load Temporary Add-on →
   `.output/firefox-mv2|mv3/manifest.json`.
 
+## Phone app (iOS + Android)
+
+The same React app, wrapped with **Capacitor** (`capacitor.config.ts`, native
+projects in `ios/` and `android/`). `vite.mobile.config.ts` builds
+`src/mobile/entry` in mode `mobile` into `dist-mobile`; nothing of it ends up in
+the extension.
+
+```
+src/lib/platform.ts   isMobile (build-time constant), can.* (what this build can do), the PlatformHost
+                      registry (openUrl, login, saveFile, haptic, send) and clearOfBars() for popovers.
+                      Shared code asks here and never imports @capacitor/* or @/mobile/*.
+src/mobile/           phone only, reached from src/mobile/entry/main.tsx:
+  plugins.ts          THE CONTRACT with the native shells: NativeChrome (tab bar + top bar) and
+                      WebSession (in-app browser sharing cookies with the HTTP client)
+  index.ts            initMobile(): transport, storage, host, links, the background replacement
+  http.ts             Lectio requests through native HTTP (CapacitorHttp) with the native cookie jar
+  storage.ts          Preferences for small values, files for the large caches
+  service.ts          what background.ts does in the extension: answers send(), checks Lectio while
+                      the app is open, notices through LocalNotifications
+  host.ts, links.ts   the PlatformHost; outside links and window.open → in-app browser
+src/app/MobileApp.tsx, src/app/mobile/   the phone shell: tabs Skema / Lektier / Assistent / Mere
+                      (tabs.ts is the navigation model), NativeBars (inside the app) or WebBars (browser)
+src/features/more/    Mere: everything not in the tab bar, search and notifications as pages
+ios/App/App/          Shell (UITabBarController + navigation bar around the web view), Plugins,
+                      Browser, Session (lectio.dk cookies kept in the Keychain, this device only)
+android/app/…         the same contract in Java: ChromeController, NativeChromePlugin, WebSession*
+```
+
+Layout: pages use `--chrome-top` / `--chrome-bottom` / `--page-height` (0 and
+100dvh in the extension) and the Tailwind variants `mobile:` (phone app only)
+and `fold:` (600px and wider, e.g. the iPhone Duo's inner screen). The native
+bars are part of `env(safe-area-inset-*)`; the web never needs their heights.
+
+* `npm run dev:mobile` → http://localhost:5198, fixtures as `dev:app`, bars drawn in HTML.
+* `npm run sync:mobile` builds and copies into both native projects; then open
+  `ios/App/App.xcodeproj` or `android/` and run.
+* `CAP_SERVER_URL=http://localhost:5198 npx cap sync` makes the native shell load
+  the dev server (fixtures); a plain `npx cap sync` switches back.
+
 The old content-script implementation lives in `legacy/` for reference
 (its `src/views/*.jsx` show which reader fields matter).

@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { Download, LoaderCircle, PackageOpen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { saveFile } from '@/components/save-file';
 import { fetchFile } from '@/lib/lectio/client';
 import { schoolYearOf, termLabel } from '@/lib/lectio/term';
 import { zipPlan, type StudyEntry } from './study';
@@ -14,14 +15,7 @@ import { packHtml, type PackDescription } from './exam-pack';
 import { teamRoute } from './teams';
 import { entryYears, mergeEntries, usePhaseStudy } from './phase-study';
 
-function save(data: Uint8Array, name: string) {
-  const url = URL.createObjectURL(new Blob([data as BlobPart], { type: 'application/zip' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
+const save = (data: Uint8Array, name: string) => saveFile(new Blob([data as BlobPart], { type: 'application/zip' }), name);
 
 export function PackButton({ entries, name, term, description, disabled }: { entries: StudyEntry[]; name: string; term: string; description?: PackDescription | null; disabled?: boolean }) {
   const plan = useMemo(() => zipPlan(entries), [entries]);
@@ -60,7 +54,8 @@ export function PackButton({ entries, name, term, description, disabled }: { ent
     const title = uniqueFileName(name || 'Hold', new Set());
     // Files that could not be fetched stay links to Lectio in the document.
     const html = packHtml({ title: name || 'Hold', term, description, entries, files: paths, madeAt: now });
-    save(createZip([{ name: 'Eksamenspakke.html', data: new TextEncoder().encode(html), date: now }, ...files]), `${title} – eksamenspakke.zip`);
+    // The phone's share sheet can be dismissed or fail; the pack itself was built either way.
+    await save(createZip([{ name: 'Eksamenspakke.html', data: new TextEncoder().encode(html), date: now }, ...files]), `${title} – eksamenspakke.zip`).catch(() => {});
     setState(failed ? { running: false, done, error: `${failed} ${failed === 1 ? 'fil' : 'filer'} kunne ikke hentes og er med som links` } : null);
   };
 

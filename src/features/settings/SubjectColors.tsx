@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Popover } from 'radix-ui';
 import { Check, Link2, Plus, RotateCcw, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { clearOfBars, isMobile } from '@/lib/platform';
 import { useSettings } from '@/lib/settings';
 import { useLectioPage } from '@/lib/lectio/query';
 import { PATHS } from '@/lib/lectio/paths';
@@ -70,7 +71,7 @@ export function SubjectColorSettings() {
           <div className="mt-0.5 text-[12.5px] text-fg-muted">Vælg farve, dit eget navn og links (fx Systime eller OneNote) for hvert fag.</div>
         </div>
         {Object.keys(choices).length > 0 && (
-          <button type="button" className="shrink-0 text-[12.5px] text-fg-muted hover:text-fg" onClick={() => update({ subjectColors: {} })}>
+          <button type="button" className="shrink-0 text-[12.5px] text-fg-muted hover:text-fg mobile:-my-2 mobile:py-2 mobile:text-[13px]" onClick={() => update({ subjectColors: {} })}>
             Nulstil alle farver
           </button>
         )}
@@ -85,7 +86,7 @@ export function SubjectColorSettings() {
               <Popover.Trigger asChild>
                 <button
                   type="button"
-                  className="flex min-w-0 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] font-medium transition-[filter] hover:brightness-95"
+                  className="flex min-w-0 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] font-medium transition-[filter] hover:brightness-95 mobile:min-h-11 mobile:rounded-xl mobile:px-3 mobile:text-[14.5px]"
                   style={{ background: c.bg, color: c.fg }}
                 >
                   <span aria-hidden className="size-3 shrink-0 rounded-full" style={{ background: c.bar }} />
@@ -94,7 +95,7 @@ export function SubjectColorSettings() {
                 </button>
               </Popover.Trigger>
               <Popover.Portal>
-                <Popover.Content align="start" sideOffset={6} className="z-50 w-[288px] animate-pop rounded-xl border border-border bg-surface p-3 shadow-pop">
+                <Popover.Content align="start" sideOffset={6} collisionPadding={clearOfBars(isMobile ? 8 : 0)} className="z-50 w-[288px] animate-pop rounded-xl border border-border bg-surface p-3 shadow-pop mobile:max-h-[var(--radix-popover-content-available-height)] mobile:w-[320px] mobile:max-w-[calc(100vw-16px)] mobile:overflow-y-auto">
                   <SubjectEditor hold={s.hold} />
                 </Popover.Content>
               </Popover.Portal>
@@ -186,7 +187,7 @@ export function SubjectEditor({ hold, showColors = true }: { hold: string; showC
                   type="button"
                   aria-label={`Fjern ${l.label}`}
                   onClick={() => setLinks(links.filter((x) => x.url !== l.url))}
-                  className="flex size-6 items-center justify-center rounded text-fg-subtle hover:bg-surface-3 hover:text-fg"
+                  className="flex size-6 items-center justify-center rounded text-fg-subtle hover:bg-surface-3 hover:text-fg mobile:size-9"
                 >
                   <X className="size-3.5" />
                 </button>

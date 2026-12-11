@@ -245,7 +245,7 @@ function RoomRow({ row, at, votes }: { row: Row; at: Date; votes: boolean }) {
           <RoomVotes roomId={room.id} compact />
         </div>
       )}
-      <Link to={`/rooms/${encodeURIComponent(room.id)}`} className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2/70 sm:gap-4">
+      <Link to={`/rooms/${encodeURIComponent(room.id)}`} className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2/70 sm:gap-4 mobile:active:bg-surface-2/70">
         <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', o?.state === 'busy' ? 'bg-danger-soft text-danger-soft-fg' : o?.state === 'free' ? 'bg-success-soft text-success-soft-fg' : 'bg-surface-2 text-fg-subtle')}>
           <DoorOpen className="size-[18px]" />
         </span>
@@ -255,7 +255,7 @@ function RoomRow({ row, at, votes }: { row: Row; at: Date; votes: boolean }) {
         </div>
         <div className="hidden w-44 shrink-0 lg:block">{row.lessons && <DayStrip lessons={day} at={at} />}</div>
         {votes && <div aria-hidden className="hidden w-20 shrink-0 sm:block" />}
-        <div className="w-36 shrink-0 text-right">
+        <div className="w-36 shrink-0 text-right mobile:w-auto">
           {o ? (
             <div className="flex flex-col items-end gap-0.5">
               <Badge tone={o.state === 'busy' ? 'danger' : 'success'}>{o.state === 'busy' ? 'Optaget' : 'Ledig'}</Badge>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { getItem, isExtension, onItemChange } from '@/lib/storage';
 import { send } from '@/lib/sync/hooks';
+import { platformHost } from '@/lib/platform';
 import { ACCOUNT_DEFAULTS, ACCOUNT_KEY, CONVERSATIONS_KEY, requestChatPermissions, type ChatAccount, type Conversation } from '@/lib/agent/account';
 
 export function useStored<T>(key: string, fallback: T): T {
@@ -26,7 +27,8 @@ export const useConversations = () => useStored<Conversation[]>(CONVERSATIONS_KE
 
 /** Starts Sign in with ChatGPT: asks for the OpenAI hosts (must be in the click), then opens OpenAI. */
 export async function connectChatGPT(consent = false): Promise<string> {
-  if (!isExtension) return 'Virker kun når Lectiomizer kører som udvidelse.';
+  // The phone app has no extension APIs; its host answers `send` instead.
+  if (!isExtension && !platformHost()) return 'Virker kun når Lectiomizer kører som udvidelse.';
   if (!(await requestChatPermissions())) return 'Lectiomizer skal have lov til at kontakte ChatGPT for at kunne svare.';
   const result = await send({ type: 'chat:connect', consent });
   return result?.ok ? '' : result?.message || 'Kunne ikke starte login. Prøv igen.';

@@ -5,6 +5,7 @@ import { BookOpen, Clock, Lock, MapPin, StickyNote, Users } from 'lucide-react';
 import { appRoute } from '@/lib/lectio/paths';
 import { fmtTime, fmtLongDate } from '@/lib/format';
 import { subjectColor } from '@/lib/subjects';
+import { clearOfBars } from '@/lib/platform';
 import { Badge } from '@/components/ui/badge';
 import type { Lesson } from './lessons';
 import { appointmentId, splitPerson } from './lessons';
@@ -142,7 +143,7 @@ export function LessonHover({ lesson, children }: { lesson: Lesson; children: Re
           side="right"
           align="start"
           sideOffset={8}
-          collisionPadding={12}
+          collisionPadding={clearOfBars(12)}
           className="z-50 w-72 rounded-xl border border-border bg-surface p-4 shadow-pop animate-pop"
         >
           <LessonDetails lesson={lesson} />

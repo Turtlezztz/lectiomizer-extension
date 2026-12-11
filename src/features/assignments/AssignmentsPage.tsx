@@ -132,7 +132,7 @@ function AssignmentList({ loaded }: { loaded: Loaded<AssignmentsData> }) {
                 value={hold}
                 onChange={(e) => setHold(e.target.value)}
                 className={cn(
-                  'h-9 appearance-none rounded-lg border border-border bg-surface pr-8 pl-3 text-sm text-fg outline-none hover:border-border-strong focus:border-accent focus:ring-3 focus:ring-accent/15',
+                  'h-9 appearance-none rounded-lg border border-border bg-surface pr-8 pl-3 text-sm text-fg outline-none hover:border-border-strong focus:border-accent focus:ring-3 focus:ring-accent/15 mobile:h-11 mobile:rounded-xl mobile:text-base',
                   hold && 'border-accent/50 bg-accent-soft/50',
                 )}
               >
@@ -149,7 +149,7 @@ function AssignmentList({ loaded }: { loaded: Loaded<AssignmentsData> }) {
           <Segmented
             value={layout}
             onChange={setLayout}
-            className="shrink-0 [&>button]:px-2"
+            className="shrink-0 [&>button]:px-2 mobile:[&>button]:px-3"
             options={[
               { value: 'list' as Layout, label: <span title="Liste" className="inline-flex"><List aria-hidden className="size-4" /><span className="sr-only">Liste</span></span> },
               { value: 'calendar' as Layout, label: <span title="Kalender" className="inline-flex"><CalendarDays aria-hidden className="size-4" /><span className="sr-only">Kalender</span></span> },
@@ -256,7 +256,7 @@ function LectioFilters({ loaded, filters }: { loaded: Loaded<AssignmentsData>; f
             disabled={pending}
             onClick={() => toggle(f)}
             className={cn(
-              'inline-flex h-7 items-center gap-2 rounded-full border px-2.5 text-[12.5px] font-medium transition-colors disabled:opacity-60',
+              'inline-flex h-7 items-center gap-2 rounded-full border px-2.5 text-[12.5px] font-medium transition-colors disabled:opacity-60 mobile:h-10 mobile:px-3.5 mobile:text-[13.5px]',
               f.checked ? 'border-accent/30 bg-accent-soft text-accent-soft-fg' : 'border-border bg-surface text-fg-muted hover:border-border-strong hover:text-fg',
             )}
           >

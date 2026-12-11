@@ -12,6 +12,7 @@ import { Switch } from '@/components/ui/switch';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/ui/states';
 import { useSchoolId } from '@/lib/lectio/query';
+import { isMobile } from '@/lib/platform';
 import { documentsPath, folderEditPath, newFolderPath, pageUrl } from '@/lib/lectio/paths';
 import { useDarkClass } from '@/features/schedule/hooks';
 import { readFolderForm, useFolderForm, usePageAction, type FolderEditData } from './model';
@@ -32,9 +33,12 @@ export default function FolderPage() {
     <Page className="max-w-[720px]">
       <PageHeader
         eyebrow={
-          <button type="button" onClick={() => navigate(back ? `/documents?folder=${encodeURIComponent(back)}` : '/documents')} className="inline-flex items-center gap-1 hover:text-fg">
-            <ArrowLeft className="size-3.5" /> Dokumenter
-          </button>
+          // The phone app's top bar has the back button.
+          isMobile ? undefined : (
+            <button type="button" onClick={() => navigate(back ? `/documents?folder=${encodeURIComponent(back)}` : '/documents')} className="inline-flex items-center gap-1 hover:text-fg">
+              <ArrowLeft className="size-3.5" /> Dokumenter
+            </button>
+          )
         }
         title={id ? loaded?.data.name.value || 'Rediger mappe' : 'Ny mappe'}
         actions={

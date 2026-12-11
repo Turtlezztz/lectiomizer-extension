@@ -148,7 +148,7 @@ function Bubble({
               disabled={opening}
               className={cn(
                 'inline-flex items-center gap-1 transition-opacity hover:text-accent-soft-fg focus-visible:opacity-100 disabled:opacity-100 [@media(hover:none)]:opacity-100',
-                !opening && 'opacity-0 group-hover/bubble:opacity-100',
+                !opening && 'opacity-0 group-hover/bubble:opacity-100 mobile:opacity-100',
               )}
             >
               <Pencil className="size-3" /> {opening ? 'Åbner …' : 'Rediger'}
@@ -209,13 +209,13 @@ function EditBubble({
               save();
             }
           }}
-          className="block min-h-[48px] w-full resize-none bg-transparent px-1 text-[14px] leading-relaxed text-fg outline-none disabled:opacity-60"
+          className="block min-h-[48px] w-full resize-none bg-transparent px-1 text-[14px] leading-relaxed text-fg outline-none disabled:opacity-60 mobile:text-base"
         />
         <FormatBar fmt={fmt} disabled={saving} className="-mb-1 border-t border-border pt-1" />
       </div>
       {error && <InlineError className="w-full">{error}</InlineError>}
       <div className="flex items-center gap-2">
-        <span className="hidden text-[11.5px] text-fg-subtle sm:inline">Esc annullerer · ⌘/Ctrl+Enter gemmer</span>
+        <span className="hidden text-[11.5px] text-fg-subtle sm:inline mobile:hidden">Esc annullerer · ⌘/Ctrl+Enter gemmer</span>
         <Button variant="ghost" size="sm" onClick={onCancel} disabled={saving}>
           Annuller
         </Button>
@@ -298,7 +298,7 @@ export function ThreadPane({
   if (q.error || !q.data?.data.thread) {
     return (
       <div className="flex h-full flex-col">
-        <div className="flex items-center border-b border-border px-3 py-2 lg:hidden">
+        <div className="flex items-center border-b border-border px-3 py-2 lg:hidden mobile:hidden">
           <Button variant="ghost" size="sm" onClick={onBack}>
             <ChevronLeft /> Beskeder
           </Button>
@@ -509,8 +509,8 @@ function ThreadView({
     <div className="flex h-full min-h-0 flex-col">
       {/* Header */}
       <header className="relative z-10 border-b border-border bg-bg/85 backdrop-blur-md">
-        <div className="flex items-center gap-2 px-2 py-2.5 sm:px-4">
-          <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Tilbage til beskeder" onClick={onBack}>
+        <div className="flex items-center gap-2 px-2 py-2.5 sm:px-4 mobile:px-3 mobile:py-1.5">
+          <Button variant="ghost" size="icon" className="lg:hidden mobile:hidden" aria-label="Tilbage til beskeder" onClick={onBack}>
             <ChevronLeft />
           </Button>
           <div className={cn('flex shrink-0', faces.length > 1 && '-space-x-2.5')}>
@@ -526,12 +526,12 @@ function ThreadView({
             ))}
           </div>
           <div className="min-w-0 flex-1 pl-1">
-            <h2 className="truncate text-[15px] font-semibold tracking-[-0.01em] text-fg">{thread.subject}</h2>
+            <h2 className="truncate text-[15px] font-semibold tracking-[-0.01em] text-fg mobile:text-[16px]">{thread.subject}</h2>
             <button
               type="button"
               aria-expanded={peopleOpen}
               onClick={() => setPeopleOpen((o) => !o)}
-              className="flex max-w-full items-center gap-1 text-[12.5px] text-fg-muted hover:text-fg"
+              className="flex max-w-full items-center gap-1 text-[12.5px] text-fg-muted hover:text-fg mobile:min-h-6 mobile:text-[13px]"
             >
               <span className="truncate">
                 {toNames.length ? (
@@ -624,7 +624,7 @@ function ThreadView({
           const el = e.currentTarget;
           pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
         }}
-        className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-6 mobile:fold:px-4"
       >
         <div className="mx-auto flex max-w-[760px] flex-col gap-3">
           {items.map((item) =>
@@ -653,7 +653,7 @@ function ThreadView({
                       <button
                         type="button"
                         onClick={() => onWrite(item.messages[0].sender.id)}
-                        className="text-fg-subtle opacity-0 transition-opacity group-hover/run:opacity-100 hover:text-accent-soft-fg [@media(hover:none)]:opacity-100 focus-visible:opacity-100"
+                        className="text-fg-subtle opacity-0 transition-opacity group-hover/run:opacity-100 hover:text-accent-soft-fg [@media(hover:none)]:opacity-100 focus-visible:opacity-100 mobile:-my-2 mobile:py-2 mobile:opacity-100"
                       >
                         Skriv privat
                       </button>
@@ -707,7 +707,7 @@ function ThreadView({
       </div>
 
       {/* Reply */}
-      <div className="border-t border-border bg-bg px-3 pt-2.5 pb-3 sm:px-6">
+      <div className="border-t border-border bg-bg px-3 pt-2.5 pb-3 sm:px-6 mobile:pb-2 mobile:fold:px-4">
         <div className="mx-auto max-w-[760px]">
           {canReply ? (
             <>
@@ -742,7 +742,7 @@ function ThreadView({
                       send();
                     }
                   }}
-                  className="max-h-[180px] min-h-[24px] flex-1 resize-none self-center bg-transparent py-1 text-[14px] leading-relaxed text-fg outline-none placeholder:text-fg-subtle disabled:opacity-60"
+                  className="max-h-[180px] min-h-[24px] flex-1 resize-none self-center bg-transparent py-1 text-[14px] leading-relaxed text-fg outline-none placeholder:text-fg-subtle disabled:opacity-60 mobile:text-base"
                 />
                 <Button
                   variant="ghost"
@@ -769,7 +769,7 @@ function ThreadView({
                   <ArrowUp strokeWidth={2.4} />
                 </Button>
               </div>
-              <p className="mt-1.5 hidden px-1 text-[11.5px] text-fg-subtle sm:block">Enter sender · Shift+Enter giver ny linje</p>
+              <p className="mt-1.5 hidden px-1 text-[11.5px] text-fg-subtle sm:block mobile:hidden">Enter sender · Shift+Enter giver ny linje</p>
             </>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-2 py-1 text-[13px] text-fg-muted">

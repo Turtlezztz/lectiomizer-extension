@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar icon for notifications (Android draws only its alpha). Not used until
+     capacitor.config.ts names it: plugins.LocalNotifications.smallIcon = "ic_stat_lectiomizer". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- The mark from docs/logo.svg, its 64 x 70 box scaled to 20dp high and centred. -->
+    <group
+        android:scaleX="0.2857"
+        android:scaleY="0.2857"
+        android:translateX="-7.43"
+        android:translateY="-5.43">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M36,34 a8,8,0,0,1,16,0 v46 h40 a8,8,0,0,1,0,16 H44 a8,8,0,0,1,-8,-8 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M70,26 h14 a8,8,0,0,1,8,8 v14 a8,8,0,0,1,-8,8 h-14 a8,8,0,0,1,-8,-8 v-14 a8,8,0,0,1,8,-8 Z" />
+        <path
+            android:fillAlpha="0.6"
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M67.5,61 h19 a5.5,5.5,0,0,1,0,11 h-19 a5.5,5.5,0,0,1,0,-11 Z" />
+    </group>
+</vector>

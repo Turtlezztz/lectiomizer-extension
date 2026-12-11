@@ -7,8 +7,10 @@
 // the settings page says so.
 import { loadAccount, saveAccount } from './account';
 import { checkBaseUrl, keyHint, listKeyModels, providerOf } from './completions';
+import { extApi } from '../storage';
 
-const api = () => (globalThis as any).browser ?? (globalThis as any).chrome;
+// The extension API; in the phone app the parts used here (storage.local, permissions), see mobile-ext.ts.
+const api = () => extApi;
 
 const SECRET = 'chatApiKey';
 

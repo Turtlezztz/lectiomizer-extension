@@ -3,6 +3,8 @@
 // server hashes them at once. On by default, but nothing is sent until the
 // browser has granted the host permission, which is asked for in a click.
 import { extApi, isExtension } from './storage';
+import { http } from './http';
+import { isMobile } from './platform';
 import { turnstileToken } from './turnstile';
 import { VOTES_API, VOTES_ORIGINS } from './votes-host';
 
@@ -64,7 +66,7 @@ export const validIds = (ids: Partial<VoteIds>): ids is VoteIds => /^\d{1,6}$/.t
 
 const request = (method: 'PUT' | 'POST', path: string, body: object, headers: Record<string, string> = {}) =>
   // ?hidden=1: this version understands score: null (older ones get 0 instead).
-  fetch(`${VOTES_API}${path}?hidden=1`, {
+  http(`${VOTES_API}${path}?hidden=1`, {
     method,
     headers: { 'Content-Type': 'application/json', 'X-Lectiomizer-Key': CLIENT_KEY, ...headers },
     body: JSON.stringify(body),
@@ -114,10 +116,13 @@ let pendingSession: Promise<string | null> | null = null;
 function getSession(): Promise<string | null> {
   if (session && session.expiresAt - Date.now() > 60_000) return Promise.resolve(session.value);
   if (typeof document === 'undefined') return Promise.resolve(null);
+  // The verify page only hands its token to an extension page (website/verify.html), so the
+  // phone app would wait for nothing. It votes without a session; the server decides.
+  if (isMobile) return Promise.resolve(null);
   return (pendingSession ??= (async () => {
     try {
       const token = await turnstileToken();
-      const response = await fetch(`${VOTES_API}/v1/session`, {
+      const response = await http(`${VOTES_API}/v1/session`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Lectiomizer-Key': CLIENT_KEY },
         body: JSON.stringify({ token }),

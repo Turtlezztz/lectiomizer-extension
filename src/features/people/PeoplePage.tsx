@@ -17,6 +17,7 @@ import { usePersonPhoto, useSeen } from './photos';
 import { cn } from '@/lib/cn';
 import { TeacherVotes } from './TeacherVotes';
 import { useTeacherTallies } from './votes';
+import { isMobile } from '@/lib/platform';
 
 type Kind = 'elev' | 'laerer';
 
@@ -129,7 +130,8 @@ function PeopleList({ kind, entries }: { kind: Kind; entries: DirectoryEntry[] }
         <div className="relative min-w-52 flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle" />
           <Input
-            autoFocus
+            // Not in the phone app: focus would raise the keyboard over the list.
+            autoFocus={!isMobile}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -234,25 +236,25 @@ function PersonRow({ entry, route, kind, starred, onStar }: { entry: DirectoryEn
         aria-label={starred ? `Fjern ${entry.name} fra favoritter` : `Føj ${entry.name} til favoritter`}
         title={starred ? 'Fjern fra favoritter' : 'Føj til favoritter'}
         className={cn(
-          'absolute top-1/2 z-10 flex size-7 -translate-y-1/2 items-center justify-center rounded-md transition-opacity hover:bg-surface-3 focus-visible:opacity-100',
+          'absolute top-1/2 z-10 flex size-7 -translate-y-1/2 items-center justify-center rounded-md transition-opacity hover:bg-surface-3 focus-visible:opacity-100 mobile:size-10',
           // Teachers: left of the 👍/👎, which take the chevron's place.
-          teacher ? 'right-[6.25rem]' : 'right-9',
-          starred ? 'text-warning opacity-100' : 'text-fg-subtle opacity-0 group-hover/row:opacity-100',
+          teacher ? 'right-[6.25rem]' : 'right-9 mobile:right-8',
+          starred ? 'text-warning opacity-100' : 'text-fg-subtle opacity-0 group-hover/row:opacity-100 mobile:opacity-100',
         )}
       >
         <Star className={cn('size-4', starred && 'fill-current')} />
       </button>
-      <Link to={route} className="group flex items-center gap-3 py-2.5 pr-4 pl-4 transition-colors hover:bg-surface-2/70">
+      <Link to={route} className="group flex items-center gap-3 py-2.5 pr-4 pl-4 transition-colors hover:bg-surface-2/70 mobile:min-h-14 mobile:active:bg-surface-2/70">
         <Avatar name={entry.name} src={photo} size={36} />
-        <div className={cn('min-w-0 flex-1', teacher ? 'pr-28' : 'pr-7')}>
-          <div className="truncate text-[13.5px] font-medium text-fg">{entry.name}</div>
+        <div className={cn('min-w-0 flex-1', teacher ? 'pr-28' : 'pr-7 mobile:pr-10')}>
+          <div className="truncate text-[13.5px] font-medium text-fg mobile:text-[15px]">{entry.name}</div>
           {entry.code && (
             <div className="truncate text-[12px] text-fg-subtle tabular-nums">
               {kind === 'elev' ? `${entry.code}${entry.number ? ` · nr. ${entry.number}` : ''}` : entry.code}
             </div>
           )}
         </div>
-        {!teacher && <ChevronRight className="size-4 shrink-0 text-fg-subtle opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" />}
+        {!teacher && <ChevronRight className="size-4 shrink-0 text-fg-subtle opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100 mobile:opacity-100" />}
       </Link>
     </li>
   );

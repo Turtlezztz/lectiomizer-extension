@@ -66,14 +66,14 @@ export function PhotoViewer({ open, onOpenChange, src, name }: { open: boolean; 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm animate-in" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm animate-fade" />
         <Dialog.Content
           aria-describedby={undefined}
           onClick={(e) => (e.stopPropagation(), onOpenChange(false))}
-          className="fixed inset-0 z-50 flex cursor-zoom-out flex-col items-center justify-center gap-3 p-4 outline-none sm:p-8"
+          className="fixed inset-0 z-50 flex cursor-zoom-out flex-col items-center justify-center gap-3 p-4 outline-none sm:p-8 mobile:pt-[calc(var(--chrome-top)+1rem)] mobile:pb-[calc(var(--chrome-bottom)+1rem)]"
         >
           {photo.src ? (
-            <img src={photo.src} alt={name ? `Billede af ${name}` : ''} className="h-[min(70vh,480px)] w-auto max-w-[92vw] rounded-2xl bg-surface-3 object-contain shadow-pop animate-pop" />
+            <img src={photo.src} alt={name ? `Billede af ${name}` : ''} className="h-[min(70vh,480px)] w-auto max-w-[92vw] rounded-2xl bg-surface-3 object-contain shadow-pop animate-pop mobile:h-[min(calc(var(--page-height)-7rem),480px)]" />
           ) : (
             <div className={cn('flex aspect-[3/4] h-[min(70vh,480px)] max-w-[92vw] items-center justify-center rounded-2xl bg-white/10 text-[13px] text-white/80', !photo.failed && 'animate-pulse')}>
               {photo.failed && 'Billedet kunne ikke hentes'}
@@ -82,7 +82,7 @@ export function PhotoViewer({ open, onOpenChange, src, name }: { open: boolean; 
           <Dialog.Title className={cn('max-w-[92vw] truncate text-[15px] font-semibold text-white', !name && 'sr-only')}>{name || 'Billede'}</Dialog.Title>
           <Dialog.Close
             aria-label="Luk"
-            className="absolute top-3 right-3 flex size-9 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-white"
+            className="absolute top-3 right-3 flex size-9 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-white mobile:top-[calc(var(--chrome-top)+0.75rem)] mobile:size-11"
           >
             <X className="size-5" />
           </Dialog.Close>

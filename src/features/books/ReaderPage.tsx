@@ -240,7 +240,9 @@ export default function ReaderPage() {
 
   return (
     <div className="flex min-h-full">
-      <aside className="sticky top-0 hidden h-dvh w-[300px] shrink-0 flex-col border-r border-border bg-surface-2/40 lg:flex">
+      {/* The contents sit beside the page from lg up, and on a foldable's inner screen in landscape
+          (`mobile:md:`); otherwise they are a drawer. */}
+      <aside className="sticky top-0 hidden h-dvh w-[300px] shrink-0 flex-col border-r border-border bg-surface-2/40 lg:flex mobile:top-[var(--chrome-top)] mobile:h-[var(--page-height)] mobile:md:flex">
         <div className="border-b border-border px-4 py-3">
           <BackLink />
         </div>
@@ -248,9 +250,9 @@ export default function ReaderPage() {
       </aside>
 
       {drawer && (
-        <div className="fixed inset-0 z-40 lg:hidden">
+        <div className="fixed inset-0 z-40 lg:hidden mobile:md:hidden">
           <div className="absolute inset-0 bg-black/30 animate-in" onClick={() => setDrawer(false)} />
-          <div className="absolute inset-y-0 left-0 flex w-[min(340px,90vw)] flex-col bg-surface shadow-pop animate-in">
+          <div className="absolute inset-y-0 left-0 flex w-[min(340px,90vw)] flex-col bg-surface shadow-pop animate-in mobile:pt-[var(--chrome-top)] mobile:pb-[var(--chrome-bottom)] mobile:pl-[env(safe-area-inset-left)]">
             <div className="flex h-12 items-center justify-between border-b border-border pr-2 pl-4">
               <span className="truncate text-sm font-semibold text-fg">{book.data?.title}</span>
               <CloseButton label="Luk" onClick={() => setDrawer(false)} />
@@ -263,17 +265,17 @@ export default function ReaderPage() {
       <div className="min-w-0 flex-1">
         <div className="mx-auto w-full px-4 py-6 sm:px-8 sm:py-8" style={{ maxWidth: `calc(${WIDTH[settings.width]} + 4rem)` }}>
           <div className="mb-5 flex flex-wrap items-center gap-1.5">
-            <div className="lg:hidden">
+            <div className="lg:hidden mobile:md:hidden">
               <BackLink />
             </div>
-            <Button variant="secondary" size="sm" className="lg:hidden" onClick={() => openPanel('toc')}>
+            <Button variant="secondary" size="sm" className="lg:hidden mobile:md:hidden" onClick={() => openPanel('toc')}>
               <ListTree /> Indhold
             </Button>
-            <Button variant="secondary" size="icon-sm" className="lg:hidden" aria-label="Søg i bogen" onClick={() => openPanel('search')}>
+            <Button variant="secondary" size="icon-sm" className="lg:hidden mobile:md:hidden" aria-label="Søg i bogen" onClick={() => openPanel('search')}>
               <Search />
             </Button>
-            <div className="min-w-0 flex-1 truncate text-[13px] text-fg-muted max-lg:hidden">{book.data?.title}</div>
-            <span className="flex-1 lg:hidden" />
+            <div className="min-w-0 flex-1 truncate text-[13px] text-fg-muted max-lg:hidden mobile:md:block">{book.data?.title}</div>
+            <span className="flex-1 lg:hidden mobile:md:hidden" />
             <SettingsMenu settings={settings} change={change} voices={speech.voices} speech={speech} onRead={() => speech.start()} />
             <Button variant="ghost" size="sm" onClick={() => toggle(host)} aria-pressed={favorite} aria-label={favorite ? 'Fjern fra favoritter' : 'Gør til favorit'} className={cn(favorite && 'text-warning hover:text-warning')}>
               <Star className={cn(favorite && 'fill-current')} /> <span className="max-sm:hidden">{favorite ? 'Favorit' : 'Gør til favorit'}</span>
@@ -381,7 +383,7 @@ export default function ReaderPage() {
 
 function BackLink() {
   return (
-    <Link to="/books" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-fg-muted hover:text-fg">
+    <Link to="/books" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-fg-muted hover:text-fg mobile:min-h-10 mobile:pr-2 mobile:text-[14.5px]">
       <ArrowLeft className="size-4" /> Bøger
     </Link>
   );

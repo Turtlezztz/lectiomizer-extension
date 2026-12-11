@@ -7,7 +7,12 @@
 // and catches the tab's navigation to the loopback callback (the `tabs`
 // permission lets us see it), or, as a last resort, an address the student
 // pastes in.
+//
+// The phone app has no background and no tabs: the same code runs in the app, the
+// sign-in is shown in its in-app browser and the callback is caught there
+// (signInThrough, called from src/mobile/service.ts).
 import { loadAccount, saveAccount, hasChatPermissions } from './account';
+import { extApi } from '../storage';
 import {
   PLAN_SCOPE,
   ChatGPTError,
@@ -25,7 +30,8 @@ import {
   verifyIdToken,
 } from './openai.js';
 
-const api = () => (globalThis as any).browser ?? (globalThis as any).chrome;
+// The extension API; in the phone app the parts used here (storage.local, storage.session), see mobile-ext.ts.
+const api = () => extApi;
 
 // The registration (issued client id, identity, refresh and id token) persists
 // so the student stays signed in; the hour-long access token stays in session storage.
@@ -73,8 +79,8 @@ async function loadAttempts(): Promise<Record<string, Attempt>> {
 }
 const saveAttempts = (attempts: Record<string, Attempt>) => api().storage.session.set({ [PENDING]: attempts });
 
-/** Opens OpenAI's sign-in in a new tab. `consent` asks again for the plan after the student declined it. */
-export async function startSignIn({ openerTabId = null, consent = false }: { openerTabId?: number | null; consent?: boolean } = {}) {
+/** A new attempt and the address at OpenAI that starts it, or why it can't start. */
+async function begin({ openerTabId = null, consent = false }: { openerTabId?: number | null; consent?: boolean }): Promise<{ attempt: Attempt; href: string } | { ok: false; message: string }> {
   if (!(await hasChatPermissions())) return { ok: false, message: 'Giv Lectiomizer lov til at kontakte ChatGPT først.' };
   const registration = await loadRegistration();
   const verifier = randomToken(48);
@@ -103,10 +109,37 @@ export async function startSignIn({ openerTabId = null, consent = false }: { ope
   if (consent) url.searchParams.set('prompt', 'consent');
   await saveAttempts({ ...(await loadAttempts()), [attempt.state]: attempt });
   await saveAccount({ pending: true, message: '' });
-  const tab = await api().tabs.create({ url: url.href, ...(openerTabId != null ? { openerTabId } : {}) });
+  return { attempt, href: url.href };
+}
+
+/** Opens OpenAI's sign-in in a new tab. `consent` asks again for the plan after the student declined it. */
+export async function startSignIn({ openerTabId = null, consent = false }: { openerTabId?: number | null; consent?: boolean } = {}) {
+  const begun = await begin({ openerTabId, consent });
+  if ('ok' in begun) return begun;
+  const { attempt, href } = begun;
+  const tab = await api().tabs.create({ url: href, ...(openerTabId != null ? { openerTabId } : {}) });
   const attempts = await loadAttempts();
   if (attempts[attempt.state]) await saveAttempts({ ...attempts, [attempt.state]: { ...attempts[attempt.state], tabId: tab.id } });
   return { ok: true, started: true };
+}
+
+/**
+ * The phone app's sign-in. `show` presents OpenAI's page and resolves with the loopback
+ * callback address the page was sent to (nothing listens there; the in-app browser stops
+ * at it), or null when the student closed the page first.
+ */
+export async function signInThrough(show: (href: string, redirectUri: string) => Promise<string | null>, { consent = false } = {}) {
+  const begun = await begin({ consent });
+  if ('ok' in begun) return begun;
+  const callback = await show(begun.href, begun.attempt.redirectUri).catch(() => null);
+  const attempt = callback ? await claim(callback) : null;
+  if (attempt) return finishSignIn(callback!, attempt);
+  // Closed without signing in (or cancelled meanwhile): this attempt is over.
+  const attempts = await loadAttempts();
+  delete attempts[begun.attempt.state];
+  await saveAttempts(attempts);
+  if (!Object.keys(attempts).length) await saveAccount({ pending: false });
+  return { ok: false, message: '' };
 }
 
 export async function cancelSignIn() {

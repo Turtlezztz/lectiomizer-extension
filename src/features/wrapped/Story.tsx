@@ -143,7 +143,7 @@ export function Story({ slides, onClose, label }: { slides: Slide[]; onClose: ()
       >
         <Blobs theme={theme} />
 
-        <div className="absolute inset-x-0 top-0 z-20 px-3 pt-3">
+        <div className="absolute inset-x-0 top-0 z-20 px-3 pt-3 mobile:max-sm:pt-[calc(env(safe-area-inset-top)+0.75rem)]">
           <div className="flex gap-1">
             {slides.map((s, i) => (
               <div key={s.id} className="h-[3px] flex-1 overflow-hidden rounded-full" style={{ background: `color-mix(in srgb, ${theme.fg} 28%, transparent)` }}>
@@ -155,22 +155,22 @@ export function Story({ slides, onClose, label }: { slides: Slide[]; onClose: ()
               </div>
             ))}
           </div>
-          <div className="mt-2.5 flex items-center justify-between">
+          <div className="mt-2.5 flex items-center justify-between mobile:mt-1">
             <p className="text-[12px] font-semibold tracking-[0.02em] opacity-80">Lectio Wrapped</p>
             <div className="flex items-center gap-1">
               {!!duration && !last && (
-                <button type="button" onClick={() => setPaused((p) => !p)} aria-label={paused ? 'Fortsæt' : 'Pause'} className="flex size-8 items-center justify-center rounded-full transition hover:bg-black/10">
+                <button type="button" onClick={() => setPaused((p) => !p)} aria-label={paused ? 'Fortsæt' : 'Pause'} className="flex size-8 items-center justify-center rounded-full transition hover:bg-black/10 mobile:size-11">
                   {paused ? <Play className="size-4" /> : <Pause className="size-4" />}
                 </button>
               )}
-              <button type="button" onClick={onClose} aria-label="Luk" className="flex size-8 items-center justify-center rounded-full transition hover:bg-black/10">
+              <button type="button" onClick={onClose} aria-label="Luk" className="flex size-8 items-center justify-center rounded-full transition hover:bg-black/10 mobile:size-11">
                 <X className="size-5" />
               </button>
             </div>
           </div>
         </div>
 
-        <div key={slide.id} className="relative z-10 flex h-full flex-col overflow-y-auto px-7 pt-[72px] pb-6 [scrollbar-width:none] sm:pb-10" aria-live="polite">
+        <div key={slide.id} className="relative z-10 flex h-full flex-col overflow-y-auto px-7 pt-[72px] pb-6 [scrollbar-width:none] sm:pb-10 mobile:max-sm:pt-[calc(env(safe-area-inset-top)+76px)] mobile:max-sm:pb-[calc(env(safe-area-inset-bottom)+1.5rem)]" aria-live="polite">
           {slide.content}
         </div>
       </div>

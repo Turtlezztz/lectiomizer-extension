@@ -3,6 +3,7 @@
 // downloads the text. Reuses the Google sync's event mapping (events.js), so
 // both calendars read the same.
 import { TIME_ZONE, deadlineToEvent, lessonToEvent } from '@/lib/sync/events.js';
+import { saveFile } from '@/components/save-file';
 
 export interface IcsLesson {
   id: string;
@@ -146,14 +147,7 @@ export function buildIcs({ lessons, deadlines = [], now = new Date(), name = 'Le
   return lines.map(foldLine).join('\r\n') + '\r\n';
 }
 
-/** Offers the text as a file download. */
-export function downloadText(text: string, filename: string, type = 'text/calendar;charset=utf-8') {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+/** Offers the text as a file: a download, or the share sheet in the phone app. */
+export function downloadText(text: string, filename: string, type = 'text/calendar;charset=utf-8'): Promise<void> {
+  return saveFile(new Blob([text], { type }), filename);
 }

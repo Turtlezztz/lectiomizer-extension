@@ -2,6 +2,7 @@
 // sync preferences and Google Calendar status. Live-updates via storage events.
 import { useEffect, useState } from 'react';
 import { extApi, getItem, isExtension, onItemChange } from '../storage';
+import { isMobile, platformHost } from '../platform';
 import { CALENDAR_STATUS_KEY, HISTORY_KEY, SYNC_DEFAULTS, SYNC_KEY, savePrefs, type AccountState, type CalendarStatus, type History, type Notice, type SyncPrefs } from './store';
 
 function useStored<T>(key: string, fallback: T): T {
@@ -21,6 +22,9 @@ function useStored<T>(key: string, fallback: T): T {
 
 /** Talk to the background script. Outside the extension (dev) it explains why nothing happens. */
 export async function send<T = { ok: boolean; message?: string }>(message: Record<string, unknown>): Promise<T> {
+  // The phone app has no background script: its own service answers the same messages (src/mobile/service.ts).
+  const host = isMobile ? platformHost() : null;
+  if (host) return host.send(message) as Promise<T>;
   if (!isExtension) return { ok: false, message: 'Virker kun når Lectiomizer kører som udvidelse.' } as T;
   return extApi.runtime.sendMessage(message);
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { FlaskConical, RotateCcw, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { isMobile } from '@/lib/platform';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { GradeChip } from './GradeChip';
@@ -109,7 +110,7 @@ export function SimBar({ source, items = source.items, lineChanges = 0, override
   const label = source.kind === 'diploma' ? 'Eksamenssnit' : 'Standpunktssnit';
 
   return (
-    <section aria-label="Hvad nu hvis" className="sticky bottom-3 z-10 rounded-2xl border border-border bg-surface px-4 py-3 shadow-pop">
+    <section aria-label="Hvad nu hvis" className="sticky bottom-3 z-10 rounded-2xl border border-border bg-surface px-4 py-3 shadow-pop mobile:bottom-[calc(var(--chrome-bottom)+0.75rem)]">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <p className="flex items-center gap-2 text-[13px] font-semibold text-fg">
           <FlaskConical className="size-4 text-accent" /> Hvad nu hvis
@@ -127,7 +128,7 @@ export function SimBar({ source, items = source.items, lineChanges = 0, override
               inputMode="decimal"
               placeholder="fx 10,0"
               title={source.bonus != null ? 'Sammenlignes med snittet med bonus' : undefined}
-              className="h-7 w-[4.5rem] px-2 text-center text-[13px] tabular-nums"
+              className="h-7 w-[4.5rem] px-2 text-center text-[13px] tabular-nums mobile:h-10 mobile:w-20"
             />
           </label>
           {text && <p aria-live="polite" className="min-w-0 text-[12.5px] leading-snug text-fg">{text}</p>}
@@ -139,7 +140,7 @@ export function SimBar({ source, items = source.items, lineChanges = 0, override
       </div>
       {!changed && (
         <p className="mt-2 text-[12px] text-fg-subtle">
-          Klik på en karakter i {source.kind === 'diploma' ? 'beviset' : 'tabellen'} for at ændre eller udfylde den{source.kind === 'diploma' ? ', og tilføj de fag, der mangler, under beviset' : ''}. Gemmes kun på denne enhed.
+          {isMobile ? 'Tryk' : 'Klik'} på en karakter i {source.kind === 'diploma' ? 'beviset' : 'tabellen'} for at ændre eller udfylde den{source.kind === 'diploma' ? ', og tilføj de fag, der mangler, under beviset' : ''}. Gemmes kun på denne enhed.
         </p>
       )}
     </section>

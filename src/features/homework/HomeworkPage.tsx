@@ -15,6 +15,7 @@ import { readActivity } from '@/lib/lectio/readers/activity.js';
 import { dayDiff, fmtLongDate, fmtTime } from '@/lib/format';
 import { subjectColor } from '@/lib/subjects';
 import { cn } from '@/lib/cn';
+import { isMobile } from '@/lib/platform';
 import { SmartLink } from '@/features/home/SmartLink';
 import { absidFromHref, activityPath, type ActivityData } from '@/features/lesson/lesson-utils';
 import { detailSections } from '@/features/schedule/lessons';
@@ -73,9 +74,9 @@ export default function HomeworkPage() {
             <Button variant="ghost" size="sm" onClick={() => setAdding(true)} disabled={!todos.ready}>
               <Plus /> Ny to-do
             </Button>
-            <Button variant="ghost" size="sm" asChild>
+            <Button variant="ghost" size={isMobile ? 'icon' : 'sm'} asChild aria-label="Åbn i Lectio">
               <a href={lectioUrl} target="_blank" rel="noreferrer">
-                <ExternalLink /> Åbn i Lectio
+                <ExternalLink /> {!isMobile && 'Åbn i Lectio'}
               </a>
             </Button>
           </>
@@ -93,7 +94,7 @@ export default function HomeworkPage() {
           <ErrorState error={error} onRetry={() => refetch()} href={lectioUrl} />
         </Card>
       ) : shown.length ? (
-        <div className="space-y-7">
+        <div className={isMobile ? 'space-y-5' : 'space-y-7'}>
           {shown.map((day) => (
             <DaySection key={day.key || 'undated'} day={day} now={now} ticks={ticks} todos={todos} />
           ))}
@@ -122,7 +123,7 @@ function DaySection({ day, now, ticks, todos }: { day: PlanDay; now: Date; ticks
         {day.date ? capitalize(fmtLongDate(day.date)) : 'Uden dato'}
         {when && <span className={cn('font-normal', diff! <= 1 ? 'text-warning-soft-fg' : 'text-fg-subtle')}>{when}</span>}
       </h2>
-      <div className="space-y-3">
+      <div className={isMobile ? 'space-y-2' : 'space-y-3'}>
         {day.rows.map((row, i) => {
           const key = homeworkKey(row.lesson.href, row.start);
           return <LessonCard key={(row.lesson.href || '') + i} row={row} done={ticks.isDone(key)} onToggle={key ? () => ticks.toggle(key, row.start) : undefined} />;
@@ -143,17 +144,80 @@ function DaySection({ day, now, ticks, todos }: { day: PlanDay; now: Date; ticks
 
 function TodoRow({ todo, todos }: { todo: Todo; todos: Todos }) {
   return (
-    <li className="group flex items-center gap-3 py-2.5 pr-2 pl-4 sm:pl-5">
+    <li className="group flex items-center gap-3 py-2.5 pr-2 pl-4 sm:pl-5 mobile:min-h-12 mobile:py-1">
       <CheckButton checked={todo.done} onChange={() => todos.toggle(todo.id)} label={todo.text} />
-      <span className={cn('min-w-0 flex-1 text-[14px] break-words', todo.done ? 'text-fg-subtle line-through' : 'text-fg')}>{todo.text}</span>
-      <Button variant="ghost" size="icon-sm" aria-label={`Slet ${todo.text}`} onClick={() => todos.remove(todo.id)} className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+      <span className={cn('min-w-0 flex-1 text-[14px] break-words mobile:text-[15px]', todo.done ? 'text-fg-subtle line-through' : 'text-fg')}>{todo.text}</span>
+      <Button variant="ghost" size="icon-sm" aria-label={`Slet ${todo.text}`} onClick={() => todos.remove(todo.id)} className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 mobile:opacity-100">
         <X />
       </Button>
     </li>
   );
 }
 
+/** An element's text with a space where each block (paragraph, heading, list item …) ends; textContent runs them together. */
+function spacedText(node: Element): string {
+  const copy = node.cloneNode(true) as Element;
+  for (const el of copy.querySelectorAll('p, div, li, h1, h2, h3, h4, h5, h6, br, td, th, tr, blockquote')) el.after(' ');
+  return copy.textContent || '';
+}
+
+/** The homework's text as one plain line:the lesson's own page when it has loaded, else the overview's headings. */
+function useHomeworkPreview(row: HomeworkRow, absid: string | null, load: boolean) {
+  const query = useLectioPage(load && absid ? activityPath(absid) : null, readActivity);
+  const activity = (query.data as Loaded<ActivityData> | undefined)?.data;
+  const blocks = activity?.sections.filter((s) => /lekti/i.test(s.title)).flatMap((s) => s.items) ?? [];
+  const plain = (text: string | null | undefined) => (text || '').replace(/\s+/g, ' ').trim();
+  const text = blocks.length ? plain(blocks.map((b) => spacedText(b.node)).join(' ')) : plain(row.items.map((i) => i.title).join(' · '));
+  const note = plain(activity?.note || row.note || detailSections(row.details).note);
+  return { text, note };
+}
+
+/**
+ * The phone's Lektier: the module and a couple of lines of what is for it.
+ * The whole card opens the module, where the full text is.
+ */
+function CompactLessonCard({ row, done, onToggle }: { row: HomeworkRow; done: boolean; onToggle?: () => void }) {
+  const { lesson, start, end } = row;
+  const color = subjectColor(lesson.holds[0] || lesson.title || '');
+  const title = lesson.title || lesson.holds.map((h) => activeSubjectName(h) || h).join(', ') || 'Modul';
+  const hold = lesson.holds.length === 1 && lesson.holds[0] !== title ? lesson.holds[0] : '';
+  const cancelled = lesson.status === 'cancelled';
+  const preview = useHomeworkPreview(row, absidFromHref(lesson.href), !done);
+  const meta = [start && end ? `${fmtTime(start)}–${fmtTime(end)}` : '', lesson.room].filter(Boolean).join(' · ');
+  return (
+    <Card className={cn('relative overflow-hidden transition-opacity', done && 'opacity-60')}>
+      <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ background: color.bar }} />
+      <div className="flex items-start gap-3 py-3 pr-2 pl-4">
+        {onToggle && <CheckButton checked={done} onChange={onToggle} label={`Lektier til ${title}`} className="mt-0.5" />}
+        <SmartLink href={lesson.href} className="flex min-w-0 flex-1 items-start gap-2 active:opacity-70">
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-2">
+              <span className={cn('min-w-0 truncate text-[15px] font-semibold tracking-[-0.01em] text-fg', (cancelled || done) && 'line-through')}>{title}</span>
+              {cancelled && <Badge tone="danger">Aflyst</Badge>}
+              {lesson.status === 'changed' && <Badge tone="warning">Ændret</Badge>}
+            </span>
+            {(hold || meta) && <span className="mt-0.5 block truncate text-[12.5px] text-fg-muted tabular-nums">{[hold, meta].filter(Boolean).join(' · ')}</span>}
+            {!done && preview.text && <span className="mt-1.5 line-clamp-2 text-[13.5px] leading-snug text-fg">{preview.text}</span>}
+            {!done && preview.note && (
+              <span className="mt-1.5 flex gap-1.5 text-[13px] text-fg-muted">
+                <StickyNote className="mt-0.5 size-3.5 shrink-0 text-warning-soft-fg" />
+                <span className="line-clamp-1">{preview.note}</span>
+              </span>
+            )}
+          </span>
+          <ChevronRight className="size-4 shrink-0 self-center text-fg-subtle" />
+        </SmartLink>
+      </div>
+    </Card>
+  );
+}
+
 function LessonCard({ row, done, onToggle }: { row: HomeworkRow; done: boolean; onToggle?: () => void }) {
+  if (isMobile) return <CompactLessonCard row={row} done={done} onToggle={onToggle} />;
+  return <FullLessonCard row={row} done={done} onToggle={onToggle} />;
+}
+
+function FullLessonCard({ row, done, onToggle }: { row: HomeworkRow; done: boolean; onToggle?: () => void }) {
   const { lesson, start, end } = row;
   const absid = absidFromHref(lesson.href);
   const color = subjectColor(lesson.holds[0] || lesson.title || '');
