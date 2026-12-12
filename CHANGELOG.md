@@ -5,6 +5,12 @@ Det, eleverne ser i "Nyt i Lectiomizer" efter en opdatering (src/features/whatsn
 hvad de kan nu, som de ikke kunne før, én linje pr. punkt. Udelad ting, de ikke mærker (hjemmesiden,
 serveren, refaktorering, tests).
 
+## 2.4.1
+
+- Dialoger, menuer og paneler åbner og lukker mere glidende, og knapper og kontakter reagerer tydeligere, når du trykker.
+- Når du krydser en lektie af, popper fluebenet frem med en lille animation.
+- Små rettelser og forbedringer.
+
 ## 2.4.0
 
 - Lectio Wrapped er nu en historie, du kan bladre igennem, med flere sjove tal om dit skoleår – og den dukker selv op på forsiden i maj.
