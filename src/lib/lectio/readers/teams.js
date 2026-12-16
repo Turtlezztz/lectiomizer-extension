@@ -129,7 +129,7 @@ export function readTeamMembers(doc) {
       (link.kind === 'laerer' ? teachers : students).push(member);
     }
   }
-  return { title: readTeamTitle(doc), isGroup: isGroupPage(doc), teachers, students };
+  return { title: readTeamTitle(doc), isGroup: isGroupPage(doc), holdId: readHoldId(doc), teachers, students };
 }
 
 /** Ugens nummer "2026-51" → { year: 2026, week: 51 }. */
@@ -190,4 +190,109 @@ export function readTeamActivities(doc) {
     });
   }
   return { mode, modes, modeField: select?.getAttribute('name') || '', rows };
+}
+
+/**
+ * The hold's own id (not the holdelement id): Dokumenter, Bøger and Beskeder are
+ * addressed by it. Read from Lectio's hold tabs (DokumentOversigt.aspx?holdid=…,
+ * BD/HoldReservations.aspx?HoldID=…, beskeder2.aspx?mappeid=…).
+ */
+export function readHoldId(doc) {
+  const links = doc.querySelectorAll('[id$="subnavigator_generic_tr"] a[href], .ls-subnav1 a[href]');
+  for (const a of links) {
+    const url = parse(a.href);
+    if (!url) continue;
+    const path = url.pathname.toLowerCase();
+    const id = (/dokumentoversigt\.aspx$/.test(path) && url.searchParams.get('holdid'))
+      || (/holdreservations\.aspx$/.test(path) && (url.searchParams.get('HoldID') || url.searchParams.get('holdid')))
+      || (/beskeder2\.aspx$/.test(path) && url.searchParams.get('mappeid'));
+    if (id && /^\d+$/.test(id)) return id;
+  }
+  return null;
+}
+
+// "01-11-2024" → "2024-11-01"
+const isoDay = value => {
+  const m = (value || '').match(/(\d{1,2})-(\d{1,2})-(\d{4})/);
+  return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null;
+};
+
+/** Number in Danish notation ("10,00", "-38,1%") or null when empty. */
+const num = value => {
+  const t = (value || '').replace(/\s|%/g, '').replace(',', '.');
+  return t && !Number.isNaN(+t) ? +t : null;
+};
+
+/**
+ * Holdets forløb (studieplan/forloebsliste.aspx?holdelementid=…):
+ * [{ id, title, href, start, end, estimate, modules }], dates as "YYYY-MM-DD".
+ */
+export function readPhaseList(doc) {
+  const table = doc.querySelector('table[id$="forloebGV"]');
+  if (!table) {
+    if (!doc.querySelector('#contenttable, [id$="titlelbl"]')) throw new ReaderError('Fandt ikke holdets forløb');
+    return [];
+  }
+  const out = [];
+  for (const row of Array.from(table.rows)) {
+    const link = row.querySelector('a[href*="phaseid" i]');
+    if (!link) continue;
+    const cells = Array.from(row.cells);
+    const [from, to] = text(cells[1]).split(/\s+-\s+/);
+    let id = '';
+    try { id = new URL(link.href).searchParams.get('phaseid') || ''; } catch { /* keep empty */ }
+    out.push({ id, title: text(link), href: link.href, start: isoDay(from), end: isoDay(to), estimate: num(text(cells[2])), modules: num(text(cells[3])) });
+  }
+  return out;
+}
+
+/** Holdets materialer (MaterialOverview.aspx?holdelementid=…): [{ title, type, bookDepot, comment }]. */
+export function readMaterials(doc) {
+  const table = doc.querySelector('table[id$="MaterialsStudents"]') || doc.querySelector('[id$="Materiallist_pa"] table');
+  if (!table) {
+    if (!doc.querySelector('[id$="Materiallist_pa"], #contenttable')) throw new ReaderError('Fandt ikke holdets materialer');
+    return [];
+  }
+  const head = Array.from(table.rows).find(r => r.querySelector('th'));
+  const labels = head ? Array.from(head.cells).map(c => text(c).toLowerCase()) : [];
+  const col = (re, fallback) => {
+    const i = labels.findIndex(l => re.test(l));
+    return i >= 0 ? i : fallback;
+  };
+  const [cTitle, cType, cDepot, cComment] = [col(/titel/, 0), col(/type/, 1), col(/bogdepot/, 2), col(/bemærk/, 3)];
+  return Array.from(table.rows).filter(r => r !== head && r.querySelector('td') && !r.querySelector('.noRecord')).map(r => {
+    const cells = Array.from(r.cells);
+    return { title: text(cells[cTitle]), type: text(cells[cType]), bookDepot: /^ja$/i.test(text(cells[cDepot])), comment: text(cells[cComment]) };
+  }).filter(m => m.title);
+}
+
+/**
+ * Modulregnskab (subnav/modulregnskab.aspx?holdelementid=…): the hold's row and one per
+ * teacher, each { name, taught: { held, planned }, other: { held, planned }, total, norm, deviation },
+ * plus Lectio's footnotes.
+ */
+export function readModuleAccount(doc) {
+  const table = doc.querySelector('table[id$="afholdtelektionertbl"]');
+  if (!table) {
+    if (!doc.querySelector('[id$="Modulregnskab_pa"], #contenttable')) throw new ReaderError('Fandt ikke modulregnskabet');
+    return { hold: null, teachers: [], notes: [] };
+  }
+  const rows = Array.from(table.rows).filter(r => !r.querySelector('th') && r.cells.length >= 6).map(r => {
+    const c = Array.from(r.cells).map(cell => text(cell));
+    return {
+      name: c[0],
+      indented: !!r.cells[0].querySelector('.IndentedBlock'),
+      unassigned: !!r.cells[0].querySelector('i'),
+      taught: { held: num(c[1]), planned: num(c[2]) },
+      other: { held: num(c[3]), planned: num(c[4]) },
+      total: num(c[5]),
+      norm: num(c[6]),
+      deviation: num(c[7]),
+    };
+  });
+  const hold = rows.find(r => !r.indented) || null;
+  const teachers = rows.filter(r => r.indented && !r.unassigned).map(({ indented, unassigned, ...r }) => r);
+  const notes = Array.from(table.parentElement?.querySelectorAll('.ls-card-filled li') || []).map(li => text(li)).filter(Boolean);
+  if (hold) { delete hold.indented; delete hold.unassigned; }
+  return { hold, teachers, notes };
 }

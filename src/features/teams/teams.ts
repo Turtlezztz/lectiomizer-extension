@@ -37,6 +37,8 @@ export interface TeamMembers {
   title: string;
   /** The holdelement is a group (Lectio titles it "Gruppen …"). */
   isGroup: boolean;
+  /** The hold's own id (Dokumenter, Bøger, Beskeder use it), when Lectio's hold tabs showed it. */
+  holdId: string | null;
   teachers: TeamMember[];
   students: TeamMember[];
 }

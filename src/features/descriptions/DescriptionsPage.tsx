@@ -146,7 +146,7 @@ function useOwnHoldIds(): Set<string> | null {
   return new Set(groups.flatMap((g) => g.href.match(/holdelementid=(\d+)/i)?.[1] ?? []));
 }
 
-function Description({ description: d }: { description: UvbDescription }) {
+export function Description({ description: d }: { description: UvbDescription }) {
   const own = useOwnHoldIds();
   // This year's hold, if the subject is still running: its schedule adds lessons outside any forløb.
   const current = own ? (d.holds ?? []).find((h) => own.has(h.id)) : undefined;

@@ -6,13 +6,14 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { appRoute } from '@/lib/lectio/paths';
 import { cn } from '@/lib/cn';
+import { useNow } from '@/features/schedule/hooks';
 import { groupByWeek, hasContent, timeState, useTeamActivities, weekSpan, type ActivityItem, type TeamActivity } from './activities';
 
 /** Holdets aktiviteter, week by week. Modules with a title or homework get room; empty ones take one line. */
 export function ActivitiesView({ teamId, lectioHref }: { teamId: string; lectioHref: string }) {
   const { query, setMode, switching, switchError } = useTeamActivities(teamId);
   const data = query.data?.data;
-  const now = new Date();
+  const now = useNow();
 
   if (query.isPending) return <ActivitiesSkeleton />;
   if (query.error || !data)
