@@ -23,9 +23,11 @@ import { compareText } from '@/features/people/directory';
 import { teamMembersPath, teamSchedulePath, useTeamMembers, type Team, type TeamMember } from './teams';
 import { groupMembersPath, groupRoute, type Group } from '@/features/groups/groups';
 import { StudyView } from './StudyView';
+import { ActivitiesView } from './ActivitiesView';
+import { teamActivitiesPath } from './activities';
 
-type Tab = 'skema' | 'deltagere' | 'laesning';
-const TABS: Tab[] = ['skema', 'deltagere', 'laesning'];
+type Tab = 'skema' | 'deltagere' | 'laesning' | 'aktiviteter';
+const TABS: Tab[] = ['skema', 'deltagere', 'laesning', 'aktiviteter'];
 
 /** A hold, or with kind="gruppe" a group: both are holdelements with the same pages. */
 export default function TeamPage({ kind = 'hold' }: { kind?: 'hold' | 'gruppe' }) {
@@ -63,6 +65,7 @@ export default function TeamPage({ kind = 'hold' }: { kind?: 'hold' | 'gruppe' }
   const label = isGroup ? name : subjectLabel;
   const links = isGroup ? [] : subjectLinks;
   const base = teamSchedulePath(id);
+  const lectioPath = tab === 'deltagere' ? membersPath : tab === 'aktiviteter' ? teamActivitiesPath(id) : base;
   const teachers = members.data?.data.teachers ?? [];
   const students = members.data?.data.students ?? [];
 
@@ -79,7 +82,7 @@ export default function TeamPage({ kind = 'hold' }: { kind?: 'hold' | 'gruppe' }
           </Link>
         </Button>
         <Button variant="ghost" size="sm" asChild>
-          <a href={pageUrl(school, tab === 'deltagere' ? membersPath : base)} target="_blank" rel="noreferrer">
+          <a href={pageUrl(school, lectioPath)} target="_blank" rel="noreferrer">
             <ExternalLink /> Åbn i Lectio
           </a>
         </Button>
@@ -147,15 +150,19 @@ export default function TeamPage({ kind = 'hold' }: { kind?: 'hold' | 'gruppe' }
         <Segmented<Tab>
           value={tab}
           onChange={setTab}
+          className="max-w-full overflow-x-auto whitespace-nowrap max-sm:[&>button]:px-2.5"
           options={[
             { value: 'skema', label: 'Skema' },
-            { value: 'deltagere', label: 'Lærere og elever', count: members.data ? teachers.length + students.length : undefined },
+            { value: 'deltagere', label: <><span className="sm:hidden">Deltagere</span><span className="hidden sm:inline">Lærere og elever</span></>, count: members.data ? teachers.length + students.length : undefined },
             ...(isGroup ? [] : [{ value: 'laesning' as const, label: <><span className="sm:hidden">Læsning</span><span className="hidden sm:inline">Eksamenslæsning</span></> }]),
+            { value: 'aktiviteter', label: 'Aktiviteter' },
           ]}
         />
       </div>
 
-      {tab === 'laesning' ? (
+      {tab === 'aktiviteter' ? (
+        <ActivitiesView key={id} teamId={id} lectioHref={pageUrl(school, teamActivitiesPath(id))} />
+      ) : tab === 'laesning' ? (
         <StudyView teamId={id} name={label || name} lectioHref={pageUrl(school, base)} />
       ) : tab === 'skema' ? (
         <WeekSchedule base={base} eyebrow={`Skema for ${name || (isGroup ? 'gruppen' : 'holdet')}`} emptyText={(week) => `${isGroup ? 'Gruppen' : 'Holdet'} har ingen moduler i uge ${week}.`} />

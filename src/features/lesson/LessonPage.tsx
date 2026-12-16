@@ -8,7 +8,7 @@ import {
 import { readActivity } from '@/lib/lectio/readers/activity.js';
 import { useLectioPage, useSchoolId, type Loaded } from '@/lib/lectio/query';
 import { activate, postbackTarget } from '@/lib/lectio/client';
-import { pageUrl } from '@/lib/lectio/paths';
+import { appRoute, pageUrl } from '@/lib/lectio/paths';
 import { canGoBack, useBack } from '@/lib/nav';
 import { subjectColor } from '@/lib/subjects';
 import { cn } from '@/lib/cn';
@@ -161,6 +161,7 @@ function LessonContent({ loaded, href }: { loaded: Loaded<ActivityData>; href: s
                 <Stepper
                   label={data.hold.label || 'Holdets aktiviteter'}
                   labelHref={(data.hold.source as HTMLAnchorElement).href}
+                  labelTo={appRoute((data.hold.source as HTMLAnchorElement).href)}
                   previous={data.hold.previous}
                   next={data.hold.next}
                   onGo={(el) => nav.mutate(el)}
@@ -253,7 +254,7 @@ function Meta({ icon, label, children }: { icon: React.ReactNode; label: string;
   );
 }
 
-function Stepper({ label, labelHref, previous, next, onGo, busy, className }: { label: string; labelHref?: string; previous: NavLinkData | null; next: NavLinkData | null; onGo: (el: Element) => void; busy: boolean; className?: string }) {
+function Stepper({ label, labelHref, labelTo, previous, next, onGo, busy, className }: { label: string; labelHref?: string; labelTo?: string | null; previous: NavLinkData | null; next: NavLinkData | null; onGo: (el: Element) => void; busy: boolean; className?: string }) {
   const canPrev = isActionable(previous?.source, postbackTarget);
   const canNext = isActionable(next?.source, postbackTarget);
   if (!previous && !next) return null;
@@ -262,7 +263,9 @@ function Stepper({ label, labelHref, previous, next, onGo, busy, className }: { 
       <button type="button" className="flex h-full w-8 items-center justify-center rounded-l-lg mobile:w-11 mobile:rounded-l-xl text-fg-muted hover:bg-surface-2 hover:text-fg disabled:opacity-35 disabled:hover:bg-transparent" disabled={!canPrev || busy} onClick={() => previous && onGo(previous.source)} title={previous?.label || 'Forrige'} aria-label={previous?.label || 'Forrige'}>
         <ChevronLeft className="size-4" />
       </button>
-      {labelHref ? (
+      {labelTo ? (
+        <Link to={labelTo} className="border-x border-border px-2.5 text-[12.5px] leading-[30px] font-medium text-fg-muted hover:text-fg mobile:text-[13.5px] mobile:leading-[38px]">{label}</Link>
+      ) : labelHref ? (
         <a href={labelHref} target="_blank" rel="noreferrer" className="border-x border-border px-2.5 text-[12.5px] leading-[30px] font-medium text-fg-muted hover:text-fg mobile:text-[13.5px] mobile:leading-[38px]">{label}</a>
       ) : (
         <span className="border-x border-border px-2.5 text-[12.5px] leading-[30px] font-medium text-fg-muted mobile:text-[13.5px] mobile:leading-[38px]">{label}</span>

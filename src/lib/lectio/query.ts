@@ -100,7 +100,7 @@ export function useLectioAction<T>(loaded: Loaded<T> | undefined, read: (doc: Do
       return { doc, data: read(doc), url: loaded.url } satisfies Loaded<T>;
     },
     onSuccess: (next) => {
-      client.setQueryData(['lectio', loaded!.url, read.name], next);
+      client.setQueryData(['lectio', next.url, read.name], next);
     },
   });
 }

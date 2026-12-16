@@ -5,7 +5,10 @@
 //                                       SkemaNy.aspx?type=holdelement&holdelementid=<id>
 // A hold's members are on subnav/members.aspx?holdelementid=…&showteachers=1&showstudents=1:
 // one table row per teacher/student with photo, initials or "class nr", first and last name.
+// A hold's activities are on aktivitet/AktivitetListe2.aspx?holdelementid=…: one table row per
+// module with week, forløb, the lesson brick, title/note and homework/other content.
 import { text } from '../page-data.js';
+import { ReaderError, parseTooltip, readLesson, splitLines } from './util.js';
 
 const listRoot = doc => doc.querySelector('[id$="listecontainer"]') || doc.querySelector('#contenttable, [id$="_Content"]') || doc.body;
 
@@ -127,4 +130,64 @@ export function readTeamMembers(doc) {
     }
   }
   return { title: readTeamTitle(doc), isGroup: isGroupPage(doc), teachers, students };
+}
+
+/** Ugens nummer "2026-51" → { year: 2026, week: 51 }. */
+function readWeek(value) {
+  const m = (value || '').match(/(\d{4})\s*-\s*(\d{1,2})/);
+  return m ? { year: +m[1], week: +m[2] } : null;
+}
+
+/**
+ * A hold's activities (AktivitetListe2.aspx): { mode, modes, modeField, rows }.
+ * `modes` are the "Vis kun aktuelle / Vis nuværende skoleår / Vis alle skoleår" choices
+ * (a postback on `modeField`). Each row: { week, phase, absid, href, date, module, room,
+ * status, start, end, title, note, items: [{ label, href, homework }] }.
+ */
+export function readTeamActivities(doc) {
+  const select = doc.querySelector('select[name$="activityDisplayMode"]');
+  const modes = select ? Array.from(select.options).map(o => ({ value: o.value, label: text(o) })) : [];
+  const mode = select ? (select.querySelector('option[selected]') || select.options[select.selectedIndex])?.value || '' : '';
+  const table = doc.querySelector('table[id$="actContentList_aaGV"]') || doc.querySelector('table.ls-activity-content-highlight');
+  if (!table && !select) throw new ReaderError('Fandt ikke holdets aktiviteter');
+  const rows = [];
+  for (const row of table ? Array.from(table.rows) : []) {
+    const link = row.querySelector('td.ls-activity-col a.s2skemabrik, td.ls-activity-col a[href*="aktivitetforside" i]');
+    if (!link) continue;
+    const lesson = readLesson(link);
+    const tip = parseTooltip(link.getAttribute('data-tooltip') || '');
+    const cells = Array.from(row.cells);
+    const phaseLink = cells[1]?.querySelector('a[href]');
+    const noteCell = row.querySelector('td.ls-titlenote-col');
+    const title = noteCell ? Array.from(noteCell.querySelectorAll('strong, b')).map(text).filter(Boolean).join(' ') : '';
+    let note = '';
+    if (noteCell) {
+      const rest = noteCell.cloneNode(true);
+      rest.querySelectorAll('strong, b').forEach(n => n.remove());
+      note = splitLines(rest).join('\n');
+    }
+    const items = Array.from(row.querySelectorAll('td.ls-homework-col a[href]')).map(a => {
+      const src = a.querySelector('img')?.getAttribute('src') || '';
+      return { label: text(a), href: a.href, homework: /homework/i.test(src) && !/not-homework/i.test(src) };
+    }).filter(i => i.label);
+    let absid = '';
+    try { absid = new URL(link.href).searchParams.get('absid') || ''; } catch { /* no href */ }
+    rows.push({
+      week: readWeek(text(cells[0])),
+      phase: phaseLink ? { label: text(phaseLink), href: phaseLink.href } : null,
+      absid,
+      href: lesson.href,
+      date: lesson.date,
+      module: lesson.module,
+      room: lesson.room,
+      teachers: lesson.teachers,
+      status: lesson.status,
+      start: tip?.start || null,
+      end: tip?.end || null,
+      title,
+      note,
+      items,
+    });
+  }
+  return { mode, modes, modeField: select?.getAttribute('name') || '', rows };
 }
