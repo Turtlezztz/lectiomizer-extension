@@ -139,8 +139,9 @@ function Gauge({ percent, threshold, tone, label }: { percent: number; threshold
       role="meter"
       aria-valuemin={0}
       aria-valuemax={threshold}
-      aria-valuenow={percent}
-      aria-label={`${label} ${fmtPercent(percent)} af grænsen ${fmtPercent(threshold)}`}
+      aria-valuenow={Math.min(percent, threshold)}
+      aria-valuetext={`${fmtPercent(percent)} af grænsen ${fmtPercent(threshold)}${percent >= threshold ? ' (over grænsen)' : ''}`}
+      aria-label={label}
     >
       <svg viewBox="0 0 120 120" className="size-full -rotate-90" aria-hidden>
         <circle cx="60" cy="60" r="52" fill="none" strokeWidth="10" className="stroke-surface-3" />

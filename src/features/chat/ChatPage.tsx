@@ -267,7 +267,10 @@ function Composer({ onSend, onStop, onNotice, running, disabled, canAttach = tru
   };
   return (
     <form
-      className={cn('rounded-2xl border border-border bg-surface p-2 shadow-card focus-within:border-border-strong', dragging && 'border-accent')}
+      className={cn(
+        'rounded-2xl border border-control-border bg-surface p-2 shadow-card focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25',
+        dragging && 'border-accent',
+      )}
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -378,7 +381,7 @@ function ConversationList({ conversations, current, running, onOpen, onDelete }:
         {!conversations.length && <p className="px-2 py-4 text-[12.5px] text-fg-subtle">Ingen samtaler endnu.</p>}
         {conversations.map((c) => (
           <div key={c.id} className={cn('group flex items-center rounded-lg', c.id === current ? 'bg-surface shadow-card ring-1 ring-border' : 'hover:bg-surface-3/60')}>
-            <button type="button" onClick={() => onOpen(c.id)} className="min-w-0 flex-1 px-2.5 py-2 text-left mobile:py-2.5">
+            <button type="button" onClick={() => onOpen(c.id)} aria-current={c.id === current ? 'page' : undefined} className="min-w-0 flex-1 px-2.5 py-2 text-left mobile:py-2.5">
               <div className="flex items-center gap-1.5 truncate text-[13px] font-medium mobile:text-[15px]">
                 {running.has(c.id) && <LoaderCircle className="size-3 shrink-0 animate-spin text-accent" />}
                 <span className="truncate">{c.title}</span>
@@ -556,7 +559,7 @@ export default function ChatPage() {
     <div className={cn('flex h-[calc(100dvh-3.5rem)] min-h-0 md:h-dvh', fillHeight)} style={keyboardStyle(keyboard)}>
       {/* The list has its own column from lg up, and on a foldable's inner screen. On a phone the
           Samtaler button swaps it in for the conversation (both stay mounted, so a draft survives). */}
-      <aside className="hidden w-64 shrink-0 border-r border-border bg-surface-2/40 lg:block mobile:fold:block">
+      <aside aria-label="Samtaler" className="hidden w-64 shrink-0 border-r border-border bg-surface-2/40 lg:block mobile:fold:block">
         <ConversationList conversations={conversations} current={currentId} running={running} onOpen={open} onDelete={remove} />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
@@ -587,7 +590,7 @@ export default function ChatPage() {
           {!turns.length && !job ? (
             <Empty onPick={onSend} />
           ) : (
-            <div className="mx-auto w-full max-w-[760px] space-y-6 px-4 py-6 sm:px-6">
+            <div role="log" aria-live="polite" aria-busy={!!job} aria-label="Samtale" className="mx-auto w-full max-w-[760px] space-y-6 px-4 py-6 sm:px-6">
               {turns.map((turn, i) =>
                 turn.role === 'user' ? (
                   <div key={i} className="flex flex-col items-end gap-1.5">

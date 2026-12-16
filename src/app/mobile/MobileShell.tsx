@@ -14,6 +14,7 @@ import { OfflineBanner } from '../OfflineBanner';
 import { usePageBarValue } from '../page-bar';
 import { useSessionLocked } from '../SessionGate';
 import { PastTermBanner } from '../YearSwitcher';
+import { useRouteA11y } from '../useRouteA11y';
 import type { BarsProps, ShellAction } from './bars';
 import { navAt, runNav } from './nav-store';
 import { NativeBars } from './NativeBars';
@@ -88,7 +89,7 @@ function Progress() {
   const fetching = useIsFetching();
   return (
     <div aria-hidden className={cn('pointer-events-none fixed inset-x-0 top-[var(--chrome-top)] z-40 h-0.5 overflow-hidden transition-opacity duration-300', fetching ? 'opacity-100' : 'opacity-0')}>
-      <div className="h-full w-1/3 animate-[progress_1.1s_ease-in-out_infinite] bg-accent" />
+      <div className="h-full w-1/3 animate-[progress_1.1s_ease-in-out_infinite] bg-accent motion-reduce:w-full motion-reduce:animate-none" />
       <style>{'@keyframes progress{0%{transform:translateX(-100%)}100%{transform:translateX(400%)}}'}</style>
     </div>
   );
@@ -138,9 +139,13 @@ export function MobileShell() {
     onBack: () => runNav(back(nav, split)),
   };
   const pane = split && nav.tab === 'more' && !fullScreen;
+  const announcement = useRouteA11y(undefined, bars.title);
 
   return (
     <ShellContext value={{ nav, split }}>
+      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {announcement}
+      </div>
       <Bars {...bars} />
       {/* Without a top bar the page scrolls up under the status bar: keep the clock readable. */}
       {!TOP_BAR && !fullScreen && <div aria-hidden className="fixed inset-x-0 top-0 z-40 h-[env(safe-area-inset-top)] bg-bg/85 backdrop-blur-md print:hidden" />}

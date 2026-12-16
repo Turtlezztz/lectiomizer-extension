@@ -76,7 +76,13 @@ export function sanitize(node: Element | null | undefined): string {
         }
         const style = safeStyle(el.getAttribute('style'));
         if (style) next.setAttribute('style', style);
-        if (el.tagName === 'TD' || el.tagName === 'TH') for (const a of ['colspan', 'rowspan']) if (el.hasAttribute(a)) next.setAttribute(a, el.getAttribute(a)!);
+        if (el.tagName === 'TD' || el.tagName === 'TH') {
+          for (const a of ['colspan', 'rowspan']) if (el.hasAttribute(a)) next.setAttribute(a, el.getAttribute(a)!);
+          if (el.tagName === 'TH') {
+            const scope = el.getAttribute('scope')?.toLowerCase();
+            if (scope === 'row' || scope === 'col' || scope === 'rowgroup' || scope === 'colgroup') next.setAttribute('scope', scope);
+          }
+        }
         dst.appendChild(next);
         copy(el, next);
       }

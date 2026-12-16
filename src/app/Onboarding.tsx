@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Check, ExternalLink, LogIn, RotateCw, Search } from 'lucide-react';
 import { fetchSchools } from '@/lib/lectio/schools';
@@ -15,25 +15,36 @@ import { isMobile, platformHost } from '@/lib/platform';
 // status bar and home indicator; `top` starts the content at the top rather than centring it.
 const safeArea = 'pt-[calc(env(safe-area-inset-top)+1rem)] pr-[calc(env(safe-area-inset-right)+1rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)] pl-[calc(env(safe-area-inset-left)+1rem)]';
 
-function Frame({ children, overlay, top }: { children: React.ReactNode; overlay?: boolean; top?: boolean }) {
+function Frame({ children, overlay, top, labelledBy }: { children: React.ReactNode; overlay?: boolean; top?: boolean; labelledBy?: string }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (overlay) dialogRef.current?.focus();
+  }, [overlay]);
   if (overlay)
     return (
-      <div role="dialog" aria-modal="true" className={cn('fixed inset-0 z-[100] flex items-center justify-center bg-bg/70 backdrop-blur-sm', isMobile ? safeArea : 'p-4')}>
-        <div className="relative w-full max-w-[440px] animate-in">{children}</div>
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={labelledBy}
+        className={cn('fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-bg/70 backdrop-blur-sm outline-none', isMobile ? safeArea : 'p-4')}
+      >
+        <div className="relative my-auto w-full max-w-[440px] animate-in">{children}</div>
       </div>
     );
   if (isMobile)
     return (
-      <div className={cn('flex min-h-dvh justify-center bg-bg', top ? 'items-start' : 'items-center', safeArea)}>
-        <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(40rem_22rem_at_50%_-10%,var(--color-accent-soft),transparent)]" />
+      <main className={cn('flex min-h-dvh justify-center bg-bg', top ? 'items-start' : 'items-center', safeArea)}>
+        <div aria-hidden className="pointer-events-none fixed inset-0 bg-[radial-gradient(40rem_22rem_at_50%_-10%,var(--color-accent-soft),transparent)]" />
         <div className="relative w-full max-w-[520px] animate-in">{children}</div>
-      </div>
+      </main>
     );
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-bg p-4">
-      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(60rem_30rem_at_50%_-10%,var(--color-accent-soft),transparent)]" />
+    <main className="flex min-h-dvh items-center justify-center bg-bg p-4">
+      <div aria-hidden className="pointer-events-none fixed inset-0 bg-[radial-gradient(60rem_30rem_at_50%_-10%,var(--color-accent-soft),transparent)]" />
       <div className="relative w-full max-w-[440px] animate-in">{children}</div>
-    </div>
+    </main>
   );
 }
 
@@ -56,13 +67,18 @@ export function SchoolPicker() {
   };
   const rows = (
     <>
-      {schools.isPending && <div className="space-y-2 p-2">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className={isMobile ? 'h-10' : 'h-8'} />)}</div>}
-      {schools.isError && <p className="p-4 text-sm text-danger">Kunne ikke hente skolelisten fra Lectio.</p>}
-      {isMobile && schools.isSuccess && !filtered.length && <p className="p-4 text-center text-[15px] text-fg-muted">Ingen skoler matcher din søgning.</p>}
+      {schools.isPending && (
+        <div role="status" aria-busy="true" className="space-y-2 p-2">
+          <span className="sr-only">Henter skoler…</span>
+          {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className={isMobile ? 'h-10' : 'h-8'} />)}
+        </div>
+      )}
+      {schools.isError && <p role="alert" className="p-4 text-sm text-danger-soft-fg">Kunne ikke hente skolelisten fra Lectio.</p>}
+      {schools.isSuccess && !filtered.length && <p role="status" className={cn('p-4 text-center text-fg-muted', isMobile ? 'text-[15px]' : 'text-sm')}>Ingen skoler matcher din søgning.</p>}
       {filtered.map((s) => (
         <button key={s.id} type="button" onClick={() => pick(s)} className={cn('flex w-full items-center justify-between rounded-lg text-left hover:bg-surface-2', isMobile ? 'min-h-[48px] gap-3 px-3 text-[15px] active:bg-surface-2' : 'px-3 py-2 text-sm')}>
           <span className="truncate">{s.name}</span>
-          <ArrowRight className="size-4 shrink-0 text-fg-subtle" />
+          <ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" />
         </button>
       ))}
     </>
@@ -76,8 +92,8 @@ export function SchoolPicker() {
         </div>
         {/* The list is long, so the page scrolls and the search field stays in reach. No autofocus: the keyboard would cover the list. */}
         <div className="sticky top-[calc(env(safe-area-inset-top)+0.5rem)] z-10">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-fg-subtle" />
-          <Input inputMode="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false} placeholder="Søg efter skole…" value={q} onChange={(e) => setQ(e.target.value)} className="h-12 rounded-xl pl-10 shadow-pop" />
+          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-fg-subtle" />
+          <Input aria-label="Søg efter skole" inputMode="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false} placeholder="Søg efter skole…" value={q} onChange={(e) => setQ(e.target.value)} className="h-12 rounded-xl pl-10 shadow-pop" />
         </div>
         <div className="mt-3 rounded-2xl border border-border bg-surface p-1.5 shadow-card">{rows}</div>
       </Frame>
@@ -90,8 +106,8 @@ export function SchoolPicker() {
       </div>
       <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-pop">
         <div className="relative border-b border-border p-3">
-          <Search className="absolute top-1/2 left-6 size-4 -translate-y-1/2 text-fg-subtle" />
-          <Input autoFocus placeholder="Søg efter skole…" value={q} onChange={(e) => setQ(e.target.value)} className="h-10 pl-9" />
+          <Search aria-hidden className="absolute top-1/2 left-6 size-4 -translate-y-1/2 text-fg-subtle" />
+          <Input autoFocus aria-label="Søg efter skole" placeholder="Søg efter skole…" value={q} onChange={(e) => setQ(e.target.value)} className="h-10 pl-9" />
         </div>
         <div className="max-h-[360px] overflow-y-auto p-1.5">{rows}</div>
       </div>
@@ -114,6 +130,7 @@ export function LoginGate({
   const { update } = useSettings();
   const [opened, setOpened] = useState(false);
   const [busy, setBusy] = useState(false);
+  const headingId = useId();
   const returning = !pickedNow;
   // The phone app shows Lectio's login on top of itself and knows when it closes.
   const host = isMobile ? platformHost() : null;
@@ -140,12 +157,12 @@ export function LoginGate({
   if (isMobile) {
     const working = busy || !!checking;
     return (
-      <Frame overlay={overlay}>
+      <Frame overlay={overlay} labelledBy={headingId}>
         <div className={cn('text-center', overlay ? 'rounded-2xl border border-border bg-surface p-6 shadow-pop' : 'px-2')}>
-          <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl bg-accent-soft text-accent-soft-fg">
+          <div aria-hidden className="mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl bg-accent-soft text-accent-soft-fg">
             <LogIn className="size-6" />
           </div>
-          <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.025em]">{returning ? 'Du er logget ud af Lectio' : 'Log ind på Lectio'}</h1>
+          <h1 id={headingId} className="text-[24px] leading-tight font-semibold tracking-[-0.025em]">{returning ? 'Du er logget ud af Lectio' : 'Log ind på Lectio'}</h1>
           <p className="mx-auto mt-2 max-w-[22rem] text-[15px] text-fg-muted">
             {returning ? (
               <>
@@ -176,21 +193,21 @@ export function LoginGate({
     );
   }
   return (
-    <Frame overlay={overlay}>
+    <Frame overlay={overlay} labelledBy={headingId}>
       <div className="rounded-2xl border border-border bg-surface p-8 text-center shadow-pop">
-        <div className="mx-auto mb-5 flex size-12 items-center justify-center rounded-2xl bg-accent-soft text-accent-soft-fg">
+        <div aria-hidden className="mx-auto mb-5 flex size-12 items-center justify-center rounded-2xl bg-accent-soft text-accent-soft-fg">
           <LogIn className="size-5" />
         </div>
         {returning ? (
           <>
-            <h1 className="text-[22px] font-semibold tracking-[-0.02em]">Du er logget ud af Lectio</h1>
+            <h1 id={headingId} className="text-[22px] font-semibold tracking-[-0.02em]">Du er logget ud af Lectio</h1>
             <p className="mt-2 text-[14px] text-fg-muted">
               Vil du logge ind på <span className="font-medium text-fg">{school.name}</span> igen? Log ind i fanen der åbner – så kommer du automatisk tilbage hertil.
             </p>
           </>
         ) : (
           <>
-            <h1 className="text-[22px] font-semibold tracking-[-0.02em]">Log ind på Lectio</h1>
+            <h1 id={headingId} className="text-[22px] font-semibold tracking-[-0.02em]">Log ind på Lectio</h1>
             <p className="mt-2 text-[14px] text-fg-muted">
               Lectiomizer bruger dit eget Lectio-login hos <span className="font-medium text-fg">{school.name}</span>. Log ind i fanen der åbner – så kommer du automatisk tilbage hertil.
             </p>

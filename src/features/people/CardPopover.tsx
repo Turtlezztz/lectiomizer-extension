@@ -44,7 +44,7 @@ export function CardPopover({
           }}
           className={cn(
             // A name or room in running text is a small target: on the phone its tap area (the ::after) reaches past the text.
-            "cursor-pointer rounded-[3px] decoration-current/35 underline-offset-[3px] hover:underline focus-visible:underline focus-visible:outline-none mobile:relative mobile:after:absolute mobile:after:-inset-x-1.5 mobile:after:-inset-y-3 mobile:after:content-['']",
+            "cursor-pointer rounded-[3px] decoration-current/35 underline-offset-[3px] hover:underline focus-visible:underline mobile:relative mobile:after:absolute mobile:after:-inset-x-1.5 mobile:after:-inset-y-3 mobile:after:content-['']",
             open && 'underline',
             className,
           )}

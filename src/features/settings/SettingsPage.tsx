@@ -10,7 +10,7 @@ import { Select } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
 import { Badge } from '@/components/ui/badge';
-import { roomVotesOn, studienetOn, teacherVotesOn, useSettings } from '@/lib/settings';
+import { keyboardShortcutsOn, roomVotesOn, studienetOn, teacherVotesOn, useSettings } from '@/lib/settings';
 import { useStudienetAccess } from '@/features/studienet/StudienetRelated';
 import { originalLectioUrl } from '@/lib/takeover';
 import { extApi, isExtension } from '@/lib/storage';
@@ -730,6 +730,11 @@ function GeneralSettings() {
         <Row label="Sendt med Lectiomizer" hint="Tilføj et link til Lectiomizer nederst i de beskeder, du sender herfra.">
           <Switch label="Sendt med Lectiomizer" checked={settings.messageSignature} onChange={(messageSignature) => update({ messageSignature })} />
         </Row>
+        {!isMobile && (
+          <Row label="Tastaturgenveje" hint="Skift side med 0–9 og bladr i skemaet med piletaster og T. Søgning (⌘K / Ctrl+K) virker altid.">
+            <Switch label="Tastaturgenveje" checked={keyboardShortcutsOn(settings)} onChange={(keyboardShortcuts) => update({ keyboardShortcuts })} />
+          </Row>
+        )}
       </Section>
       <Section title="Skole">
         <Row name="Skift skole" label={settings.school?.name ?? 'Ingen skole'} hint="Lectiomizer bruger dit eget Lectio-login på denne skole.">
@@ -837,6 +842,7 @@ const ALL_INDEX: Array<{ name: string; category: CategoryId; hint?: string; word
   { name: 'Vis overblik fra værktøjslinjen', category: 'generelt', hint: 'Popup med næste modul og nyt.', words: 'popup knap toolbar ikon', needs: 'toolbarPopup' },
   { name: 'Åbn Lectiomizer i stedet for Lectio', category: 'generelt', hint: 'Lectios forside åbner Lectiomizer.', words: 'erstat overtag forside', needs: 'takeover' },
   { name: 'Sendt med Lectiomizer', category: 'generelt', hint: 'Link nederst i dine beskeder.', words: 'signatur beskeder besked underskrift' },
+  ...(!isMobile ? [{ name: 'Tastaturgenveje', category: 'generelt' as const, hint: 'Tal- og piletastgenveje.', words: 'genveje tastatur tal piletaster tilgængelighed accessibility' }] : []),
   { name: 'Skift skole', category: 'generelt', hint: 'Skolen, Lectiomizer bruger.', words: 'skole gymnasium log ud åbn lectio' },
   { name: 'Rundtur', category: 'generelt', hint: 'Se introduktionen igen.', words: 'introduktion guide hjælp tour' },
   { name: 'Tema', category: 'udseende', hint: 'System, lyst eller mørkt.', words: 'mørkt lyst dark mode light nat' },

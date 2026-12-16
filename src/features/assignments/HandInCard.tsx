@@ -118,8 +118,8 @@ export function HandInCard({ loaded, mutate, pending, error, busy, lectioUrl }: 
                 onDragLeave={() => setDragging(false)}
                 onDrop={onDrop}
                 className={cn(
-                  'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed px-4 py-7 text-center transition-colors',
-                  dragging ? 'border-accent bg-accent-soft/60' : 'border-border-strong/70 bg-surface-2/40 hover:border-accent/60 hover:bg-surface-2',
+                  'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed px-4 py-7 text-center transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent focus-within:ring-offset-2 focus-within:ring-offset-surface',
+                  dragging ? 'border-accent bg-accent-soft/60' : 'border-control-border bg-surface-2/40 hover:border-accent/60 hover:bg-surface-2',
                   working && 'pointer-events-none opacity-60',
                 )}
               >

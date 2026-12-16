@@ -4,7 +4,7 @@
 // files. Images and files are uploaded to Lectio straight away (as Lectio does
 // on paste/drop) and referenced from the HTML; the document itself is only
 // saved when the student presses Gem.
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from 'react';
+import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useRef, useState, type ReactNode } from 'react';
 import {
   AlignCenter, AlignJustify, AlignLeft, AlignRight, Baseline, Bold, ChevronDown, Highlighter, ImagePlus, IndentDecrease, IndentIncrease, Italic, Link2, List, ListOrdered,
   LoaderCircle, Paperclip, Quote, Redo2, RemoveFormatting, Strikethrough, Subscript, Superscript, Table, Undo2, Unlink,
@@ -86,6 +86,8 @@ export const FeedbackEditor = forwardRef<FeedbackEditorHandle, Props>(function F
   const toolbar = useRef<HTMLDivElement>(null);
   const imageInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const tabReleased = useRef(false);
+  const hintId = useId();
 
   useImperativeHandle(ref, () => ({
     getHtml: () => area.current?.innerHTML ?? '',
@@ -343,6 +345,7 @@ export const FeedbackEditor = forwardRef<FeedbackEditorHandle, Props>(function F
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== 'Tab' && e.key !== 'Shift' && e.key !== 'Escape') tabReleased.current = false;
     const mod = e.metaKey || e.ctrlKey;
     if (mod && e.key.toLowerCase() === 's') {
       e.preventDefault();
@@ -354,24 +357,34 @@ export const FeedbackEditor = forwardRef<FeedbackEditorHandle, Props>(function F
     } else if (mod && e.shiftKey && e.key.toLowerCase() === 'x') {
       e.preventDefault();
       exec('strikeThrough');
-    } else if (e.key === 'Tab' && currentBlock()?.closest('li')) {
+    } else if (e.key === 'Tab' && !tabReleased.current && currentBlock()?.closest('li')) {
       e.preventDefault();
       exec(e.shiftKey ? 'outdent' : 'indent');
-    } else if (e.key === 'Escape') setPopover(null);
+    } else if (e.key === 'Escape') {
+      if (popover) setPopover(null);
+      else tabReleased.current = true;
+    }
   };
 
   useEffect(() => {
     document.execCommand('defaultParagraphSeparator', false, 'p');
   }, []);
 
-  // Close popovers on outside click.
+  // Close popovers on outside click or Escape.
   useEffect(() => {
     if (!popover) return;
     const onDown = (e: MouseEvent) => {
       if (!toolbar.current?.contains(e.target as Node)) setPopover(null);
     };
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPopover(null);
+    };
     document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onEsc);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onEsc);
+    };
   }, [popover]);
 
   // ------------------------------------------------------------ render
@@ -380,7 +393,7 @@ export const FeedbackEditor = forwardRef<FeedbackEditorHandle, Props>(function F
   const formatLabel = FORMATS.find((f) => f.tag === state.block)?.label ?? 'Brødtekst';
 
   return (
-    <div className={cn('rounded-xl border border-border bg-surface shadow-card focus-within:border-border-strong', disabled && 'pointer-events-none opacity-60', className)}>
+    <div className={cn('rounded-xl border border-control-border bg-surface shadow-card focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25', disabled && 'pointer-events-none opacity-60', className)}>
       <div
         ref={toolbar}
         role="toolbar"
@@ -409,7 +422,7 @@ export const FeedbackEditor = forwardRef<FeedbackEditorHandle, Props>(function F
             <ChevronDown className="size-3.5 shrink-0" />
           </button>
           {popover === 'format' && (
-            <Pop className="w-48 p-1">
+            <Pop role="listbox" aria-label="Tekstformat" className="w-48 p-1">
               {FORMATS.map((f) => (
                 <button
                   key={f.tag}
@@ -500,11 +513,13 @@ export const FeedbackEditor = forwardRef<FeedbackEditorHandle, Props>(function F
       )}
       <div className="relative">
         {empty && placeholder && <p aria-hidden className="pointer-events-none absolute top-4 left-5 text-[14.5px] text-fg-subtle">{placeholder}</p>}
+        <span id={hintId} className="sr-only">I en liste indrykker Tab teksten. Tryk Esc og derefter Tab for at forlade editoren.</span>
         <div
           ref={area}
           role="textbox"
           aria-multiline="true"
           aria-label="Din elevfeedback"
+          aria-describedby={hintId}
           contentEditable={!disabled}
           suppressContentEditableWarning
           spellCheck
@@ -514,8 +529,14 @@ export const FeedbackEditor = forwardRef<FeedbackEditorHandle, Props>(function F
           onKeyDown={onKeyDown}
           onPaste={onPaste}
           onDrop={onDrop}
-          onFocus={() => setPopover(null)}
-          onBlur={saveSelection}
+          onFocus={() => {
+            tabReleased.current = false;
+            setPopover(null);
+          }}
+          onBlur={() => {
+            tabReleased.current = false;
+            saveSelection();
+          }}
         />
       </div>
     </div>
@@ -543,8 +564,8 @@ function Tool({ label, active, onClick, children, className }: { label: string; 
 
 const Sep = () => <span aria-hidden className="mx-1 h-5 w-px bg-border" />;
 
-function Pop({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('absolute top-full left-0 z-20 mt-1 rounded-lg border border-border bg-surface shadow-lg', className)}>{children}</div>;
+function Pop({ children, className, role, 'aria-label': ariaLabel }: { children: ReactNode; className?: string; role?: string; 'aria-label'?: string }) {
+  return <div role={role} aria-label={ariaLabel} className={cn('absolute top-full left-0 z-20 mt-1 rounded-lg border border-border bg-surface shadow-lg', className)}>{children}</div>;
 }
 
 function ColorPop({ onPick, onReset, resetLabel }: { onPick: (c: string) => void; onReset: () => void; resetLabel: string }) {

@@ -37,8 +37,10 @@ export function Calendar({
   marked?: ReadonlySet<string>;
 }) {
   const today = useMemo(() => new Date(), []);
+  const minDate = useMemo(() => (min ? parseDay(min) : null), [min]);
+  const clampMin = (d: Date) => (minDate && dayKey(d) < min! ? minDate : d);
   const selected = parseDay(value);
-  const [focus, setFocus] = useState<Date>(() => selected ?? today);
+  const [focus, setFocus] = useState<Date>(() => clampMin(selected ?? today));
   const shown = { year: focus.getFullYear(), month: focus.getMonth() };
   const weeks = useMemo(() => monthGrid(shown.year, shown.month), [shown.year, shown.month]);
   const grid = useRef<HTMLDivElement>(null);
@@ -53,11 +55,11 @@ export function Calendar({
 
   const move = (d: Date) => {
     moved.current = true;
-    setFocus(d);
+    setFocus(clampMin(d));
   };
   const go = (delta: number) => {
     moved.current = false;
-    setFocus((f) => addMonths(f, delta));
+    setFocus((f) => clampMin(addMonths(f, delta)));
   };
   const keys = (e: KeyboardEvent) => {
     const steps: Record<string, () => Date> = {
@@ -80,13 +82,13 @@ export function Calendar({
     <div className="w-[17.5rem] p-3 select-none mobile:w-[20rem]">
       <div className="mb-2 flex items-center gap-1">
         <button type="button" aria-label="Forrige måned" onClick={() => go(-1)} className={navButton}>
-          <ChevronLeft className="size-4" />
+          <ChevronLeft aria-hidden className="size-4" />
         </button>
         <div className="flex-1 text-center text-[13.5px] font-semibold text-fg first-letter:uppercase" aria-live="polite">
           {monthLabel(shown.year, shown.month)}
         </div>
         <button type="button" aria-label="Næste måned" onClick={() => go(1)} className={navButton}>
-          <ChevronRight className="size-4" />
+          <ChevronRight aria-hidden className="size-4" />
         </button>
       </div>
       <div role="grid" aria-label={monthLabel(shown.year, shown.month)} ref={grid} onKeyDown={keys}>
@@ -114,8 +116,8 @@ export function Calendar({
                     aria-current={isToday ? 'date' : undefined}
                     onClick={() => onSelect(cell.key)}
                     className={cn(
-                      'relative flex aspect-square w-full items-center justify-center rounded-md text-[13px] tabular-nums outline-none transition-colors mobile:text-[14.5px]',
-                      'focus-visible:ring-3 focus-visible:ring-accent/25 disabled:pointer-events-none disabled:opacity-35',
+                      'relative flex aspect-square w-full items-center justify-center rounded-md text-[13px] tabular-nums transition-colors mobile:text-[14.5px]',
+                      'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-35',
                       isSelected
                         ? 'bg-accent font-semibold text-accent-fg hover:bg-accent-hover'
                         : cn(
@@ -148,7 +150,7 @@ export function Calendar({
   );
 }
 
-const navButton = 'flex size-7 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg outline-none focus-visible:ring-3 focus-visible:ring-accent/25 mobile:size-10';
+const navButton = 'flex size-7 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent mobile:size-10';
 
 /** Opens a Calendar under `children`: the trigger, an element that takes a ref and props. */
 export function CalendarPopover({
@@ -223,11 +225,11 @@ export function DatePicker({
         type="button"
         aria-label={ariaLabel ? `${ariaLabel}: ${date ? fmtFull(date) : 'ingen dato'}` : undefined}
         className={cn(
-          'flex h-9 w-full items-center gap-2 rounded-lg border border-border bg-surface px-3 text-left text-sm text-fg outline-none transition-colors hover:border-border-strong focus-visible:border-accent focus-visible:ring-3 focus-visible:ring-accent/15 data-[state=open]:border-accent data-[state=open]:ring-3 data-[state=open]:ring-accent/15 mobile:h-11 mobile:text-base',
+          'flex h-9 w-full items-center gap-2 rounded-lg border border-control-border bg-surface px-3 text-left text-sm text-fg outline-none transition-colors hover:border-fg-subtle focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/35 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-transparent data-[state=open]:border-accent data-[state=open]:ring-2 data-[state=open]:ring-accent/35 mobile:h-11 mobile:text-base',
           className,
         )}
       >
-        <CalendarDays className="size-4 shrink-0 text-fg-subtle" />
+        <CalendarDays aria-hidden className="size-4 shrink-0 text-fg-subtle" />
         <span className={cn('min-w-0 flex-1 truncate tabular-nums first-letter:uppercase', !date && 'text-fg-subtle')}>{date ? fmtShort(date) : 'Vælg dato'}</span>
       </button>
     </CalendarPopover>

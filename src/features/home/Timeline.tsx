@@ -45,7 +45,7 @@ function LessonRow({ lesson, now }: { lesson: Lesson; now: Date }) {
         className={cn(
           'group relative flex gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-surface-2',
           live && 'bg-surface-2 ring-1 ring-border',
-          (past || cancelled) && 'opacity-55 hover:opacity-100',
+          (past || cancelled) && 'opacity-75 hover:opacity-100',
         )}
       >
         <div className="w-10 shrink-0 pt-px text-right tabular-nums">

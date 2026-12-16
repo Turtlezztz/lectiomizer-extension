@@ -38,7 +38,8 @@ const ProfilePage = lazy(() => import('@/features/profile/ProfilePage'));
 
 export function Loading() {
   return (
-    <div className="mx-auto max-w-[1100px] space-y-4 px-8 py-8 mobile:px-4 mobile:py-4">
+    <div role="status" aria-busy="true" className="mx-auto max-w-[1100px] space-y-4 px-8 py-8 mobile:px-4 mobile:py-4">
+      <span className="sr-only">Indlæser side…</span>
       <Skeleton className="h-8 w-56" />
       <Skeleton className="h-4 w-80" />
       <div className="grid gap-4 pt-4 md:grid-cols-3">

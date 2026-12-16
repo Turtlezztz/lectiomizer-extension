@@ -4,6 +4,7 @@
 // each book. Highlights and notes are the student's own on ibog (services.ts).
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
+import { Dialog } from 'radix-ui';
 import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink, ListTree, Lock, Search, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -17,6 +18,8 @@ import { TONE_LABEL, type Block, type BookImage, type Tone } from '@/lib/ibog/re
 import { colorHex, type Highlight } from '@/lib/ibog/services';
 import { markHighlights, readSelection, type Selected } from '@/lib/ibog/anchor';
 import { cn } from '@/lib/cn';
+import { isMobile } from '@/lib/platform';
+import { useSessionLocked } from '@/app/SessionGate';
 import { useDarkClass } from '@/features/schedule/hooks';
 import { useBook, useBookPage, useFavorites, useHighlights, useProgress, useReaderSettings, type ReaderSettings } from './ibog';
 import { IbogAccessCard } from './IBooks';
@@ -40,6 +43,8 @@ export default function ReaderPage() {
   const { favorites, toggle } = useFavorites();
   const { settings, change } = useReaderSettings();
   const [drawer, setDrawer] = useState(false);
+  const drawerOpenerRef = useRef<HTMLElement | null>(null);
+  const locked = useSessionLocked();
   const [tab, setTab] = useState<PanelTab>('toc');
   const [query, setQuery] = useState('');
 
@@ -65,9 +70,22 @@ export default function ReaderPage() {
     [setParams],
   );
   const openPanel = (t: PanelTab) => {
+    drawerOpenerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setTab(t);
     setDrawer(true);
   };
+
+  // Close the modal drawer if the viewport widens past where the permanent sidebar takes over (48rem mobile / 64rem desktop).
+  useEffect(() => {
+    if (!drawer) return;
+    const media = matchMedia(isMobile ? '(min-width: 48rem)' : '(min-width: 64rem)');
+    const onChange = () => {
+      if (media.matches) setDrawer(false);
+    };
+    onChange();
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, [drawer]);
 
   useEffect(() => {
     if (page.data && pageId) remember(host, pageId, page.data.title);
@@ -78,7 +96,7 @@ export default function ReaderPage() {
   turn.current = { prev, next };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.defaultPrevented || e.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       const t = e.target as HTMLElement | null;
       if (t?.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return;
       const to = e.key === 'ArrowLeft' ? turn.current.prev : e.key === 'ArrowRight' ? turn.current.next : null;
@@ -250,18 +268,26 @@ export default function ReaderPage() {
         {panel}
       </aside>
 
-      {drawer && (
-        <div className="fixed inset-0 z-40 lg:hidden mobile:md:hidden">
-          <div className="absolute inset-0 bg-black/30 animate-in" onClick={() => setDrawer(false)} />
-          <div className="absolute inset-y-0 left-0 flex w-[min(340px,90vw)] flex-col bg-surface shadow-pop animate-in mobile:pt-[var(--chrome-top)] mobile:pb-[var(--chrome-bottom)] mobile:pl-[env(safe-area-inset-left)]">
+      <Dialog.Root open={drawer && !locked} onOpenChange={setDrawer}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-40 bg-black/30 animate-fade lg:hidden mobile:md:hidden" />
+          <Dialog.Content
+            aria-describedby={undefined}
+            onCloseAutoFocus={(e) => {
+              e.preventDefault();
+              if (locked) return;
+              drawerOpenerRef.current?.focus();
+            }}
+            className="fixed inset-y-0 left-0 z-40 flex w-[min(340px,90vw)] flex-col bg-surface shadow-pop outline-none animate-[slide-in-left_260ms_var(--ease-drawer)] motion-reduce:animate-fade lg:hidden mobile:pt-[var(--chrome-top)] mobile:pb-[var(--chrome-bottom)] mobile:pl-[env(safe-area-inset-left)] mobile:md:hidden"
+          >
             <div className="flex h-12 items-center justify-between border-b border-border pr-2 pl-4">
-              <span className="truncate text-sm font-semibold text-fg">{book.data?.title}</span>
+              <Dialog.Title className="truncate text-sm font-semibold text-fg">{book.data?.title || 'Indhold'}</Dialog.Title>
               <CloseButton label="Luk" onClick={() => setDrawer(false)} />
             </div>
             {panel}
-          </div>
-        </div>
-      )}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
 
       <div className="min-w-0 flex-1">
         <div className="mx-auto w-full px-4 py-6 sm:px-8 sm:py-8" style={{ maxWidth: `calc(${WIDTH[settings.width]} + 4rem)` }}>
@@ -269,7 +295,7 @@ export default function ReaderPage() {
             <div className="lg:hidden mobile:md:hidden">
               <BackLink />
             </div>
-            <Button variant="secondary" size="sm" className="lg:hidden mobile:md:hidden" onClick={() => openPanel('toc')}>
+            <Button variant="secondary" size="sm" aria-expanded={drawer && !locked} className="lg:hidden mobile:md:hidden" onClick={() => openPanel('toc')}>
               <ListTree /> Indhold
             </Button>
             <Button variant="secondary" size="icon-sm" className="lg:hidden mobile:md:hidden" aria-label="Søg i bogen" onClick={() => openPanel('search')}>

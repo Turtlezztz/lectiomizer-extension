@@ -12,11 +12,11 @@ type StartPage = NonNullable<Settings['startPage']>;
 
 /** Swatches show each preset's own light-theme colour (same values as app.css). */
 export const ACCENTS: Array<{ value: Accent; label: string; swatch: string }> = [
-  { value: 'coral', label: 'Koral', swatch: 'oklch(0.62 0.19 28)' },
-  { value: 'blue', label: 'Blå', swatch: 'oklch(0.58 0.17 255)' },
-  { value: 'green', label: 'Grøn', swatch: 'oklch(0.58 0.14 155)' },
-  { value: 'violet', label: 'Lilla', swatch: 'oklch(0.58 0.18 295)' },
-  { value: 'pink', label: 'Pink', swatch: 'oklch(0.58 0.19 350)' },
+  { value: 'coral', label: 'Koral', swatch: 'oklch(0.55 0.19 28)' },
+  { value: 'blue', label: 'Blå', swatch: 'oklch(0.53 0.17 255)' },
+  { value: 'green', label: 'Grøn', swatch: 'oklch(0.51 0.14 155)' },
+  { value: 'violet', label: 'Lilla', swatch: 'oklch(0.55 0.18 295)' },
+  { value: 'pink', label: 'Pink', swatch: 'oklch(0.56 0.19 350)' },
 ];
 
 const START_PAGES: Array<{ value: StartPage; label: string }> = [

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link, useParams } from 'react-router';
-import { ArrowLeft, Clock, ExternalLink, Eye, Lock, MapPin, MessagesSquare, PencilLine, RotateCw, UserRound } from 'lucide-react';
+import { ArrowLeft, Check, Clock, ExternalLink, Eye, Lock, MapPin, MessagesSquare, PencilLine, RotateCw, UserRound } from 'lucide-react';
 import { readFeedback } from '@/lib/lectio/readers/feedback.js';
 import { useLectioPage, useSchoolId, type Loaded } from '@/lib/lectio/query';
 import { pageUrl } from '@/lib/lectio/paths';
@@ -130,7 +130,7 @@ function OwnPaper({ id, data }: { id: string; data: FeedbackData }) {
       <Card className="border-accent/25">
         <div className="flex flex-wrap items-start gap-3 px-5 pt-4 pb-3">
           <div className="min-w-0 flex-1">
-            <h2 id="own-heading" className="flex scroll-mt-6 items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-fg"><PencilLine className="size-4 text-accent" /> Din feedback</h2>
+            <h2 id="own-heading" tabIndex={-1} className="flex scroll-mt-6 items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-fg outline-none"><PencilLine aria-hidden className="size-4 text-accent" /> Din feedback</h2>
             {data.hint && <p className="mt-0.5 text-[13px] text-fg-muted">{data.hint}</p>}
           </div>
           {hasText && (
@@ -168,7 +168,7 @@ function OwnPaper({ id, data }: { id: string; data: FeedbackData }) {
 
 function PaperCard({ paper, highlight }: { paper: FeedbackPaper; highlight?: boolean }) {
   return (
-    <Card id={`paper-${paper.id}`} className={cn('scroll-mt-6', highlight && 'border-accent/30')}>
+    <Card id={`paper-${paper.id}`} tabIndex={-1} className={cn('scroll-mt-6 outline-none', highlight && 'border-accent/30')}>
       <div className="flex items-center gap-2.5 px-5 pt-4 pb-1">
         <Person person={{ name: paper.name, id: paper.contextId }} className="shrink-0 rounded-full">
           <Avatar name={paper.name} size={26} />
@@ -210,11 +210,21 @@ function Roster({ data }: { data: FeedbackData }) {
                 <button
                   type="button"
                   disabled={!paper && !own}
-                  onClick={() => document.getElementById(own ? 'own-heading' : `paper-${paper!.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                  onClick={() => {
+                    const target = document.getElementById(own ? 'own-heading' : `paper-${paper!.id}`);
+                    if (!target) return;
+                    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+                    target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+                    target.focus({ preventScroll: true });
+                  }}
                   className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-[12.5px] hover:bg-surface-2 disabled:pointer-events-none"
                 >
-                  <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', has ? 'bg-success' : 'bg-border-strong')} />
-                  <span className={cn('min-w-0 flex-1 truncate', has ? 'text-fg' : 'text-fg-subtle')}>{r.name}{own && ' (dig)'}</span>
+                  {has ? <Check aria-hidden className="size-3 shrink-0 text-success" strokeWidth={2.5} /> : <span aria-hidden className="mx-[3px] size-1.5 shrink-0 rounded-full bg-control-border" />}
+                  <span className={cn('min-w-0 flex-1 truncate', has ? 'text-fg' : 'text-fg-subtle')}>
+                    {r.name}
+                    {own && ' (dig)'}
+                    <span className="sr-only">{has ? ' – har skrevet' : ' – har ikke skrevet'}</span>
+                  </span>
                 </button>
               </li>
             );

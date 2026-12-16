@@ -14,6 +14,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { ACCENTS } from '@/features/settings/AppearanceSettings';
 import { cn } from '@/lib/cn';
 import { isMac } from '@/lib/platform';
+import { useSessionLocked } from './SessionGate';
 
 const MOD = isMac ? '⌘' : 'Ctrl';
 
@@ -109,16 +110,17 @@ function Personalize() {
   const { settings, update } = useSettings();
   const accent = settings.accent ?? 'coral';
   return (
-    <div className="mt-4 space-y-3 rounded-xl border border-border bg-surface-2/60 p-3">
+    <div data-tour-personalize className="mt-4 space-y-3 rounded-xl border border-border bg-surface-2/60 p-3">
       <div className="flex items-center justify-between gap-3">
         <span className="text-[13px] font-medium">Tema</span>
         <Segmented
+          aria-label="Tema"
           value={settings.theme}
           onChange={(theme) => update({ theme })}
           options={[
-            { value: 'system', label: <Monitor className="size-3.5" aria-label="System" /> },
-            { value: 'light', label: <Sun className="size-3.5" aria-label="Lyst" /> },
-            { value: 'dark', label: <Moon className="size-3.5" aria-label="Mørkt" /> },
+            { value: 'system', ariaLabel: 'System', label: <Monitor aria-hidden className="size-3.5" /> },
+            { value: 'light', ariaLabel: 'Lyst', label: <Sun aria-hidden className="size-3.5" /> },
+            { value: 'dark', ariaLabel: 'Mørkt', label: <Moon aria-hidden className="size-3.5" /> },
           ]}
         />
       </div>
@@ -149,6 +151,7 @@ function Personalize() {
 export function Tour({ paletteOpen, openPalette }: { paletteOpen: boolean; openPalette: () => void }) {
   const { settings, update } = useSettings();
   const navigate = useNavigate();
+  const locked = useSessionLocked();
   const active = settings.tour === 'pending';
   const [index, setIndex] = useState(0);
   const [ready, setReady] = useState(false);
@@ -274,12 +277,36 @@ export function Tour({ paletteOpen, openPalette }: { paletteOpen: boolean; openP
   }, [active, paletteOpen, step.id]);
 
   useEffect(() => {
-    if (!active || !ready || paletteOpen) return;
+    if (!active || !ready || paletteOpen || locked) return;
     const onKey = (e: KeyboardEvent) => {
+      const target = e.target instanceof Element ? e.target : null;
+      if (e.key === 'Tab') {
+        const card = cardRef.current;
+        if (!card) return;
+        const focusable = Array.from(card.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter(
+          (el) => el.offsetParent !== null,
+        );
+        if (!focusable.length) {
+          e.preventDefault();
+          card.focus();
+          return;
+        }
+        const first = focusable[0];
+        const lastEl = focusable[focusable.length - 1];
+        if (e.shiftKey && (document.activeElement === first || document.activeElement === card)) {
+          e.preventDefault();
+          lastEl.focus();
+        } else if (!e.shiftKey && document.activeElement === lastEl) {
+          e.preventDefault();
+          first.focus();
+        }
+        return;
+      }
       if (e.key === 'Escape') finish();
+      else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && target?.closest('[data-tour-personalize]')) return;
       else if (e.key === 'ArrowRight' || e.key === 'Enter') {
         // Enter on a focused button clicks it; don't also step forward.
-        if (e.key === 'Enter' && e.target instanceof Element && e.target.closest('[data-tour-card] button')) return;
+        if (e.key === 'Enter' && target?.closest('[data-tour-card] button')) return;
         e.preventDefault();
         next();
       } else if (e.key === 'ArrowLeft') back();
@@ -297,7 +324,7 @@ export function Tour({ paletteOpen, openPalette }: { paletteOpen: boolean; openP
       window.removeEventListener('keydown', onKey, true);
       window.removeEventListener('keydown', block, true);
     };
-  }, [active, ready, paletteOpen, next, back, finish]);
+  }, [active, ready, paletteOpen, locked, next, back, finish]);
 
   const rect = useTargetRect(active && ready ? step.target : undefined);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -306,11 +333,12 @@ export function Tour({ paletteOpen, openPalette }: { paletteOpen: boolean; openP
     if (cardRef.current) setCardH(cardRef.current.offsetHeight);
   });
   useEffect(() => {
+    if (!active || !ready || paletteOpen || locked) return;
     // The card itself, not its button: Enter/→ still step on, and the button doesn't wear a focus ring on every step.
     cardRef.current?.focus({ preventScroll: true });
-  }, [index, ready]);
+  }, [active, index, ready, paletteOpen, locked]);
 
-  if (!active || !ready || paletteOpen) return null;
+  if (!active || !ready || paletteOpen || locked) return null;
 
   // Kept 2px inside the viewport, so the outline isn't cut off at the screen edge (phone header buttons).
   const spot = rect && (() => {
@@ -336,9 +364,7 @@ export function Tour({ paletteOpen, openPalette }: { paletteOpen: boolean; openP
       </svg>
       {spot && (
         <div
-          aria-hidden={!interactive}
-          role={interactive ? 'button' : undefined}
-          aria-label={interactive ? 'Åbn søgning' : undefined}
+          aria-hidden
           onClick={interactive ? openPalette : undefined}
           className={cn(
             'absolute rounded-xl outline-2 outline-offset-0 outline-accent transition-[left,top,width,height] duration-300 ease-out',
@@ -356,20 +382,21 @@ export function Tour({ paletteOpen, openPalette }: { paletteOpen: boolean; openP
         role="dialog"
         aria-modal="true"
         aria-labelledby="tour-title"
-        className="absolute rounded-2xl border border-border bg-surface p-5 shadow-pop outline-none transition-[top,left] duration-300 ease-out animate-pop"
+        className="absolute max-h-[calc(100dvh-32px)] overflow-y-auto rounded-2xl border border-border bg-surface p-5 shadow-pop outline-none transition-[top,left] duration-300 ease-out animate-pop"
         style={cardPosition(rect, cardH)}
         key={step.id}
       >
         <button type="button" onClick={finish} aria-label="Afslut rundtur" className="absolute top-3 right-3 rounded-md p-1 text-fg-subtle hover:bg-surface-2 hover:text-fg">
-          <X className="size-4" />
+          <X aria-hidden className="size-4" />
         </button>
         <h2 id="tour-title" className="pr-6 text-[16px] font-semibold tracking-[-0.01em]">{step.title}</h2>
         <div className="mt-1.5 text-[13.5px] leading-relaxed text-pretty text-fg-muted">{step.body}</div>
         {/* The buttons wrap onto their own line when dots + both buttons don't fit (phones, first step). */}
         <div className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-3">
-          <div className="flex flex-1 gap-1" aria-label={`Trin ${index + 1} af ${steps.length}`}>
+          <div className="flex flex-1 gap-1">
+            <span className="sr-only">Trin {index + 1} af {steps.length}</span>
             {steps.map((s, i) => (
-              <span key={s.id} className={cn('h-1.5 shrink-0 rounded-full transition-all', i === index ? 'w-4 bg-accent' : i < index ? 'w-1.5 bg-accent/50' : 'w-1.5 bg-border-strong')} />
+              <span aria-hidden key={s.id} className={cn('h-1.5 shrink-0 rounded-full transition-all', i === index ? 'w-4 bg-accent' : i < index ? 'w-1.5 bg-accent/50' : 'w-1.5 bg-border-strong')} />
             ))}
           </div>
           <div className="ml-auto flex items-center gap-2">
@@ -379,7 +406,10 @@ export function Tour({ paletteOpen, openPalette }: { paletteOpen: boolean; openP
               <Button variant="ghost" size="sm" onClick={back} aria-label="Tilbage"><ArrowLeft /></Button>
             )}
             {interactive ? (
-              <Button variant="ghost" size="sm" data-tour-next onClick={next}>Senere</Button>
+              <>
+                <Button variant="ghost" size="sm" data-tour-next onClick={next}>Senere</Button>
+                <Button variant="primary" size="sm" onClick={openPalette}>Åbn søgning</Button>
+              </>
             ) : (
               <Button variant="primary" size="sm" data-tour-next onClick={next}>
                 {index === 0 ? 'Vis mig rundt' : last ? 'Kom i gang' : 'Næste'} {!last && <ArrowRight />}

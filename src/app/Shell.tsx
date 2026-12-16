@@ -1,10 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useIsFetching } from '@tanstack/react-query';
+import { Dialog } from 'radix-ui';
 import { ChevronDown, ExternalLink, House, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sun, SunMoon, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { shortcut } from '@/lib/platform';
-import { useSettings } from '@/lib/settings';
+import { keyboardShortcutsOn, useSettings } from '@/lib/settings';
 import { originalLectioUrl } from '@/lib/takeover';
 import { Button } from '@/components/ui/button';
 import { CommandPalette } from './CommandPalette';
@@ -18,6 +19,8 @@ import { Tour } from './Tour';
 import { WhatsNew } from '@/features/whatsnew/WhatsNew';
 import { RatePrompt } from '@/features/rate/RatePrompt';
 import { NAV, NAV_SCHOOL, NAV_STUDY } from './nav-items';
+import { useSessionLocked } from './SessionGate';
+import { useRouteA11y } from './useRouteA11y';
 
 function NavItem({ to, label, icon: Icon, end, collapsed, onNavigate }: { to: string; label: string; icon: typeof House; end?: boolean; collapsed: boolean; onNavigate?: () => void }) {
   return (
@@ -26,6 +29,7 @@ function NavItem({ to, label, icon: Icon, end, collapsed, onNavigate }: { to: st
       end={end}
       onClick={onNavigate}
       title={collapsed ? label : undefined}
+      aria-label={collapsed ? label : undefined}
       data-tour={to === '/chat' ? 'nav-chat' : undefined}
       className={({ isActive }) =>
         cn(
@@ -37,7 +41,7 @@ function NavItem({ to, label, icon: Icon, end, collapsed, onNavigate }: { to: st
     >
       {({ isActive }) => (
         <>
-          <Icon className={cn('size-[18px] shrink-0', isActive ? 'text-accent' : 'text-fg-subtle group-hover:text-fg-muted')} strokeWidth={isActive ? 2.2 : 1.9} />
+          <Icon aria-hidden className={cn('size-[18px] shrink-0', isActive ? 'text-accent' : 'text-fg-subtle group-hover:text-fg-muted')} strokeWidth={isActive ? 2.2 : 1.9} />
           {!collapsed && <span className="truncate">{label}</span>}
         </>
       )}
@@ -129,11 +133,12 @@ function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavig
           onClick={onNavigate}
           data-tour="settings"
           title={collapsed ? 'Indstillinger' : undefined}
+          aria-label={collapsed ? 'Indstillinger' : undefined}
           className={({ isActive }) =>
             cn('flex h-9 items-center gap-3 rounded-lg px-2.5 text-[13px] transition-colors', collapsed && 'justify-center px-0', isActive ? 'bg-surface text-fg shadow-card ring-1 ring-border' : 'text-fg-subtle hover:bg-surface-3/60 hover:text-fg')
           }
         >
-          <Settings className="size-4 shrink-0" />
+          <Settings aria-hidden className="size-4 shrink-0" />
           {!collapsed && <span className="truncate">Indstillinger</span>}
         </NavLink>
         {settings.school && (
@@ -142,9 +147,10 @@ function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavig
             target="_blank"
             rel="noreferrer"
             title="Åbn den originale Lectio"
+            aria-label={collapsed ? 'Åbn den originale Lectio (åbner i ny fane)' : undefined}
             className={cn('flex h-9 items-center gap-3 rounded-lg px-2.5 text-[13px] text-fg-subtle hover:bg-surface-3/60 hover:text-fg', collapsed && 'justify-center px-0')}
           >
-            <ExternalLink className="size-4 shrink-0" />
+            <ExternalLink aria-hidden className="size-4 shrink-0" />
             {!collapsed && <span className="truncate">Original Lectio</span>}
           </a>
         )}
@@ -163,7 +169,7 @@ function GlobalProgress() {
   const fetching = useIsFetching();
   return (
     <div aria-hidden className={cn('pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden transition-opacity duration-300', fetching ? 'opacity-100' : 'opacity-0')}>
-      <div className="h-full w-1/3 animate-[progress_1.1s_ease-in-out_infinite] bg-accent" />
+      <div className="h-full w-1/3 animate-[progress_1.1s_ease-in-out_infinite] bg-accent motion-reduce:w-full motion-reduce:animate-none" />
       <style>{'@keyframes progress{0%{transform:translateX(-100%)}100%{transform:translateX(400%)}}'}</style>
     </div>
   );
@@ -173,11 +179,31 @@ export function Shell({ children }: { children?: ReactNode }) {
   const { settings, update } = useSettings();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const closedDrawerByNav = useRef(false);
+  const locked = useSessionLocked();
   const location = useLocation();
   const navigate = useNavigate();
   const collapsed = settings.sidebarCollapsed;
+  const shortcutsEnabled = keyboardShortcutsOn(settings);
+  const announcement = useRouteA11y(mainRef);
 
-  useEffect(() => setMobileOpen(false), [location.pathname]);
+  useEffect(() => {
+    closedDrawerByNav.current = true;
+    setMobileOpen(false);
+  }, [location.pathname]);
+  // Close the modal drawer if the viewport widens past md (48rem) so Radix doesn't leave scroll/pointer locked while hidden.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const media = matchMedia('(min-width: 48rem)');
+    const onChange = () => {
+      if (media.matches) setMobileOpen(false);
+    };
+    onChange();
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, [mobileOpen]);
   useReloadOnTermChange();
   // Opening or reloading the app checks Lectio immediately when checkOnOpen is enabled (otherwise only if due).
   useEffect(() => {
@@ -185,21 +211,38 @@ export function Shell({ children }: { children?: ReactNode }) {
   }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (locked) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setPaletteOpen((o) => !o);
+        return;
       }
-      const target = e.target as HTMLElement;
-      if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(target.tagName) || target.isContentEditable) return;
+      if (!shortcutsEnabled || e.defaultPrevented || e.isComposing || paletteOpen || mobileOpen || settings.tour === 'pending') return;
+      const target = e.target as HTMLElement | null;
+      if (!target || e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(target.tagName) || target.isContentEditable) return;
+      if (target.closest('[role="dialog"], [role="textbox"], [role="combobox"], [role="listbox"], [role="menu"]')) return;
       const shortcut = { '1': '/', '2': '/schedule', '3': '/assignments', '4': '/messages', '5': '/grades', '6': '/absence', '7': '/students', '8': '/teachers', '9': '/rooms', '0': '/chat' }[e.key];
       if (shortcut) navigate(shortcut);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [navigate]);
+  }, [navigate, shortcutsEnabled, paletteOpen, mobileOpen, settings.tour, locked]);
 
   return (
     <div className="flex min-h-dvh">
+      <a
+        href="#main-content"
+        onClick={(e) => {
+          e.preventDefault();
+          mainRef.current?.focus();
+        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-lg focus:bg-surface focus:px-3.5 focus:py-2 focus:text-sm focus:font-medium focus:text-fg focus:shadow-pop focus:ring-2 focus:ring-accent"
+      >
+        Spring til hovedindhold
+      </a>
+      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {announcement}
+      </div>
       <GlobalProgress />
       {/* Desktop sidebar */}
       <aside className={cn('sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-surface-2/60 transition-[width] duration-200 md:flex', collapsed ? 'w-[68px]' : 'w-[232px]')}>
@@ -246,25 +289,59 @@ export function Shell({ children }: { children?: ReactNode }) {
         )}
       </aside>
 
-      {/* Mobile drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
-          <div className="absolute inset-0 bg-black/30 animate-fade" onClick={() => setMobileOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-[264px] flex-col bg-surface-2 shadow-pop animate-[slide-in-left_300ms_var(--ease-drawer)] motion-reduce:animate-fade">
+      {/* Mobile / narrow-window drawer */}
+      <Dialog.Root
+        open={mobileOpen && !locked}
+        onOpenChange={(open) => {
+          if (open) closedDrawerByNav.current = false;
+          setMobileOpen(open);
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-40 bg-black/30 animate-fade md:hidden" />
+          <Dialog.Content
+            aria-describedby={undefined}
+            onCloseAutoFocus={(e) => {
+              e.preventDefault();
+              if (closedDrawerByNav.current || locked) return;
+              menuButtonRef.current?.focus();
+            }}
+            className="fixed inset-y-0 left-0 z-40 flex w-[264px] flex-col bg-surface-2 shadow-pop outline-none animate-[slide-in-left_300ms_var(--ease-drawer)] motion-reduce:animate-fade md:hidden"
+          >
+            <Dialog.Title className="sr-only">Navigation</Dialog.Title>
             <div className="flex h-14 items-center justify-between px-4">
               <Logo />
-              <Button variant="ghost" size="icon-sm" aria-label="Luk menu" onClick={() => setMobileOpen(false)}>
-                <X />
-              </Button>
+              <Dialog.Close asChild>
+                <Button variant="ghost" size="icon-sm" aria-label="Luk menu">
+                  <X />
+                </Button>
+              </Dialog.Close>
             </div>
-            <SidebarContent collapsed={false} onNavigate={() => setMobileOpen(false)} />
-          </aside>
-        </div>
-      )}
+            <SidebarContent
+              collapsed={false}
+              onNavigate={() => {
+                closedDrawerByNav.current = true;
+                setMobileOpen(false);
+              }}
+            />
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-bg/80 px-4 backdrop-blur-md md:hidden">
-          <Button variant="ghost" size="icon" aria-label="Åbn menu" data-tour="nav" onClick={() => setMobileOpen(true)}>
+          <Button
+            ref={menuButtonRef}
+            variant="ghost"
+            size="icon"
+            aria-label="Åbn menu"
+            aria-expanded={mobileOpen && !locked}
+            data-tour="nav"
+            onClick={() => {
+              closedDrawerByNav.current = false;
+              setMobileOpen(true);
+            }}
+          >
             <Menu />
           </Button>
           <Logo />
@@ -274,7 +351,7 @@ export function Shell({ children }: { children?: ReactNode }) {
           </Button>
           <NotificationBell collapsed />
         </header>
-        <main className="flex-1">
+        <main ref={mainRef} id="main-content" tabIndex={-1} className="flex-1 outline-none">
           <OfflineBanner />
           <PastTermBanner />
           {children ?? <Outlet />}

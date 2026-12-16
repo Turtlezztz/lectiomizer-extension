@@ -3,6 +3,7 @@
 // the phone keeps them in a sheet (DayNotesSheet) until asked for.
 import { ChevronDown, ChevronRight, Eye, EyeOff, Info } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { fmtLongDate } from '@/lib/format';
 import { Sheet } from '@/components/ui/sheet';
 import { useLocalItem } from './stored';
 
@@ -45,7 +46,7 @@ function Toggles({ control }: { control: NotesControl }) {
 }
 
 /** The week grid's notes row: the toggles in the time axis, then one cell per day. */
-export function WeekNotesRow({ days, control, cols }: { days: { index: number; notes?: DayNote[] }[]; control: NotesControl; cols: React.CSSProperties }) {
+export function WeekNotesRow({ days, control, cols }: { days: { index: number; date?: Date; notes?: DayNote[] }[]; control: NotesControl; cols: React.CSSProperties }) {
   if (control.mode === 'hidden' || !days.some((d) => d.notes?.length)) return null;
   const open = control.mode === 'open';
   return (
@@ -55,12 +56,15 @@ export function WeekNotesRow({ days, control, cols }: { days: { index: number; n
       </div>
       {days.map((d) => {
         const notes = d.notes || [];
+        const dayLabel = d.date ? fmtLongDate(d.date) : '';
+        const listLabel = dayLabel ? `Dagsnoter for ${dayLabel}` : 'Dagsnoter';
         if (!open) {
           return (
             <button
               key={d.index}
               type="button"
               onClick={() => control.set('open')}
+              aria-label={notes.length ? `${countText(notes.length)}${dayLabel ? ` for ${dayLabel}` : ''} – udvid` : undefined}
               title={notes.map(noteText).join('\n')}
               className="flex items-center gap-1 border-l border-border px-2 py-1 text-left text-[11.5px] text-fg-subtle hover:bg-surface-2 hover:text-fg-muted disabled:pointer-events-none"
               disabled={!notes.length}
@@ -70,7 +74,7 @@ export function WeekNotesRow({ days, control, cols }: { days: { index: number; n
           );
         }
         return (
-          <ul key={d.index} aria-label="Dagsnoter" className="flex min-w-0 flex-col gap-1 border-l border-border px-1.5 py-1.5">
+          <ul key={d.index} aria-label={listLabel} className="flex min-w-0 flex-col gap-1 border-l border-border px-1.5 py-1.5">
             {notes.map((n) => (
               <li key={noteKey(n)} title={noteText(n)} className="flex min-w-0 items-start gap-1 rounded-md bg-surface-2 px-1.5 py-0.5 text-[11.5px] leading-[1.4] text-fg-muted">
                 <Info aria-hidden className="mt-[2px] size-3 shrink-0 text-fg-subtle" />

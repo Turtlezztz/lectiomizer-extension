@@ -245,7 +245,7 @@ function PersonRow({ entry, route, kind, starred, onStar }: { entry: DirectoryEn
         <Star className={cn('size-4', starred && 'fill-current')} />
       </button>
       <Link to={route} className="group flex items-center gap-3 py-2.5 pr-4 pl-4 transition-colors hover:bg-surface-2/70 mobile:min-h-14 mobile:active:bg-surface-2/70">
-        <Avatar name={entry.name} src={photo} size={36} />
+        <Avatar name={entry.name} src={photo} size={36} zoom={false} />
         <div className={cn('min-w-0 flex-1', teacher ? 'pr-28' : 'pr-7 mobile:pr-10')}>
           <div className="truncate text-[13.5px] font-medium text-fg mobile:text-[15px]">{entry.name}</div>
           {entry.code && (

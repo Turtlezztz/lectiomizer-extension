@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Pause, Play, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { useSessionLocked } from '@/app/SessionGate';
 
 export interface Theme {
   /** CSS background of the slide. */
@@ -29,9 +30,11 @@ export function Story({ slides, onClose, label }: { slides: Slide[]; onClose: ()
   const [index, setIndex] = useState(0);
   const [held, setHeld] = useState(false);
   const [paused, setPaused] = useState(false);
+  const locked = useSessionLocked();
   const fill = useRef<HTMLDivElement>(null);
   const elapsed = useRef(0);
   const pressed = useRef<{ t: number; x: number } | null>(null);
+  const dialog = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
 
   const slide = slides[Math.min(index, slides.length - 1)];
@@ -75,7 +78,30 @@ export function Story({ slides, onClose, label }: { slides: Slide[]; onClose: ()
   }, [duration, held, paused, last, next]);
 
   useEffect(() => {
+    if (locked) return;
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') {
+        const root = dialog.current;
+        if (!root) return;
+        const focusable = Array.from(root.querySelectorAll<HTMLElement>('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])')).filter(
+          (el) => el.offsetParent !== null || el.classList.contains('sr-only'),
+        );
+        if (!focusable.length) {
+          e.preventDefault();
+          frame.current?.focus();
+          return;
+        }
+        const first = focusable[0];
+        const lastEl = focusable[focusable.length - 1];
+        if (e.shiftKey && (document.activeElement === first || document.activeElement === frame.current)) {
+          e.preventDefault();
+          lastEl.focus();
+        } else if (!e.shiftKey && document.activeElement === lastEl) {
+          e.preventDefault();
+          first.focus();
+        }
+        return;
+      }
       if (e.key === 'Escape') onClose();
       else if (e.key === 'ArrowRight') next();
       else if (e.key === 'ArrowLeft') prev();
@@ -86,16 +112,29 @@ export function Story({ slides, onClose, label }: { slides: Slide[]; onClose: ()
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [next, prev, onClose]);
+  }, [next, prev, onClose, locked]);
 
   useEffect(() => {
-    frame.current?.focus();
+    const returnFocusTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = overflow;
+      returnFocusTo?.focus({ preventScroll: true });
     };
   }, []);
+
+  // Keep #root inert while Story is on top, but release it if SessionGate's login overlay takes over.
+  useEffect(() => {
+    if (locked) return;
+    const appRoot = document.getElementById('root') as (HTMLElement & { inert: boolean }) | null;
+    const prevInert = appRoot?.inert ?? false;
+    if (appRoot) appRoot.inert = true;
+    frame.current?.focus();
+    return () => {
+      if (appRoot) appRoot.inert = prevInert;
+    };
+  }, [locked]);
 
   const interactive = (target: EventTarget) => target instanceof Element && !!target.closest('button, a, [data-no-tap]');
   const onPointerDown = (e: React.PointerEvent) => {
@@ -117,7 +156,18 @@ export function Story({ slides, onClose, label }: { slides: Slide[]; onClose: ()
   const theme = slide.theme;
 
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[#0b0b0f] text-white" role="dialog" aria-modal="true" aria-label={label}>
+    <div
+      ref={dialog}
+      inert={locked}
+      aria-hidden={locked || undefined}
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-[#0b0b0f] text-white"
+      role="dialog"
+      aria-modal="true"
+      aria-label={label}
+    >
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        Slide {index + 1} af {slides.length}
+      </div>
       {/* Desktop: the slide's colours glow behind the frame. */}
       <div aria-hidden className="pointer-events-none absolute inset-0 opacity-40 blur-[120px]" style={{ background: theme.bg }} />
 
@@ -125,10 +175,10 @@ export function Story({ slides, onClose, label }: { slides: Slide[]; onClose: ()
         type="button"
         onClick={prev}
         disabled={index === 0}
-        aria-label="Forrige"
-        className="relative mr-6 hidden size-11 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 disabled:opacity-0 sm:flex"
+        aria-label="Forrige slide"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-1/2 focus:left-3 focus:z-30 focus:flex focus:size-11 focus:-translate-y-1/2 focus:items-center focus:justify-center focus:rounded-full focus:bg-black/75 focus:text-white sm:not-sr-only sm:relative sm:top-auto sm:left-auto sm:mr-6 sm:flex sm:size-11 sm:translate-y-0 sm:items-center sm:justify-center sm:rounded-full sm:bg-white/10 sm:text-white sm:transition sm:hover:bg-white/20 sm:disabled:opacity-0"
       >
-        <ChevronLeft className="size-5" />
+        <ChevronLeft aria-hidden className="size-5" />
       </button>
 
       <div
@@ -170,7 +220,7 @@ export function Story({ slides, onClose, label }: { slides: Slide[]; onClose: ()
           </div>
         </div>
 
-        <div key={slide.id} className="relative z-10 flex h-full flex-col overflow-y-auto px-7 pt-[72px] pb-6 [scrollbar-width:none] sm:pb-10 mobile:max-sm:pt-[calc(env(safe-area-inset-top)+76px)] mobile:max-sm:pb-[calc(env(safe-area-inset-bottom)+1.5rem)]" aria-live="polite">
+        <div key={slide.id} className="relative z-10 flex h-full flex-col overflow-y-auto px-7 pt-[72px] pb-6 [scrollbar-width:none] sm:pb-10 mobile:max-sm:pt-[calc(env(safe-area-inset-top)+76px)] mobile:max-sm:pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
           {slide.content}
         </div>
       </div>
@@ -179,10 +229,10 @@ export function Story({ slides, onClose, label }: { slides: Slide[]; onClose: ()
         type="button"
         onClick={next}
         disabled={last}
-        aria-label="Næste"
-        className="relative ml-6 hidden size-11 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 disabled:opacity-0 sm:flex"
+        aria-label="Næste slide"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-1/2 focus:right-3 focus:z-30 focus:flex focus:size-11 focus:-translate-y-1/2 focus:items-center focus:justify-center focus:rounded-full focus:bg-black/75 focus:text-white sm:not-sr-only sm:relative sm:top-auto sm:right-auto sm:ml-6 sm:flex sm:size-11 sm:translate-y-0 sm:items-center sm:justify-center sm:rounded-full sm:bg-white/10 sm:text-white sm:transition sm:hover:bg-white/20 sm:disabled:opacity-0"
       >
-        <ChevronRight className="size-5" />
+        <ChevronRight aria-hidden className="size-5" />
       </button>
     </div>,
     document.body,

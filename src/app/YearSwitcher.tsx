@@ -43,7 +43,7 @@ export function YearSelect({ collapsed }: { collapsed: boolean }) {
             disabled={pending}
             onChange={(e) => go(Number(e.target.value))}
             aria-label="Skoleår"
-            className="h-7 cursor-pointer appearance-none rounded-md border border-border bg-surface pr-6 pl-2 text-[12.5px] font-medium text-fg tabular-nums outline-none hover:border-border-strong focus:border-accent focus:ring-3 focus:ring-accent/15 disabled:opacity-60"
+            className="h-7 cursor-pointer appearance-none rounded-md border border-control-border bg-surface pr-6 pl-2 text-[12.5px] font-medium text-fg tabular-nums outline-none hover:border-fg-subtle focus:border-accent focus:ring-2 focus:ring-accent/35 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-transparent disabled:opacity-60"
           >
             {term.options.map((o) => (
               <option key={o.year} value={o.year}>
@@ -51,10 +51,10 @@ export function YearSelect({ collapsed }: { collapsed: boolean }) {
               </option>
             ))}
           </select>
-          <ChevronDown className="pointer-events-none absolute top-1/2 right-1.5 size-3.5 -translate-y-1/2 text-fg-subtle" />
+          <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-1.5 size-3.5 -translate-y-1/2 text-fg-subtle" />
         </span>
       </label>
-      {error && <p className="px-1.5 pt-1 text-[12px] text-danger-soft-fg">{error.message}</p>}
+      {error && <p role="alert" className="px-1.5 pt-1 text-[12px] text-danger-soft-fg">{error.message}</p>}
     </div>
   );
 }

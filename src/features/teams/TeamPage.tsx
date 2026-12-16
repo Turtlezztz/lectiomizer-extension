@@ -188,7 +188,7 @@ function MemberCard({ title, icon, members }: { title: string; icon: React.React
         {sorted.map((m) => (
           <li key={`${m.kind}${m.id}`} className="border-b border-border">
             <Link to={`${m.kind === 'elev' ? '/students' : '/teachers'}/${encodeURIComponent(m.id)}`} className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-2/70">
-              <Avatar name={m.name} src={m.photo} size={36} />
+              <Avatar name={m.name} src={m.photo} size={36} zoom={false} />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[13.5px] font-medium text-fg">{m.name}</div>
                 <div className="truncate text-[12px] text-fg-subtle tabular-nums">{[m.code, m.line].filter(Boolean).join(' · ')}</div>

@@ -80,8 +80,6 @@ export function PhoneDayHeader({
       {/* Sticks under the top bar, as the phone's calendar keeps its week row in view. */}
       <div className="sticky top-[var(--chrome-top)] z-30 -mx-4 border-b border-border bg-bg/90 px-2 pt-2 pb-1.5 backdrop-blur-md">
         <div
-          role="tablist"
-          aria-label={`Uge ${week}`}
           className="flex items-center"
           onTouchStart={(e) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
           onTouchEnd={(e) => {
@@ -94,36 +92,56 @@ export function PhoneDayHeader({
           }}
         >
           <button type="button" aria-label="Forrige uge" onClick={() => onWeek(-1)} className="flex h-12 w-7 shrink-0 items-center justify-center text-fg-subtle active:text-fg">
-            <ChevronLeft className="size-4" />
+            <ChevronLeft aria-hidden className="size-4" />
           </button>
-          {days.map((d) => {
-            const active = d.index === selected;
-            const today = dayKey(d.date) === todayKey;
-            return (
-              <button
-                key={d.index}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                aria-label={d.date.toLocaleDateString('da-DK', { weekday: 'long', day: 'numeric', month: 'long' })}
-                onClick={() => onSelect(d.index)}
-                className="flex min-w-0 flex-1 flex-col items-center gap-1"
-              >
-                <span className={cn('text-[11px] font-semibold', today ? 'text-accent' : 'text-fg-subtle')}>{LETTERS[d.index]}</span>
-                <span
-                  className={cn(
-                    'flex size-9 items-center justify-center rounded-full text-[17px] tabular-nums transition-colors',
-                    active ? (today ? 'bg-accent font-semibold text-accent-fg' : 'bg-fg font-semibold text-bg') : today ? 'font-semibold text-accent' : 'text-fg',
-                  )}
+          <div
+            role="tablist"
+            aria-label={`Dage i uge ${week}`}
+            className="flex min-w-0 flex-1 items-center"
+            onKeyDown={(e) => {
+              const current = days.findIndex((d) => d.index === selected);
+              if (current < 0) return;
+              let next: number | null = null;
+              if (e.key === 'ArrowRight') next = Math.min(days.length - 1, current + 1);
+              else if (e.key === 'ArrowLeft') next = Math.max(0, current - 1);
+              else if (e.key === 'Home') next = 0;
+              else if (e.key === 'End') next = days.length - 1;
+              if (next == null || next === current) return;
+              e.preventDefault();
+              onSelect(days[next].index);
+              e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+            }}
+          >
+            {days.map((d) => {
+              const active = d.index === selected;
+              const today = dayKey(d.date) === todayKey;
+              return (
+                <button
+                  key={d.index}
+                  type="button"
+                  role="tab"
+                  tabIndex={active ? 0 : -1}
+                  aria-selected={active}
+                  aria-label={d.date.toLocaleDateString('da-DK', { weekday: 'long', day: 'numeric', month: 'long' })}
+                  onClick={() => onSelect(d.index)}
+                  className="flex min-w-0 flex-1 flex-col items-center gap-1"
                 >
-                  {d.date.getDate()}
-                </span>
-                <span aria-hidden className={cn('size-1 rounded-full', d.notes?.length && !active ? 'bg-fg-subtle/60' : 'bg-transparent')} />
-              </button>
-            );
-          })}
+                  <span className={cn('text-[11px] font-semibold', today ? 'text-accent' : 'text-fg-subtle')}>{LETTERS[d.index]}</span>
+                  <span
+                    className={cn(
+                      'flex size-9 items-center justify-center rounded-full text-[17px] tabular-nums transition-colors',
+                      active ? (today ? 'bg-accent font-semibold text-accent-fg' : 'bg-fg font-semibold text-bg') : today ? 'font-semibold text-accent' : 'text-fg',
+                    )}
+                  >
+                    {d.date.getDate()}
+                  </span>
+                  <span aria-hidden className={cn('size-1 rounded-full', d.notes?.length && !active ? 'bg-fg-subtle/60' : 'bg-transparent')} />
+                </button>
+              );
+            })}
+          </div>
           <button type="button" aria-label="Næste uge" onClick={() => onWeek(1)} className="flex h-12 w-7 shrink-0 items-center justify-center text-fg-subtle active:text-fg">
-            <ChevronRight className="size-4" />
+            <ChevronRight aria-hidden className="size-4" />
           </button>
         </div>
       </div>
@@ -179,20 +197,20 @@ function DayEvent({ lesson, col, cols, from }: { lesson: Lesson; col: number; co
         'absolute flex flex-col overflow-hidden rounded-[6px] py-1 pr-2 pl-3 text-left transition-opacity active:opacity-75',
         short && 'justify-center py-0',
         changed && 'ring-2 ring-accent ring-inset',
-        cancelled && 'opacity-60',
-        own && 'border border-dashed border-border-strong',
+        cancelled && 'opacity-80',
+        own && 'border border-dashed border-control-border',
       )}
     >
       <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ background: c.bar }} />
       {short ? (
         <span className="flex min-w-0 items-center gap-1.5 text-[13px] leading-tight">
-          <span className="shrink-0 tabular-nums opacity-80">{fmtTime(lesson.startDate)}</span>
+          <span className="shrink-0 tabular-nums opacity-90">{fmtTime(lesson.startDate)}</span>
           <span className={cn('min-w-0 truncate font-semibold', cancelled && 'line-through')}>{lesson.heading}</span>
-          {where && <span className="min-w-0 truncate opacity-75">{where}</span>}
+          {where && <span className="min-w-0 truncate opacity-90">{where}</span>}
         </span>
       ) : (
         <>
-          <span className="flex items-center gap-1.5 text-[12.5px] leading-snug tabular-nums opacity-80">
+          <span className="flex items-center gap-1.5 text-[12.5px] leading-snug tabular-nums opacity-90">
             {fmtTime(lesson.startDate)}–{fmtTime(lesson.endDate)}
             <span className="ml-auto flex shrink-0 items-center gap-1 [&_svg]:size-3.5">
               {own && <Lock aria-label="Privat aftale" />}
@@ -203,8 +221,8 @@ function DayEvent({ lesson, col, cols, from }: { lesson: Lesson; col: number; co
             </span>
           </span>
           <span className={cn('truncate text-[14.5px] leading-snug font-semibold', cancelled && 'line-through decoration-1')}>{lesson.heading}</span>
-          {height >= 62 && where && <span className="truncate text-[12.5px] leading-snug opacity-75">{where}</span>}
-          {height >= 84 && lesson.group && lesson.group !== lesson.heading && <span className="truncate text-[12.5px] leading-snug opacity-65">{lesson.group}</span>}
+          {height >= 62 && where && <span className="truncate text-[12.5px] leading-snug opacity-90">{where}</span>}
+          {height >= 84 && lesson.group && lesson.group !== lesson.heading && <span className="truncate text-[12.5px] leading-snug opacity-85">{lesson.group}</span>}
         </>
       )}
     </LessonLink>
@@ -300,7 +318,7 @@ export function SwipeDays({
   return (
     // Edge to edge, like the phone's calendar: no card around the day.
     <div className="relative -mx-4 mt-1 flex">
-      <div className="relative shrink-0" style={{ width: AXIS_W, height: height + 28 }}>
+      <div aria-hidden className="relative shrink-0" style={{ width: AXIS_W, height: height + 28 }}>
         <div className="absolute inset-x-0 top-3.5" style={{ height }}>
           {hours.map((h, i) => (
             <span key={h} className="absolute right-2 -translate-y-1/2 text-[11.5px] text-fg-subtle tabular-nums" style={{ top: i * HOUR_PX }}>
@@ -334,7 +352,7 @@ export function SwipeDays({
                   ))}
                 </div>
                 {comparing && (
-                  <div className="absolute inset-y-0 right-0 left-[64%] border-l border-dashed border-border" aria-label={compareName ? `Skema for ${compareName}` : 'Sammenligning'}>
+                  <div role="region" className="absolute inset-y-0 right-0 left-[64%] border-l border-dashed border-border" aria-label={compareName ? `Skema for ${compareName}` : 'Sammenligning'}>
                     {(d.compare || []).map((l) => (
                       <CompareBlock key={l.id} lesson={l} from={from} />
                     ))}
@@ -353,7 +371,8 @@ export function SwipeDays({
 
 export function SwipeDaysSkeleton() {
   return (
-    <div className="-mx-4 mt-4 flex" aria-busy="true" aria-label="Indlæser skema">
+    <div className="-mx-4 mt-4 flex" role="status" aria-busy="true">
+      <span className="sr-only">Indlæser skema…</span>
       <div className="shrink-0" style={{ width: AXIS_W }} />
       <div className="flex-1 space-y-1 pr-2">
         <Skeleton className="h-[100px] rounded-[6px]" />

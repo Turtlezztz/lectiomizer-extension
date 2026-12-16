@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { BookOpen, Lock, StickyNote } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { fmtTime } from '@/lib/format';
+import { fmtLongDate, fmtTime } from '@/lib/format';
 import { subjectColor } from '@/lib/subjects';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -154,8 +154,8 @@ export function LessonBlock({ lesson, col, cols, from }: { lesson: Lesson; col: 
         className={cn(
           'group absolute flex flex-col overflow-hidden rounded-[9px] py-1.5 pr-1.5 pl-2.5 text-left shadow-card transition-[box-shadow,transform,opacity] duration-150 hover:z-20 hover:-translate-y-px hover:shadow-pop focus-visible:z-20',
           changed && 'ring-2 ring-accent ring-offset-1 ring-offset-surface',
-          cancelled && 'opacity-60 hover:opacity-90',
-          own && 'border border-dashed border-border-strong shadow-none',
+          cancelled && 'opacity-80 hover:opacity-95',
+          own && 'border border-dashed border-control-border shadow-none',
           size === 'sm' && 'justify-center py-0',
         )}
       >
@@ -164,7 +164,7 @@ export function LessonBlock({ lesson, col, cols, from }: { lesson: Lesson; col: 
           <span className="flex min-w-0 items-center gap-1">
             <span className={cn('min-w-0 flex-1 truncate text-[12.5px] leading-[1.35] font-semibold', cancelled && 'line-through decoration-1')}>
               {lesson.heading}
-              {room && <span className="font-normal opacity-75"> · {room}</span>}
+              {room && <span className="font-normal opacity-90"> · {room}</span>}
             </span>
             {icons}
           </span>
@@ -178,13 +178,13 @@ export function LessonBlock({ lesson, col, cols, from }: { lesson: Lesson; col: 
                 {lesson.heading}
               </span>
               {groupLines > 0 && (
-                <span className="text-[11px] leading-[1.3] opacity-70 [overflow-wrap:anywhere]" style={clamp(groupLines)}>
+                <span className="text-[11px] leading-[1.3] opacity-90 [overflow-wrap:anywhere]" style={clamp(groupLines)}>
                   {lesson.group}
                 </span>
               )}
             </span>
             <span className="flex shrink-0 items-end gap-1 pt-0.5">
-              <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5 text-[11.5px] leading-[1.35] opacity-75">
+              <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5 text-[11.5px] leading-[1.35] opacity-90">
                 <span className="tabular-nums">
                   {fmtTime(lesson.startDate)}
                   {size === 'lg' && `–${fmtTime(lesson.endDate)}`}
@@ -247,7 +247,7 @@ function Grid({ days, from, to, children, header, notes }: { days: number; from:
             <div key={`${h}h`} className="absolute inset-x-0 border-t border-dashed border-border/60" style={{ top: (h - from + 0.5) * HOUR_PX }} />
           ))}
         </div>
-        <div className="relative" style={{ height: (to - from) * HOUR_PX }}>
+        <div aria-hidden className="relative" style={{ height: (to - from) * HOUR_PX }}>
           {hours.map((h) => (
             <span key={h} className="absolute right-2.5 -translate-y-1/2 text-[11px] font-medium text-fg-subtle tabular-nums" style={{ top: (h - from) * HOUR_PX }}>
               {pad(h)}:00
@@ -288,8 +288,9 @@ export function WeekGrid({ days, now, compareName, notes }: { days: Day[]; now: 
         const isToday = i === todayIndex;
         const past = dayKey(d.date) < todayKey;
         return (
-          <div
+          <section
             key={d.index}
+            aria-label={fmtLongDate(d.date)}
             className={cn('relative border-l border-border', isToday && 'bg-accent-soft/25', past && 'bg-surface-2/40')}
             style={{ height: (to - from) * HOUR_PX }}
             onDoubleClick={
@@ -312,14 +313,14 @@ export function WeekGrid({ days, now, compareName, notes }: { days: Day[]; now: 
               ))}
             </div>
             {comparing && (
-              <div className="absolute inset-y-0 right-0 left-[64%] border-l border-dashed border-border" aria-label={compareName ? `Skema for ${compareName}` : 'Sammenligning'}>
+              <div role="region" className="absolute inset-y-0 right-0 left-[64%] border-l border-dashed border-border" aria-label={compareName ? `Skema for ${compareName}` : 'Sammenligning'}>
                 {(d.compare || []).map((l) => (
                   <CompareBlock key={l.id} lesson={l} from={from} />
                 ))}
               </div>
             )}
             {isToday && <NowLine now={now} from={from} to={to} />}
-          </div>
+          </section>
         );
       })}
     </Grid>
@@ -339,7 +340,8 @@ export function WeekGridSkeleton() {
   const from = 8;
   const to = 16;
   return (
-    <div aria-busy="true" aria-label="Indlæser skema">
+    <div role="status" aria-busy="true">
+      <span className="sr-only">Indlæser skema…</span>
       <Grid
         days={5}
         from={from}

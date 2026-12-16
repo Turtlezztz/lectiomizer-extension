@@ -62,7 +62,12 @@ function Item({ notice, onOpen }: { notice: Notice; onOpen: (n: Notice) => void 
       <span className="min-w-0 flex-1">
         <span className="flex items-start gap-2">
           <span className={cn('flex-1 text-[13.5px] leading-snug', notice.read ? 'text-fg-muted' : 'font-medium text-fg')}>{noticeTitle(notice)}</span>
-          {!notice.read && <span aria-label="Ulæst" className="mt-1.5 size-2 shrink-0 rounded-full bg-accent" />}
+          {!notice.read && (
+            <>
+              <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full bg-accent" />
+              <span className="sr-only">Ulæst</span>
+            </>
+          )}
         </span>
         {noticeBody(notice) && <span className={cn('mt-0.5 block text-[12.5px] text-fg-muted', notice.kind === 'digest' || notice.kind === 'homework' ? 'line-clamp-2' : 'truncate')}>{noticeBody(notice)}</span>}
         {changes.length > 0 && (
@@ -70,8 +75,8 @@ function Item({ notice, onOpen }: { notice: Notice; onOpen: (n: Notice) => void 
             {changes.map((c) => (
               <span key={c.label} className="block">
                 <span className="text-fg-subtle">{c.label}: </span>
-                {c.before && <span className="text-fg-subtle line-through">{c.before}</span>}
-                {c.before && <ArrowRight className="mx-1 inline size-3 text-fg-subtle" />}
+                {c.before && <><span className="sr-only">fra </span><span className="text-fg-subtle line-through">{c.before}</span></>}
+                {c.before && <><ArrowRight aria-hidden className="mx-1 inline size-3 text-fg-subtle" /><span className="sr-only"> til </span></>}
                 <span className="font-medium text-fg">{c.after}</span>
               </span>
             ))}
@@ -118,8 +123,8 @@ export function NoticeList({ center, className }: { center: ReturnType<typeof us
   return (
     <>
       {(error || status.login) && (
-        <div className="mx-5 mt-4 flex items-start gap-2.5 rounded-xl bg-danger-soft px-3.5 py-3 text-[13px] text-danger-soft-fg">
-          <LogIn className="mt-0.5 size-4 shrink-0" />
+        <div role="alert" className="mx-5 mt-4 flex items-start gap-2.5 rounded-xl bg-danger-soft px-3.5 py-3 text-[13px] text-danger-soft-fg">
+          <LogIn aria-hidden className="mt-0.5 size-4 shrink-0" />
           <span>{error || (can.backgroundChecks ? 'Din Lectio-session er udløbet. Log ind igen, så tjekker Lectiomizer for nyt i baggrunden.' : 'Din Lectio-session er udløbet. Log ind igen, så tjekker Lectiomizer for nyt.')}</span>
         </div>
       )}
@@ -180,7 +185,7 @@ export function NotificationBell({ collapsed }: { collapsed?: boolean }) {
         <Button variant="ghost" data-tour="bell" size={collapsed ? 'icon' : 'icon-sm'} aria-label={unread ? `Notifikationer, ${unread} ulæste` : 'Notifikationer'} className="relative">
           <Bell />
           {unread > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold text-accent-fg tabular-nums ring-2 ring-bg">
+            <span aria-hidden className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold text-accent-fg tabular-nums ring-2 ring-bg">
               {unread > 99 ? '99+' : unread}
             </span>
           )}
@@ -195,7 +200,7 @@ export function NotificationBell({ collapsed }: { collapsed?: boolean }) {
           <div className="flex items-center gap-2 border-b border-border px-5 py-4">
             <div className="min-w-0 flex-1">
               <Dialog.Title className="text-[16px] font-semibold tracking-[-0.01em]">Notifikationer</Dialog.Title>
-              <p className={cn('mt-0.5 truncate text-[12.5px]', status.state === 'error' ? 'text-danger-soft-fg' : 'text-fg-subtle')}>{statusText}</p>
+              <p aria-live="polite" className={cn('mt-0.5 truncate text-[12.5px]', status.state === 'error' ? 'text-danger-soft-fg' : 'text-fg-subtle')}>{statusText}</p>
             </div>
             <Button variant="ghost" size="icon-sm" aria-label="Tjek Lectio nu" title="Tjek Lectio nu" onClick={checkNow} disabled={checking}>
               <RefreshCw className={cn(checking && 'animate-spin')} />

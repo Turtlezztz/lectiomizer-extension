@@ -7,12 +7,12 @@ export function Select({ className, children, ...props }: SelectHTMLAttributes<H
   return (
     <span className={cn('relative inline-flex', className)}>
       <select
-        className="h-9 w-full appearance-none rounded-lg border border-border bg-surface pr-8 pl-3 text-sm text-fg outline-none mobile:h-11 mobile:text-base transition-colors hover:border-border-strong focus:border-accent focus:ring-3 focus:ring-accent/15"
+        className="h-9 w-full appearance-none rounded-lg border border-control-border bg-surface pr-8 pl-3 text-sm text-fg outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-transparent mobile:h-11 mobile:text-base transition-colors hover:border-fg-subtle focus:border-accent focus:ring-2 focus:ring-accent/35"
         {...props}
       >
         {children}
       </select>
-      <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-fg-subtle" />
+      <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-fg-subtle" />
     </span>
   );
 }

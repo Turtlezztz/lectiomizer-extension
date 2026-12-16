@@ -135,6 +135,11 @@ function ComposeForm({
   const listOpen = open && !!query.trim();
 
   useEffect(() => {
+    if (!listOpen) return;
+    document.getElementById(`msg-compose-result-${active}`)?.scrollIntoView?.({ block: 'nearest' });
+  }, [active, listOpen]);
+
+  useEffect(() => {
     toRef.current?.focus();
   }, []);
 
@@ -318,7 +323,7 @@ function ComposeForm({
       setActive((a) => Math.max(0, Math.min(results.length - 1, a + (e.key === 'ArrowDown' ? 1 : -1))));
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      if (results[active]) add(results[active]);
+      if (listOpen && results[active]) add(results[active]);
     } else if (e.key === 'Escape') {
       setOpen(false);
     } else if (e.key === 'Backspace' && !query && recipients.length) {
@@ -340,7 +345,7 @@ function ComposeForm({
     >
       <div className="border-b border-border">
         {/* To */}
-        <div className="relative">
+        <div className="relative focus-within:ring-2 focus-within:ring-inset focus-within:ring-accent">
           <div
             className="flex min-h-12 items-start gap-3 px-5 py-2 mobile:px-4"
             onClick={(e) => {
@@ -429,8 +434,8 @@ function ComposeForm({
                     aria-selected={i === active}
                     onMouseDown={(e) => {
                       e.preventDefault();
-                      add(item);
                     }}
+                    onClick={() => add(item)}
                     onMouseEnter={() => setActive(i)}
                     className={cn('flex cursor-default items-center gap-2.5 rounded-lg px-2 py-1.5 mobile:min-h-12', i === active && 'bg-surface-2')}
                   >
@@ -448,7 +453,7 @@ function ComposeForm({
           )}
         </div>
         {/* Subject */}
-        <div className="flex h-12 items-center gap-3 border-t border-border px-5 mobile:px-4">
+        <div className="flex h-12 items-center gap-3 border-t border-border px-5 focus-within:ring-2 focus-within:ring-inset focus-within:ring-accent mobile:px-4">
           <label htmlFor="msg-compose-subject" className="w-12 shrink-0 text-[13px] text-fg-subtle">
             Emne
           </label>
@@ -502,7 +507,7 @@ function ComposeForm({
             send();
           }
         }}
-        className="min-h-[160px] flex-1 resize-none bg-transparent px-5 py-4 text-[14.5px] leading-relaxed text-fg outline-none placeholder:text-fg-subtle disabled:opacity-60 mobile:min-h-[96px] mobile:px-4 mobile:py-3 mobile:text-base"
+        className="min-h-[160px] flex-1 resize-none bg-transparent px-5 py-4 text-[14.5px] leading-relaxed text-fg outline-none placeholder:text-fg-subtle focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent disabled:opacity-60 mobile:min-h-[96px] mobile:px-4 mobile:py-3 mobile:text-base"
       />
       {/* Footer */}
       <div className="space-y-2 border-t border-border px-4 py-3">

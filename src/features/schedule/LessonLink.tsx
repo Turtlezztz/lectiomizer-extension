@@ -23,7 +23,17 @@ export const LessonLink = forwardRef<HTMLAnchorElement, LinkProps>(function Less
   const opener = useAppointmentOpener();
   const appointment = useAppointmentHref(lesson);
   const route = appointment ?? appRoute(lesson.href);
-  const label = `${lesson.private ? 'Privat aftale: ' : ''}${lesson.name}, ${fmtTime(lesson.startDate)}–${fmtTime(lesson.endDate)}${lesson.rooms.length ? `, ${lesson.rooms.join(', ')}` : ''}${lesson.status === 'cancelled' ? ', aflyst' : lesson.status === 'changed' ? ', ændret' : ''}`;
+  const label = [
+    `${lesson.private ? 'Privat aftale: ' : ''}${lesson.name}`,
+    fmtLongDate(lesson.startDate),
+    `${fmtTime(lesson.startDate)}–${fmtTime(lesson.endDate)}`,
+    lesson.rooms.length ? lesson.rooms.join(', ') : '',
+    lesson.status === 'cancelled' ? 'aflyst' : lesson.status === 'changed' ? 'ændret' : '',
+    lesson.hasHomework ? 'har lektier' : '',
+    lesson.hasNote ? 'har note' : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
   const id = appointmentId(lesson);
   if (id && opener) {
     return (
@@ -59,7 +69,7 @@ export const LessonLink = forwardRef<HTMLAnchorElement, LinkProps>(function Less
     );
   }
   return (
-    <span ref={ref} className={className} style={style} aria-label={label} {...rest}>
+    <span ref={ref} role="group" className={className} style={style} aria-label={label} {...rest}>
       {children}
     </span>
   );
