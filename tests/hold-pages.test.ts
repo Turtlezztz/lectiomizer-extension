@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { parseDocument } from '@/lib/lectio/client';
-import { readHoldId, readMaterials, readModuleAccount, readPhaseList } from '@/lib/lectio/readers/teams.js';
+import { readHoldId, readMessageFolder, readMaterials, readModuleAccount, readPhaseList } from '@/lib/lectio/readers/teams.js';
 import { holdDocumentsRoute, holdMessagesRoute, phaseListState, type ModuleAccount, type PhaseListItem } from '@/features/teams/hold-pages';
 
 const L = 'https://www.lectio.dk/lectio/123/';
@@ -15,6 +15,11 @@ describe('readHoldId', () => {
       <div class="buttonlink"><a href="/lectio/123/beskeder2.aspx?mappeid=390">Beskeder</a></div></div>`);
     expect(readHoldId(d)).toBe('390');
     expect(readHoldId(doc('<p>intet</p>'))).toBeNull();
+  });
+  it('reads the message folder from the Beskeder tab, apart from the hold id', () => {
+    const d = doc(`<div id="s_m_HeaderContent_subnavigator_generic_tr"><a href="/lectio/123/beskeder2.aspx?mappeid=777">Beskeder</a></div>`);
+    expect(readMessageFolder(d)).toBe('777');
+    expect(readHoldId(d)).toBeNull();
   });
   it('builds the in-app routes from it', () => {
     expect(holdDocumentsRoute('390')).toBe('/documents?folder=H390__');

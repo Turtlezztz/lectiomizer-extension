@@ -129,7 +129,7 @@ export function readTeamMembers(doc) {
       (link.kind === 'laerer' ? teachers : students).push(member);
     }
   }
-  return { title: readTeamTitle(doc), isGroup: isGroupPage(doc), holdId: readHoldId(doc), teachers, students };
+  return { title: readTeamTitle(doc), isGroup: isGroupPage(doc), holdId: readHoldId(doc), messageFolder: readMessageFolder(doc), teachers, students };
 }
 
 /** Ugens nummer "2026-51" → { year: 2026, week: 51 }. */
@@ -168,7 +168,7 @@ export function readTeamActivities(doc) {
     }
     const items = Array.from(row.querySelectorAll('td.ls-homework-col a[href]')).map(a => {
       const src = a.querySelector('img')?.getAttribute('src') || '';
-      return { label: text(a), href: a.href, homework: /homework/i.test(src) && !/not-homework/i.test(src) };
+      return { label: splitLines(a).join('\n'), href: a.href, homework: /homework/i.test(src) && !/not-homework/i.test(src) };
     }).filter(i => i.label);
     let absid = '';
     try { absid = new URL(link.href).searchParams.get('absid') || ''; } catch { /* no href */ }
@@ -195,18 +195,27 @@ export function readTeamActivities(doc) {
 /**
  * The hold's own id (not the holdelement id): Dokumenter, Bøger and Beskeder are
  * addressed by it. Read from Lectio's hold tabs (DokumentOversigt.aspx?holdid=…,
- * BD/HoldReservations.aspx?HoldID=…, beskeder2.aspx?mappeid=…).
+ * BD/HoldReservations.aspx?HoldID=…).
  */
 export function readHoldId(doc) {
-  const links = doc.querySelectorAll('[id$="subnavigator_generic_tr"] a[href], .ls-subnav1 a[href]');
-  for (const a of links) {
+  for (const a of holdTabs(doc)) {
     const url = parse(a.href);
     if (!url) continue;
     const path = url.pathname.toLowerCase();
     const id = (/dokumentoversigt\.aspx$/.test(path) && url.searchParams.get('holdid'))
-      || (/holdreservations\.aspx$/.test(path) && (url.searchParams.get('HoldID') || url.searchParams.get('holdid')))
-      || (/beskeder2\.aspx$/.test(path) && url.searchParams.get('mappeid'));
+      || (/holdreservations\.aspx$/.test(path) && (url.searchParams.get('HoldID') || url.searchParams.get('holdid')));
     if (id && /^\d+$/.test(id)) return id;
+  }
+  return null;
+}
+
+const holdTabs = doc => doc.querySelectorAll('[id$="subnavigator_generic_tr"] a[href], .ls-subnav1 a[href]');
+
+/** The hold's message folder: the `mappeid` of Lectio's Beskeder tab (not assumed to be the hold id). */
+export function readMessageFolder(doc) {
+  for (const a of holdTabs(doc)) {
+    const url = parse(a.href);
+    if (url && /beskeder2\.aspx$/i.test(url.pathname) && url.searchParams.get('mappeid')) return url.searchParams.get('mappeid');
   }
   return null;
 }

@@ -121,12 +121,12 @@ function Item({ item, lessonTo }: { item: ActivityItem; lessonTo: string | null 
   return inApp ? (
     <Link to={inApp} className={cls}>
       {icon}
-      <span className="min-w-0">{item.label}</span>
+      <span className="min-w-0 whitespace-pre-line">{item.label}</span>
     </Link>
   ) : (
     <a href={item.href} target="_blank" rel="noreferrer" className={cls}>
       {icon}
-      <span className="min-w-0 break-words">{item.label}</span>
+      <span className="min-w-0 break-words whitespace-pre-line">{item.label}</span>
     </a>
   );
 }

@@ -11,9 +11,10 @@ export const teamDescriptionPath = (id: string) => `studieplan/hold_undervisning
 export const materialsPath = (id: string) => `MaterialOverview.aspx?holdelementid=${q(id)}`;
 export const moduleAccountPath = (id: string) => `subnav/modulregnskab.aspx?holdelementid=${q(id)}`;
 export const holdBooksPath = (holdId: string) => `BD/HoldReservations.aspx?HoldID=${q(holdId)}`;
-/** In-app routes for the hold's documents and messages (they are addressed by the hold id). */
+/** In-app route for the hold's documents (addressed by the hold id). */
 export const holdDocumentsRoute = (holdId: string) => `/documents?folder=${q(`H${holdId}__`)}`;
-export const holdMessagesRoute = (holdId: string) => `/messages?mappe=${q(holdId)}`;
+/** The hold's message folder: Lectio's own `mappeid` from its Beskeder tab. */
+export const holdMessagesRoute = (folderId: string) => `/messages?mappe=${q(folderId)}`;
 
 export interface PhaseListItem {
   id: string;

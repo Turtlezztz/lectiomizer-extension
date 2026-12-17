@@ -27,7 +27,7 @@ const page = `<html><body><form id="aspnetForm">
       '<strong>Idealgas</strong><br>Husk lommeregner<br>Medbring formelsamling',
       '<a href="/lectio/123/aktivitet/aktivitetforside2.aspx?id=7#hw1"><img src="x/doc-homework_ofo2.svg">Læs kap. 4.1-4.5</a>')}
     ${row('2026-51', '', brick('101', 'ti 15/12 6. modul', '2.28', '15/12-2026 14:30 til 15:30\nHold: 1a FY'), '',
-      '<a href="/lectio/123//lc/1/res/2/Brinttank.docx"><img src="x/doc-not-homework_ofo2.svg">Brinttank.docx</a>')}
+      '<a href="/lectio/123//lc/1/res/2/Brinttank.docx"><img src="x/doc-not-homework_ofo2.svg">Brinttank.docx</a><a href="/lectio/123/aktivitet/aktivitetforside2.aspx?id=8"><img src="x/doc-not-homework_ofo2.svg">Forvandlingen (2017)<br>Del 1: side 6</a>')}
     ${row('2027-1', '', brick('102', 'ti 5/1 2. modul', '2.30', '5/1-2027 09:20 til 10:20\nHold: 1a FY'), '', '')}
   </tbody></table></form></body></html>`;
 
@@ -47,6 +47,7 @@ describe('readTeamActivities', () => {
     expect(first.phase?.label).toBe('Termodynamik');
     expect(first.items).toEqual([{ label: 'Læs kap. 4.1-4.5', href: `${L}aktivitet/aktivitetforside2.aspx?id=7#hw1`, homework: true }]);
     expect(second.items[0]).toMatchObject({ label: 'Brinttank.docx', homework: false });
+    expect(second.items[1].label).toBe('Forvandlingen (2017)\nDel 1: side 6');
     expect(first.note).toBe('Husk lommeregner\nMedbring formelsamling');
     expect(second.title).toBe('');
     expect(hasContent(third)).toBe(false);

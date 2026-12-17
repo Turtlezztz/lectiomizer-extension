@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { HoldLink, HoldLinks } from '@/features/groups/HoldLink';
@@ -155,21 +155,23 @@ function LessonContent({ loaded, href }: { loaded: Loaded<ActivityData>; href: s
                 ))}
               </div>
             )}
-            <div className="ml-auto flex flex-wrap items-center gap-2">
-              <Stepper label="Mine aktiviteter" previous={data.previous} next={data.next} onGo={(el) => nav.mutate(el)} busy={nav.isPending} />
-              {data.hold && (
-                <Stepper
-                  label={data.hold.label || 'Holdets aktiviteter'}
-                  labelHref={(data.hold.source as HTMLAnchorElement).href}
-                  labelTo={appRoute((data.hold.source as HTMLAnchorElement).href)}
-                  previous={data.hold.previous}
-                  next={data.hold.next}
-                  onGo={(el) => nav.mutate(el)}
-                  busy={nav.isPending}
-                  className="hidden sm:inline-flex"
-                />
-              )}
-            </div>
+            {(data.previous || data.next || data.hold?.previous || data.hold?.next) && (
+              <div className="w-full divide-y divide-border overflow-hidden rounded-[10px] border border-border bg-surface shadow-card sm:ml-auto sm:w-72 mobile:rounded-xl">
+                <StepRow icon={<UserRound />} label="Mine aktiviteter" previous={data.previous} next={data.next} onGo={(el) => nav.mutate(el)} busy={nav.isPending} />
+                {data.hold && (
+                  <StepRow
+                    icon={<Users />}
+                    label={data.hold.label || 'Holdets aktiviteter'}
+                    labelHref={(data.hold.source as HTMLAnchorElement).href}
+                    labelTo={appRoute((data.hold.source as HTMLAnchorElement).href)}
+                    previous={data.hold.previous}
+                    next={data.hold.next}
+                    onGo={(el) => nav.mutate(el)}
+                    busy={nav.isPending}
+                  />
+                )}
+              </div>
+            )}
           </div>
         )}
       </Card>
@@ -245,7 +247,7 @@ function LessonContent({ loaded, href }: { loaded: Loaded<ActivityData>; href: s
   );
 }
 
-function Meta({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
+function Meta({ icon, label, children }: { icon: ReactNode; label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-center gap-1.5">
       <dt className="text-fg-subtle [&_svg]:size-3.5" title={label}>{icon}<span className="sr-only">{label}</span></dt>
@@ -254,23 +256,27 @@ function Meta({ icon, label, children }: { icon: React.ReactNode; label: string;
   );
 }
 
-function Stepper({ label, labelHref, labelTo, previous, next, onGo, busy, className }: { label: string; labelHref?: string; labelTo?: string | null; previous: NavLinkData | null; next: NavLinkData | null; onGo: (el: Element) => void; busy: boolean; className?: string }) {
+// One row of the activity navigator: the list's name on the left, its previous/next arrows lined up on the right.
+function StepRow({ icon, label, labelHref, labelTo, previous, next, onGo, busy }: { icon: ReactNode; label: string; labelHref?: string; labelTo?: string | null; previous: NavLinkData | null; next: NavLinkData | null; onGo: (el: Element) => void; busy: boolean }) {
   const canPrev = isActionable(previous?.source, postbackTarget);
   const canNext = isActionable(next?.source, postbackTarget);
   if (!previous && !next) return null;
+  const labelClass = 'flex h-full min-w-0 flex-1 items-center gap-1.5 px-3 text-[12.5px] font-medium text-fg-muted mobile:px-3.5 mobile:text-[14px] [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-fg-subtle';
+  const content = <>{icon}<span className="truncate">{label}</span></>;
+  const arrow = 'flex h-full w-9 shrink-0 items-center justify-center border-l border-border text-fg-muted hover:bg-surface-2 hover:text-fg disabled:opacity-35 disabled:hover:bg-transparent mobile:w-12';
   return (
-    <div role="group" aria-label={label} className={cn('inline-flex h-8 items-center rounded-lg border border-border bg-surface shadow-card mobile:h-10 mobile:rounded-xl', className)}>
-      <button type="button" className="flex h-full w-8 items-center justify-center rounded-l-lg mobile:w-11 mobile:rounded-l-xl text-fg-muted hover:bg-surface-2 hover:text-fg disabled:opacity-35 disabled:hover:bg-transparent" disabled={!canPrev || busy} onClick={() => previous && onGo(previous.source)} title={previous?.label || 'Forrige'} aria-label={previous?.label || 'Forrige'}>
+    <div role="group" aria-label={label} className="flex h-9 items-center mobile:h-11">
+      {labelTo ? (
+        <Link to={labelTo} className={cn(labelClass, 'hover:text-fg')}>{content}</Link>
+      ) : labelHref ? (
+        <a href={labelHref} target="_blank" rel="noreferrer" className={cn(labelClass, 'hover:text-fg')}>{content}</a>
+      ) : (
+        <span className={labelClass}>{content}</span>
+      )}
+      <button type="button" className={arrow} disabled={!canPrev || busy} onClick={() => previous && onGo(previous.source)} title={previous?.label || 'Forrige'} aria-label={previous?.label || 'Forrige'}>
         <ChevronLeft className="size-4" />
       </button>
-      {labelTo ? (
-        <Link to={labelTo} className="border-x border-border px-2.5 text-[12.5px] leading-[30px] font-medium text-fg-muted hover:text-fg mobile:text-[13.5px] mobile:leading-[38px]">{label}</Link>
-      ) : labelHref ? (
-        <a href={labelHref} target="_blank" rel="noreferrer" className="border-x border-border px-2.5 text-[12.5px] leading-[30px] font-medium text-fg-muted hover:text-fg mobile:text-[13.5px] mobile:leading-[38px]">{label}</a>
-      ) : (
-        <span className="border-x border-border px-2.5 text-[12.5px] leading-[30px] font-medium text-fg-muted mobile:text-[13.5px] mobile:leading-[38px]">{label}</span>
-      )}
-      <button type="button" className="flex h-full w-8 items-center justify-center rounded-r-lg mobile:w-11 mobile:rounded-r-xl text-fg-muted hover:bg-surface-2 hover:text-fg disabled:opacity-35 disabled:hover:bg-transparent" disabled={!canNext || busy} onClick={() => next && onGo(next.source)} title={next?.label || 'Næste'} aria-label={next?.label || 'Næste'}>
+      <button type="button" className={arrow} disabled={!canNext || busy} onClick={() => next && onGo(next.source)} title={next?.label || 'Næste'} aria-label={next?.label || 'Næste'}>
         <ChevronRight className="size-4" />
       </button>
     </div>

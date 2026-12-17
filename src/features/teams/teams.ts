@@ -39,6 +39,8 @@ export interface TeamMembers {
   isGroup: boolean;
   /** The hold's own id (Dokumenter, Bøger, Beskeder use it), when Lectio's hold tabs showed it. */
   holdId: string | null;
+  /** The hold's message folder (beskeder2.aspx?mappeid=…) from Lectio's Beskeder tab. */
+  messageFolder: string | null;
   teachers: TeamMember[];
   students: TeamMember[];
 }

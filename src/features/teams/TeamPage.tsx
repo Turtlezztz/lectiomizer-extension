@@ -36,6 +36,8 @@ type Tab = 'skema' | 'kalender' | 'liste' | 'beskrivelse' | 'aktiviteter' | 'del
 const TABS: Tab[] = ['skema', 'kalender', 'liste', 'beskrivelse', 'aktiviteter', 'deltagere', 'medlemsskema', 'materialer', 'modulregnskab', 'laesning'];
 const PLAN_TABS: Tab[] = ['kalender', 'liste', 'beskrivelse'];
 const PLAN_LABELS: Array<[Tab, string]> = [['kalender', 'Kalender'], ['liste', 'Liste'], ['beskrivelse', 'Undervisningsbeskrivelse']];
+// Groups are holdelements too, but it isn't known that Lectio has these pages for them: they keep Skema and Deltagere.
+const GROUP_TABS: Tab[] = ['skema', 'deltagere'];
 const MORE_LABELS: Partial<Record<Tab, string>> = { medlemsskema: 'Medlemsskema', materialer: 'Materialer', modulregnskab: 'Modulregnskab', laesning: 'Eksamenslæsning' };
 
 // Below Tailwind's `sm` the Deltagere tab moves into the Mere menu, which then marks itself as the current tab.
@@ -57,7 +59,7 @@ export default function TeamPage({ kind = 'hold' }: { kind?: 'hold' | 'gruppe' }
   const back = useBack(listRoute);
   const [params, setParams] = useSearchParams();
   // Eksamenslæsning follows a subject's studieplan, which groups don't have.
-  const tab: Tab = TABS.find((t) => t !== 'skema' && t === params.get('vis') && !(isGroup && t === 'laesning')) ?? 'skema';
+  const tab: Tab = (isGroup ? GROUP_TABS : TABS).find((t) => t !== 'skema' && t === params.get('vis')) ?? 'skema';
   const setTab = (t: Tab) =>
     setParams(
       (p) => {
@@ -84,6 +86,7 @@ export default function TeamPage({ kind = 'hold' }: { kind?: 'hold' | 'gruppe' }
   const links = isGroup ? [] : subjectLinks;
   const base = teamSchedulePath(id);
   const holdId = members.data?.data.holdId ?? null;
+  const messageFolder = members.data?.data.messageFolder ?? null;
   const lectioPaths: Record<Tab, string> = {
     skema: base,
     kalender: teamStudyPlanPath(id),
@@ -181,6 +184,18 @@ export default function TeamPage({ kind = 'hold' }: { kind?: 'hold' | 'gruppe' }
         </div>
       </Card>
 
+      {isGroup ? (
+        <div className="mb-4">
+          <Segmented<Tab>
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'skema', label: 'Skema' },
+              { value: 'deltagere', label: <><span className="sm:hidden">Deltagere</span><span className="hidden sm:inline">Lærere og elever</span></>, count: members.data ? teachers.length + students.length : undefined },
+            ]}
+          />
+        </div>
+      ) : (
       <div className="mb-4">
         <Segmented<Tab>
           value={inPlan ? 'kalender' : tab}
@@ -212,27 +227,29 @@ export default function TeamPage({ kind = 'hold' }: { kind?: 'hold' | 'gruppe' }
               <MenuItem onSelect={() => setTab('medlemsskema')}><CalendarRange /> Medlemsskema</MenuItem>
               <MenuItem onSelect={() => setTab('materialer')}><BookMarked /> Materialer</MenuItem>
               <MenuItem onSelect={() => setTab('modulregnskab')}><PieChart /> Modulregnskab</MenuItem>
-              {!isGroup && <MenuItem onSelect={() => setTab('laesning')}><GraduationCap /> Eksamenslæsning</MenuItem>}
+              <MenuItem onSelect={() => setTab('laesning')}><GraduationCap /> Eksamenslæsning</MenuItem>
               <MenuSeparator />
-              {/* Addressed by the hold id, read from the members page; disabled until it's known. */}
+              {/* Read from Lectio's hold tabs on the members page; disabled until they're known. */}
               {holdId ? (
-                <>
-                  <MenuItem asChild>
-                    <Link to={holdDocumentsRoute(holdId)}><FolderOpen /> Dokumenter <ArrowUpRight className="ml-auto" /></Link>
-                  </MenuItem>
-                  <MenuItem asChild>
-                    <Link to={holdMessagesRoute(holdId)}><Mail /> Beskeder <ArrowUpRight className="ml-auto" /></Link>
-                  </MenuItem>
-                  <MenuItem asChild>
-                    <a href={pageUrl(school, holdBooksPath(holdId))} target="_blank" rel="noreferrer"><BookOpen /> Bøger <ExternalLink className="ml-auto" /></a>
-                  </MenuItem>
-                </>
+                <MenuItem asChild>
+                  <Link to={holdDocumentsRoute(holdId)}><FolderOpen /> Dokumenter <ArrowUpRight className="ml-auto" /></Link>
+                </MenuItem>
               ) : (
-                <>
-                  <MenuItem disabled><FolderOpen /> Dokumenter</MenuItem>
-                  <MenuItem disabled><Mail /> Beskeder</MenuItem>
-                  <MenuItem disabled><BookOpen /> Bøger</MenuItem>
-                </>
+                <MenuItem disabled><FolderOpen /> Dokumenter</MenuItem>
+              )}
+              {messageFolder ? (
+                <MenuItem asChild>
+                  <Link to={holdMessagesRoute(messageFolder)}><Mail /> Beskeder <ArrowUpRight className="ml-auto" /></Link>
+                </MenuItem>
+              ) : (
+                <MenuItem disabled><Mail /> Beskeder</MenuItem>
+              )}
+              {holdId ? (
+                <MenuItem asChild>
+                  <a href={pageUrl(school, holdBooksPath(holdId))} target="_blank" rel="noreferrer"><BookOpen /> Bøger <ExternalLink className="ml-auto" /></a>
+                </MenuItem>
+              ) : (
+                <MenuItem disabled><BookOpen /> Bøger</MenuItem>
               )}
             </MenuContent>
           </Menu>
@@ -254,6 +271,7 @@ export default function TeamPage({ kind = 'hold' }: { kind?: 'hold' | 'gruppe' }
           </div>
         )}
       </div>
+      )}
 
       {tab === 'aktiviteter' ? (
         <ActivitiesView key={id} teamId={id} lectioHref={lectioHref} />
