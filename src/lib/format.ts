@@ -32,6 +32,13 @@ export function untilText(target: Date, now = new Date()): string {
   return `om ${days} ${days === 1 ? 'dag' : 'dage'}`;
 }
 
+/** Countdown to a future deadline: "om 5 t 20 min" under 48 hours, else "4 dage tilbage". */
+export function timeLeft(deadline: Date, now = new Date()): string {
+  if (deadline.getTime() - now.getTime() < 48 * 3_600_000) return untilText(deadline, now);
+  const days = dayDiff(deadline, now);
+  return `${days} ${days === 1 ? 'dag' : 'dage'} tilbage`;
+}
+
 /** Deadline urgency for badges. */
 export function urgency(deadline: Date | null | undefined, now = new Date()): 'overdue' | 'soon' | 'week' | 'later' | 'none' {
   if (!deadline) return 'none';
