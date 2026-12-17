@@ -175,8 +175,10 @@ export function CommandPalette({ open, onOpenChange, actions }: {
                         id={optionId(i)}
                         type="button"
                         role="option"
+                        tabIndex={-1}
                         aria-selected={i === active}
                         data-active={i === active}
+                        onMouseDown={(e) => e.preventDefault()}
                         onMouseMove={() => setActive(i)}
                         onFocus={() => setActive(i)}
                         onClick={item.run}

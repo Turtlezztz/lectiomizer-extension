@@ -83,7 +83,9 @@ async function search(value = '', mac = false) {
   });
 }
 async function press(key: string) {
-  await act(async () => { input().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); });
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+  await act(async () => { document.activeElement!.dispatchEvent(event); });
+  return event;
 }
 
 it('Ctrl+K → ny besked opens the actual composer in the current folder with focus on the recipient', async () => {
@@ -111,9 +113,28 @@ it('removes page actions on navigation and keeps page and phone search working',
   expect(searchItems(new QueryClient(), vi.fn(), 'ny besked')).toEqual([]);
 });
 
+it('keeps focus in the search field on Tab so arrows navigate results and page shortcuts stay idle', async () => {
+  await mount('/schedule?week=412026');
+  await search();
+  // jsdom does not move focus on Tab. Radix prevents it when the input is the only tab stop.
+  expect((await press('Tab')).defaultPrevented).toBe(true);
+  expect(document.activeElement).toBe(input());
+  const first = selected();
+  await press('ArrowDown');
+  expect(selected()).not.toBe(first);
+  await press('ArrowUp');
+  expect(selected()).toBe(first);
+  await press('ArrowRight');
+  await press('1');
+  expect(el.querySelector('output')?.textContent).toBe('/schedule?week=412026');
+});
+
 it('updates the assignment actions after a filter change without leaving the page', async () => {
   await mount('/assignments');
   await search('manglende');
+  const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+  selected().dispatchEvent(down);
+  expect(down.defaultPrevented).toBe(true);
   await act(async () => selected().click());
   await search('vis alle opgaver');
   expect(selected().textContent).toBe('Vis alle opgaver');
