@@ -180,7 +180,7 @@ function PaperCard({ paper, highlight }: { paper: FeedbackPaper; highlight?: boo
       </div>
       <div className="divide-y divide-border">
         {paper.items.map((item) => (
-          <article key={item.id} className="px-5 py-3 [&_.prose-lectio>h1:first-child]:mt-1 [&_.prose-lectio>h1:first-child]:text-[15px]">
+          <article key={item.id} className="px-5 py-3 [&_.prose-lectio>:is(h1,h3):first-child]:mt-1 [&_.prose-lectio>:is(h1,h3):first-child]:text-[15px]">
             <RichText node={item.node} embeds />
           </article>
         ))}

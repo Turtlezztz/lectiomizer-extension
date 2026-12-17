@@ -164,6 +164,7 @@ function Row({ row, active, read: wasRead, pinned, onOpen }: { row: MessageRow; 
             type="button"
             onClick={onOpen}
             aria-current={active ? 'true' : undefined}
+            title={meta && row.recipientsTitle ? row.recipientsTitle : undefined}
             className={cn(
               'min-w-0 flex-1 truncate text-left text-[13px] after:absolute after:inset-0 after:content-[\'\'] mobile:text-[14px]',
               unread ? 'font-semibold text-fg' : 'text-fg-muted',
@@ -178,7 +179,7 @@ function Row({ row, active, read: wasRead, pinned, onOpen }: { row: MessageRow; 
           {pinned && <><Pin aria-hidden className="size-3.5 shrink-0 text-fg-subtle" /><span className="sr-only">Fastgjort</span></>}
         </div>
         {meta && (
-          <span className="mt-0.5 block truncate text-[12px] text-fg-subtle" title={row.recipientsTitle || undefined}>
+          <span className="mt-0.5 block truncate text-[12px] text-fg-subtle">
             {meta}
           </span>
         )}

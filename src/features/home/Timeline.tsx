@@ -43,7 +43,6 @@ function LessonRow({ lesson, now }: { lesson: Lesson; now: Date }) {
       className={cn(
         'group relative flex gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-surface-2',
         live && 'bg-surface-2 ring-1 ring-border',
-        (past || cancelled) && 'opacity-75 hover:opacity-100',
       )}
     >
       <div className="w-10 shrink-0 pt-px text-right tabular-nums">
@@ -56,11 +55,15 @@ function LessonRow({ lesson, now }: { lesson: Lesson; now: Date }) {
           <SmartLink
             href={lesson.href}
             className={cn(
-              'truncate text-[13.5px] font-medium text-fg after:absolute after:inset-0 after:content-[\'\']',
+              'truncate text-[13.5px] font-medium after:absolute after:inset-0 after:content-[\'\']',
+              past && !live ? 'text-fg-muted' : 'text-fg',
               cancelled && 'line-through',
             )}
           >
             {lessonName(lesson)}
+            {t ? <span className="sr-only">, {fmtTime(t.start)}–{fmtTime(t.end)}</span> : lesson.module ? <span className="sr-only">, {lesson.module}</span> : null}
+            {cancelled && <span className="sr-only"> (Aflyst)</span>}
+            {lesson.status === 'changed' && <span className="sr-only"> (Ændret)</span>}
           </SmartLink>
           {lesson.homework && <><BookOpen aria-hidden className="size-3.5 shrink-0 text-info" /><span className="sr-only">Lektier</span></>}
           {lesson.note && <><StickyNote aria-hidden className="size-3.5 shrink-0 text-fg-subtle" /><span className="sr-only">Note</span></>}

@@ -142,7 +142,7 @@ function StudyRow({ entry }: { entry: StudyEntry }) {
           {content.sections.length > 1 && s.title && <p className="mb-1 text-[12px] font-medium text-fg-subtle">{s.title}</p>}
           {/* Already sanitised by RichText's sanitize() when the page was read. */}
           {s.blocks.map((html, j) => (
-            <SanitizedText key={j} html={html} className="text-[14px] [&>h1:first-child]:mt-0 [&>h1:first-child]:text-[14.5px]" />
+            <SanitizedText key={j} html={html} className="text-[14px] [&>:is(h1,h3):first-child]:mt-0 [&>:is(h1,h3):first-child]:text-[14.5px]" />
           ))}
         </div>
       ))}

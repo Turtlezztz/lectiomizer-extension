@@ -292,7 +292,7 @@ function HomeworkBody({ row, absid }: { row: HomeworkRow; absid: string | null }
       {blocks.length ? (
         <div className="divide-y divide-border">
           {blocks.map((item) => (
-            <article key={item.id} className="py-2 first:pt-0 last:pb-0 [&_.prose-lectio>*:first-child]:mt-0 [&_.prose-lectio>*:last-child]:mb-0 [&_.prose-lectio>h1:first-child]:text-[15px]">
+            <article key={item.id} className="py-2 first:pt-0 last:pb-0 [&_.prose-lectio>*:first-child]:mt-0 [&_.prose-lectio>*:last-child]:mb-0 [&_.prose-lectio>:is(h1,h3):first-child]:text-[15px]">
               <RichText node={item.node} />
             </article>
           ))}

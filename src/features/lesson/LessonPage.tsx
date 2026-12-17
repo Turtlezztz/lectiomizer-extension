@@ -199,7 +199,7 @@ function LessonContent({ loaded, href }: { loaded: Loaded<ActivityData>; href: s
             </div>
             <div className="divide-y divide-border">
               {s.blocks.map((item) => (
-                <article key={item.id} id={`item-${item.id}`} className="px-5 py-3 [&_.prose-lectio>h1:first-child]:mt-1 [&_.prose-lectio>h1:first-child]:text-[15px]">
+                <article key={item.id} id={`item-${item.id}`} className="px-5 py-3 [&_.prose-lectio>:is(h1,h3):first-child]:mt-1 [&_.prose-lectio>:is(h1,h3):first-child]:text-[15px]">
                   <RichText node={item.node} embeds />
                   <ReadingSummaries sources={[item.node]} />
                 </article>
