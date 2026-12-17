@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { BookOpen, CalendarPlus, CalendarX2, ChevronDown, ChevronLeft, ChevronRight, Clock, Columns2, ExternalLink, Loader2, Lock, StickyNote, X } from 'lucide-react';
+import { usePageAction } from '@/app/command-actions';
 import { cn } from '@/lib/cn';
 import { isMobile } from '@/lib/platform';
 import { getPage } from '@/lib/lectio/client';
@@ -227,6 +228,12 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
   const appointments = inWeek.filter((l) => l.private).length;
   const modules = inWeek.length - appointments;
   const opener = useAppointmentOpener();
+  const newAppointment = opener && !past ? () => opener.open({ start: defaultStart(selectedDay.date, now) }) : undefined;
+  const browsing = !params.has('aftale');
+  usePageAction('Ny privat aftale', browsing ? newAppointment : undefined);
+  usePageAction('Gå til i dag', browsing && !isCurrent && !past ? goToday : undefined);
+  usePageAction('Forrige uge', browsing ? () => go(-1) : undefined);
+  usePageAction('Næste uge', browsing ? () => go(1) : undefined);
   const changed = inWeek.filter((l) => l.status === 'changed').length;
   const cancelled = inWeek.filter((l) => l.status === 'cancelled').length;
   const homework = inWeek.filter((l) => l.hasHomework && l.status !== 'cancelled').length;
@@ -280,7 +287,7 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
               onSearch={() => setPicking(true)}
               onExport={ics.run}
               exporting={ics.busy}
-              onAppointment={opener && !past ? () => opener.open({ start: defaultStart(selectedDay?.date ?? null, now) }) : undefined}
+              onAppointment={newAppointment}
               lectioUrl={lectioUrl}
             />
           ) : (
@@ -328,8 +335,8 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
         }
         actions={
           <div className="flex items-center gap-2 print:hidden">
-            {opener && !past && (
-              <Button variant="ghost" size="icon" title="Ny privat aftale (eller dobbeltklik i skemaet)" aria-label="Ny privat aftale" onClick={() => opener.open({ start: defaultStart(selectedDay?.date ?? null, now) })}>
+            {newAppointment && (
+              <Button variant="ghost" size="icon" title="Ny privat aftale (eller dobbeltklik i skemaet)" aria-label="Ny privat aftale" onClick={newAppointment}>
                 <CalendarPlus />
               </Button>
             )}

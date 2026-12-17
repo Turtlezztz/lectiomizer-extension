@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import { CalendarDays, CheckCircle2, ChevronRight, ClipboardList, ExternalLink, List, LoaderCircle, PartyPopper, Search, SearchX, X } from 'lucide-react';
+import { usePageAction } from '@/app/command-actions';
 import { Page, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -91,6 +92,18 @@ function Summary({ items }: { items: AssignmentItem[] }) {
   );
 }
 
+/** Move only between visible assignment links, including across group headings. */
+function moveBetweenAssignments(e: KeyboardEvent<HTMLDivElement>) {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  if (!(e.target instanceof HTMLAnchorElement) || !e.target.hasAttribute('data-assignment')) return;
+  const rows = Array.from(e.currentTarget.querySelectorAll<HTMLAnchorElement>('a[data-assignment]'));
+  const next = rows[rows.indexOf(e.target) + (e.key === 'ArrowDown' ? 1 : -1)];
+  if (!next) return;
+  e.preventDefault();
+  next.focus();
+}
+
 function AssignmentList({ loaded }: { loaded: Loaded<AssignmentsData> }) {
   const data = loaded.data;
   const [view, setView] = useState<View>('all');
@@ -113,6 +126,11 @@ function AssignmentList({ loaded }: { loaded: Loaded<AssignmentsData> }) {
   }, [data.assignments, search, view, now]);
   const filtered = search.trim() !== '' || hold !== '';
   const [layout, setLayout] = useLayout();
+  const searchField = useRef<HTMLInputElement>(null);
+  usePageAction('Søg i opgaver', () => requestAnimationFrame(() => searchField.current?.focus()));
+  usePageAction(layout === 'list' ? 'Vis kalender' : 'Vis liste', () => setLayout(layout === 'list' ? 'calendar' : 'list'));
+  usePageAction('Vis manglende opgaver', view !== 'missing' ? () => setView('missing') : undefined);
+  usePageAction('Vis alle opgaver', view !== 'all' ? () => setView('all') : undefined);
   const filters = useFilterToggle(loaded);
   const term = useTerm();
   const past = isPastTerm(term);
@@ -128,14 +146,14 @@ function AssignmentList({ loaded }: { loaded: Loaded<AssignmentsData> }) {
   const shown = order.filter((g) => grouped[g].length > 0 && (view === 'all' || view === g));
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" onKeyDown={moveBetweenAssignments}>
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <Segmented value={view} onChange={setView} options={options} className="self-start overflow-x-auto max-sm:w-full max-sm:[&>button]:flex-1 max-sm:[&>button]:px-2" />
         <div className="flex flex-1 flex-wrap items-center gap-2 lg:justify-end">
           <label className="relative min-w-0 flex-1 basis-56 lg:max-w-72">
             <span className="sr-only">Søg i opgaver</span>
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle" />
-            <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Søg i opgaver…" className="pl-9" />
+            <Input ref={searchField} type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Søg i opgaver…" className="pl-9" />
           </label>
           {holds.length > 1 && <HoldPicker holds={holds} counts={holdCounts.counts} total={holdCounts.total} value={hold} onChange={setHold} />}
           <Segmented
@@ -350,14 +368,14 @@ function AssignmentRow({ item, group, now }: { item: AssignmentItem; group: Grou
   const cls = 'group flex items-start gap-3 px-4 py-3 transition-colors sm:items-center sm:px-5';
   if (route) {
     return (
-      <Link to={route} className={cn(cls, 'hover:bg-surface-2 focus-visible:bg-surface-2')}>
+      <Link data-assignment to={route} className={cn(cls, 'hover:bg-surface-2 focus-visible:bg-surface-2')}>
         {content}
       </Link>
     );
   }
   if (item.href) {
     return (
-      <a href={item.href} target="_blank" rel="noreferrer" className={cn(cls, 'hover:bg-surface-2')}>
+      <a data-assignment href={item.href} target="_blank" rel="noreferrer" className={cn(cls, 'hover:bg-surface-2')}>
         {content}
       </a>
     );

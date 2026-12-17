@@ -71,30 +71,37 @@ function cachedItems(client: ReturnType<typeof useQueryClient>, go: (to: string)
   return out.filter((i) => !seen.has(i.id) && !!seen.add(i.id));
 }
 
-/** What a search for `q` finds: the app's pages, then what is already loaded. Shared with the phone app's search page. */
-export function searchItems(client: ReturnType<typeof useQueryClient>, go: (to: string) => void, q: string, limit = 40): SearchItem[] {
+/** The extension supplies actions. Phone search only includes pages and cached results. */
+export function searchItems(client: ReturnType<typeof useQueryClient>, go: (to: string) => void, q: string, limit = 40, actions: SearchItem[] = []): SearchItem[] {
   const nav: SearchItem[] = [...NAV, ...NAV_STUDY, ...NAV_PROFILE, ...NAV_SCHOOL].map((n) => ({ id: n.to, label: n.label, group: 'Gå til', run: () => go(n.to) }));
   nav.push({ id: '/wrapped', label: 'Lectio Wrapped', hint: 'Dit skoleår i tal', group: 'Gå til', run: () => go('/wrapped') });
-  const all = [...nav, ...cachedItems(client, go)];
   const needle = q.trim().toLocaleLowerCase('da');
+  // Show actions immediately, but keep page searches like "Opgaver" going to the page first.
+  const first = needle ? [...nav, ...actions] : [...actions, ...nav];
+  const all = [...first, ...cachedItems(client, go)];
   return (needle ? all.filter((i) => `${i.label} ${i.hint ?? ''}`.toLocaleLowerCase('da').includes(needle)) : all).slice(0, limit);
 }
 
-export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+export function CommandPalette({ open, onOpenChange, actions }: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  actions?: SearchItem[];
+}) {
   const navigate = useNavigate();
   const client = useQueryClient();
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
-  const go = (to: string) => {
-    onOpenChange(false);
-    navigate(to);
-  };
   const items = useMemo(() => {
     if (!open) return [];
-    return searchItems(client, go, q);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, q, client]);
+    return searchItems(client, navigate, q, 40, actions).map((item) => ({
+      ...item,
+      run: () => {
+        onOpenChange(false);
+        item.run();
+      },
+    }));
+  }, [open, q, client, navigate, actions, onOpenChange]);
   useEffect(() => {
     setActive(0);
   }, [q, open]);
@@ -102,10 +109,22 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
     if (!open) setQ('');
   }, [open]);
   useEffect(() => {
-    listRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' });
+    listRef.current?.querySelector('[data-active="true"]')?.scrollIntoView?.({ block: 'nearest' });
   }, [active]);
 
-  const groups = items.reduce<Record<string, SearchItem[]>>((acc, i) => ((acc[i.group] ||= []).push(i), acc), {});
+  const groups = useMemo(() => {
+    const map = new Map<string, SearchItem[]>();
+    for (const i of items) {
+      const list = map.get(i.group);
+      if (list) list.push(i);
+      else map.set(i.group, [i]);
+    }
+    return Array.from(map.entries());
+  }, [items]);
+  const ordered = useMemo(() => groups.flatMap(([, list]) => list), [groups]);
+  const activeItem = ordered[active];
+  const optionId = (i: number) => `command-palette-option-${i}`;
+
   let index = -1;
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -114,43 +133,64 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
         <Dialog.Content
           aria-describedby={undefined}
           className="fixed top-[12vh] left-1/2 z-50 w-[min(600px,calc(100vw-32px))] -translate-x-1/2 overflow-hidden rounded-2xl border border-border bg-surface shadow-pop"
-          onKeyDown={(e) => {
-            if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(items.length - 1, a + 1)); }
-            if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
-            if (e.key === 'Enter') { e.preventDefault(); items[active]?.run(); }
-          }}
         >
           <Dialog.Title className="sr-only">Søg</Dialog.Title>
           <div className="flex items-center gap-3 border-b border-border px-4">
-            <Search className="size-[18px] text-fg-subtle" />
-            <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Søg i sider, opgaver og beskeder…" className="h-13 flex-1 bg-transparent text-[15px] outline-none placeholder:text-fg-subtle" />
-            <kbd className="rounded border border-border px-1.5 text-[11px] text-fg-subtle">Esc</kbd>
+            <Search aria-hidden className="size-[18px] text-fg-subtle" />
+            <input
+              autoFocus
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => (ordered.length ? Math.min(ordered.length - 1, a + 1) : 0)); }
+                else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
+                else if (e.key === 'Home' && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && !q && ordered.length) { e.preventDefault(); setActive(0); }
+                else if (e.key === 'End' && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && !q && ordered.length) { e.preventDefault(); setActive(ordered.length - 1); }
+                else if (e.key === 'Enter' && activeItem) { e.preventDefault(); activeItem.run(); }
+              }}
+              role="combobox"
+              aria-label="Søg i sider, opgaver og beskeder"
+              aria-autocomplete="list"
+              aria-expanded={true}
+              aria-controls="command-palette-list"
+              aria-activedescendant={activeItem ? optionId(active) : undefined}
+              placeholder="Søg i sider, opgaver og beskeder…"
+              className="h-13 flex-1 bg-transparent text-[15px] outline-none placeholder:text-fg-subtle"
+            />
+            <kbd aria-hidden className="rounded border border-border px-1.5 text-[11px] text-fg-subtle">Esc</kbd>
           </div>
-          <div ref={listRef} className="max-h-[50vh] overflow-y-auto p-2">
-            {!items.length && <p className="px-3 py-8 text-center text-sm text-fg-muted">Ingen resultater</p>}
-            {Object.entries(groups).map(([group, list]) => (
-              <div key={group} className="mb-1">
-                <div className="px-3 pt-2 pb-1 text-[11.5px] font-medium tracking-wide text-fg-subtle uppercase">{group}</div>
-                {list.map((item) => {
-                  index++;
-                  const i = index;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      data-active={i === active}
-                      onMouseMove={() => setActive(i)}
-                      onClick={item.run}
-                      className={cn('flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm', i === active ? 'bg-surface-3 text-fg' : 'text-fg-muted')}
-                    >
-                      <span className="flex-1 truncate">{item.label}</span>
-                      {item.hint && <span className="truncate text-[12.5px] text-fg-subtle">{item.hint}</span>}
-                      {i === active && <CornerDownLeft className="size-3.5 text-fg-subtle" />}
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
+          <div ref={listRef} id="command-palette-list" role="listbox" aria-label="Søgeresultater" className="max-h-[50vh] overflow-y-auto p-2">
+            {!ordered.length && <p role="status" className="px-3 py-8 text-center text-sm text-fg-muted">Ingen resultater</p>}
+            {groups.map(([group, list], gi) => {
+              const groupId = `command-palette-group-${gi}`;
+              return (
+                <div key={group} role="group" aria-labelledby={groupId} className="mb-1">
+                  <div id={groupId} className="px-3 pt-2 pb-1 text-[11.5px] font-medium tracking-wide text-fg-subtle uppercase">{group}</div>
+                  {list.map((item) => {
+                    index++;
+                    const i = index;
+                    return (
+                      <button
+                        key={item.id}
+                        id={optionId(i)}
+                        type="button"
+                        role="option"
+                        aria-selected={i === active}
+                        data-active={i === active}
+                        onMouseMove={() => setActive(i)}
+                        onFocus={() => setActive(i)}
+                        onClick={item.run}
+                        className={cn('flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm', i === active ? 'bg-surface-3 text-fg' : 'text-fg-muted')}
+                      >
+                        <span className="flex-1 truncate">{item.label}</span>
+                        {item.hint && <span className="truncate text-[12.5px] text-fg-subtle">{item.hint}</span>}
+                        {i === active && <CornerDownLeft aria-hidden className="size-3.5 text-fg-subtle" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })}
           </div>
         </Dialog.Content>
       </Dialog.Portal>

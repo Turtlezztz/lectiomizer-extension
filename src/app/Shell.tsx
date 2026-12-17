@@ -7,7 +7,8 @@ import { shortcut } from '@/lib/platform';
 import { useSettings } from '@/lib/settings';
 import { originalLectioUrl } from '@/lib/takeover';
 import { Button } from '@/components/ui/button';
-import { CommandPalette } from './CommandPalette';
+import { CommandPalette, type SearchItem } from './CommandPalette';
+import { PageActions } from './command-actions';
 import { UserBadge } from './UserBadge';
 import { NotificationBell } from './NotificationCenter';
 import { send } from '@/lib/sync/hooks';
@@ -171,6 +172,7 @@ function GlobalProgress() {
 
 export function Shell({ children }: { children?: ReactNode }) {
   const { settings, update } = useSettings();
+  const [actions, setActions] = useState<SearchItem[]>([]);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const location = useLocation();
@@ -277,10 +279,10 @@ export function Shell({ children }: { children?: ReactNode }) {
         <main className="flex-1">
           <OfflineBanner />
           <PastTermBanner />
-          {children ?? <Outlet />}
+          <PageActions.Provider value={setActions}>{children ?? <Outlet />}</PageActions.Provider>
         </main>
       </div>
-      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+      <CommandPalette actions={actions} open={paletteOpen} onOpenChange={setPaletteOpen} />
       <Tour paletteOpen={paletteOpen} openPalette={() => setPaletteOpen(true)} />
       <WhatsNew />
       <RatePrompt />
