@@ -49,3 +49,35 @@ export function sizeBytes(size: string): number {
 
 /** Files up to this size load by themselves; bigger ones wait for a click. */
 export const AUTO_LOAD_BYTES = 25 * 1024 ** 2;
+
+/** Bytes → Lectio's own way of writing a size: "512 KB", "1,5 MB". */
+export function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const [value, unit] = bytes < 1024 ** 2 ? [bytes / 1024, 'KB'] : [bytes / 1024 ** 2, 'MB'];
+  return `${(value < 10 ? Math.round(value * 10) / 10 : Math.round(value)).toString().replace('.', ',')} ${unit}`;
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/**
+ * A pasted picture is called "image.png" by every browser, so two of them would look alike
+ * in the message: those get a name from the time instead, e.g. "billede-20261217-143005.png".
+ */
+export function pastedName(file: File, now: Date, number?: number): File {
+  if (!/^image\.[a-z0-9]+$/i.test(file.name) && file.name) return file;
+  const ext = file.name.match(/\.([a-z0-9]+)$/i)?.[1] || file.type.split('/')[1]?.replace('jpeg', 'jpg') || 'png';
+  const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+  return new File([file], `billede-${stamp}${number ? `-${number}` : ''}.${ext.toLowerCase()}`, { type: file.type, lastModified: file.lastModified });
+}
+
+/**
+ * The files in a paste or a drop. A paste that also carries text (a copy from Word, a web
+ * page) is left to the text field, so the student gets the text they copied.
+ */
+export function transferFiles(data: DataTransfer | null, paste: boolean, now = new Date()): File[] {
+  if (!data) return [];
+  if (paste && data.getData('text/plain').trim()) return [];
+  const files = [...data.items].filter((i) => i.kind === 'file').map((i) => i.getAsFile()).filter((f): f is File => !!f);
+  const list = files.length ? files : [...(data.files || [])];
+  return paste ? list.map((f, i) => pastedName(f, now, list.length > 1 ? i + 1 : undefined)) : list;
+}
