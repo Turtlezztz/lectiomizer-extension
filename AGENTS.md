@@ -13,3 +13,11 @@
    - Udelad hjemmesiden (`website/`), serveren (`server/`), refaktorering, tests og byggescripts.
      Er der intet, eleverne mærker, så skriv fx "- Små rettelser og forbedringer."
 4. Commit, og kør så `npm run release`.
+
+## Pull requests
+
+- Brug `.github/pull_request_template.md` til PR-beskrivelsen: alle overskrifter og hele tjeklisten.
+  Sæt kun kryds ved det, der er sandt. Licens-punktet og "står inde for koden" er bidragyderens egne
+  erklæringer, så dem krydser du ikke af for dem.
+- Repoet har ingen Prettier-config, så kør ikke `prettier --write`. Det formaterer hele filer om og
+  giver en kæmpe diff. Følg i stedet stilen i filen, du retter i.
