@@ -261,7 +261,7 @@ export default function ReaderPage() {
     <div className="flex min-h-full">
       {/* The contents sit beside the page from lg up, and on a foldable's inner screen in landscape
           (`mobile:md:`); otherwise they are a drawer. */}
-      <aside className="sticky top-0 hidden h-dvh w-[300px] shrink-0 flex-col border-r border-border bg-surface-2/40 lg:flex mobile:top-[var(--chrome-top)] mobile:h-[var(--page-height)] mobile:md:flex">
+      <aside aria-label="Indholdsfortegnelse" className="sticky top-0 hidden h-dvh w-[300px] shrink-0 flex-col border-r border-border bg-surface-2/40 lg:flex mobile:top-[var(--chrome-top)] mobile:h-[var(--page-height)] mobile:md:flex">
         <div className="border-b border-border px-4 py-3">
           <BackLink />
         </div>
@@ -495,7 +495,7 @@ function TocItem({ node, current, onSelect, depth, strong }: { node: TocNode; cu
           )}
         >
           {node.title}
-          {node.locked && <Lock className="ml-1 inline size-3 align-[-1px] text-fg-subtle" aria-label="Ingen adgang" />}
+          {node.locked && <><Lock aria-hidden className="ml-1 inline size-3 align-[-1px] text-fg-subtle" /><span className="sr-only"> Ingen adgang</span></>}
         </button>
       </div>
       {open && node.children.length > 0 && <Toc nodes={node.children} current={current} onSelect={onSelect} depth={depth + 1} />}

@@ -84,7 +84,7 @@ export function Story({ slides, onClose, label }: { slides: Slide[]; onClose: ()
         const root = dialog.current;
         if (!root) return;
         const focusable = Array.from(root.querySelectorAll<HTMLElement>('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])')).filter(
-          (el) => el.offsetParent !== null || el.classList.contains('sr-only'),
+          (el) => el.offsetParent !== null || el.classList.contains('sr-only') || el.classList.contains('max-sm:sr-only'),
         );
         if (!focusable.length) {
           e.preventDefault();
@@ -176,7 +176,7 @@ export function Story({ slides, onClose, label }: { slides: Slide[]; onClose: ()
         onClick={prev}
         disabled={index === 0}
         aria-label="Forrige slide"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-1/2 focus:left-3 focus:z-30 focus:flex focus:size-11 focus:-translate-y-1/2 focus:items-center focus:justify-center focus:rounded-full focus:bg-black/75 focus:text-white sm:not-sr-only sm:relative sm:top-auto sm:left-auto sm:mr-6 sm:flex sm:size-11 sm:translate-y-0 sm:items-center sm:justify-center sm:rounded-full sm:bg-white/10 sm:text-white sm:transition sm:hover:bg-white/20 sm:disabled:opacity-0"
+        className="max-sm:sr-only max-sm:focus:not-sr-only max-sm:focus:fixed max-sm:focus:top-1/2 max-sm:focus:left-3 max-sm:focus:z-30 max-sm:focus:flex max-sm:focus:size-11 max-sm:focus:-translate-y-1/2 max-sm:focus:items-center max-sm:focus:justify-center max-sm:focus:rounded-full max-sm:focus:bg-black/75 max-sm:focus:text-white sm:relative sm:mr-6 sm:flex sm:size-11 sm:items-center sm:justify-center sm:rounded-full sm:bg-white/10 sm:text-white sm:transition sm:hover:bg-white/20 sm:disabled:opacity-0"
       >
         <ChevronLeft aria-hidden className="size-5" />
       </button>
@@ -230,7 +230,7 @@ export function Story({ slides, onClose, label }: { slides: Slide[]; onClose: ()
         onClick={next}
         disabled={last}
         aria-label="Næste slide"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-1/2 focus:right-3 focus:z-30 focus:flex focus:size-11 focus:-translate-y-1/2 focus:items-center focus:justify-center focus:rounded-full focus:bg-black/75 focus:text-white sm:not-sr-only sm:relative sm:top-auto sm:right-auto sm:ml-6 sm:flex sm:size-11 sm:translate-y-0 sm:items-center sm:justify-center sm:rounded-full sm:bg-white/10 sm:text-white sm:transition sm:hover:bg-white/20 sm:disabled:opacity-0"
+        className="max-sm:sr-only max-sm:focus:not-sr-only max-sm:focus:fixed max-sm:focus:top-1/2 max-sm:focus:right-3 max-sm:focus:z-30 max-sm:focus:flex max-sm:focus:size-11 max-sm:focus:-translate-y-1/2 max-sm:focus:items-center max-sm:focus:justify-center max-sm:focus:rounded-full max-sm:focus:bg-black/75 max-sm:focus:text-white sm:relative sm:ml-6 sm:flex sm:size-11 sm:items-center sm:justify-center sm:rounded-full sm:bg-white/10 sm:text-white sm:transition sm:hover:bg-white/20 sm:disabled:opacity-0"
       >
         <ChevronRight aria-hidden className="size-5" />
       </button>

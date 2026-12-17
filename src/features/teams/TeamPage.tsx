@@ -145,6 +145,7 @@ export default function TeamPage({ kind = 'hold' }: { kind?: 'hold' | 'gruppe' }
 
       <div className="mb-4">
         <Segmented<Tab>
+          aria-label="Holdvisning"
           value={tab}
           onChange={setTab}
           options={[
@@ -203,7 +204,8 @@ function MemberCard({ title, icon, members }: { title: string; icon: React.React
 
 function MembersSkeleton() {
   return (
-    <Card className="grid sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Indlæser">
+    <Card className="grid sm:grid-cols-2 xl:grid-cols-3" role="status" aria-busy="true">
+      <span className="sr-only">Indlæser medlemmer…</span>
       {Array.from({ length: 12 }, (_, i) => (
         <div key={i} className="flex items-center gap-3 px-4 py-3">
           <Skeleton className="size-9 rounded-full" />

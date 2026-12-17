@@ -137,55 +137,60 @@ function Row({ row, active, read: wasRead, pinned, onOpen }: { row: MessageRow; 
   const name = personName(row.sender) || row.sender || 'Ukendt';
   const meta = row.starter && personName(row.starter) !== name ? `Startet af ${personName(row.starter)}` : row.recipients ? `Til ${row.recipients}` : '';
   return (
-    <li>
-      <button
-        type="button"
-        onClick={onOpen}
-        aria-current={active ? 'true' : undefined}
-        className={cn(
-          'group relative flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors mobile:py-3 mobile:active:bg-surface-2',
-          active ? 'bg-accent-soft/70 ring-1 ring-accent/20' : 'hover:bg-surface-2',
+    <li
+      className={cn(
+        'group relative flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors mobile:py-3 mobile:active:bg-surface-2',
+        active ? 'bg-accent-soft/70 ring-1 ring-accent/20' : 'hover:bg-surface-2',
+      )}
+    >
+      <span
+        className={cn('absolute top-1/2 left-1 size-1.5 -translate-y-1/2 rounded-full bg-accent transition-opacity', unread ? 'opacity-100' : 'opacity-0')}
+        aria-hidden
+      />
+      <PersonAvatar name={name} size={36} className="mt-0.5" zoom={false} />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline gap-2">
+          <span
+            className={cn('min-w-0 flex-1 truncate text-[13.5px] mobile:text-[15px]', unread ? 'font-semibold text-fg' : 'font-medium text-fg')}
+            title={row.senderTitle || row.sender}
+          >
+            {/* The list shortens students' names ("Malte Fru (L3d)"); only the title has the whole name to look them up by. */}
+            <Person person={row.senderTitle ? { full: row.senderTitle } : { name, full: row.sender }} className="relative z-10">{name}</Person>
+          </span>
+          <span className={cn('shrink-0 text-[12px] tabular-nums', unread ? 'font-medium text-accent-soft-fg' : 'text-fg-subtle')}>{row.changed}</span>
+        </div>
+        <div className="mt-0.5 flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-current={active ? 'true' : undefined}
+            className={cn(
+              'min-w-0 flex-1 truncate text-left text-[13px] after:absolute after:inset-0 after:content-[\'\'] mobile:text-[14px]',
+              unread ? 'font-semibold text-fg' : 'text-fg-muted',
+            )}
+          >
+            <span className="sr-only">{name}: </span>
+            {row.subject || '(intet emne)'}
+            {unread && <span className="sr-only"> (Ulæst)</span>}
+          </button>
+          {row.attachment && <><Paperclip aria-hidden className="size-3.5 shrink-0 text-fg-subtle" /><span className="sr-only">Vedhæftet fil</span></>}
+          {row.flagged && <><Flag aria-hidden className="size-3.5 shrink-0 fill-warning text-warning" /><span className="sr-only">Flag</span></>}
+          {pinned && <><Pin aria-hidden className="size-3.5 shrink-0 text-fg-subtle" /><span className="sr-only">Fastgjort</span></>}
+        </div>
+        {meta && (
+          <span className="mt-0.5 block truncate text-[12px] text-fg-subtle" title={row.recipientsTitle || undefined}>
+            {meta}
+          </span>
         )}
-      >
-        <span
-          className={cn('absolute top-1/2 left-1 size-1.5 -translate-y-1/2 rounded-full bg-accent transition-opacity', unread ? 'opacity-100' : 'opacity-0')}
-          aria-hidden
-        />
-        <PersonAvatar name={name} size={36} className="mt-0.5" zoom={false} />
-        <span className="min-w-0 flex-1">
-          <span className="flex items-baseline gap-2">
-            <span
-              className={cn('min-w-0 flex-1 truncate text-[13.5px] mobile:text-[15px]', unread ? 'font-semibold text-fg' : 'font-medium text-fg')}
-              title={row.senderTitle || row.sender}
-            >
-              {/* The list shortens students' names ("Malte Fru (L3d)"); only the title has the whole name to look them up by. */}
-              <Person person={row.senderTitle ? { full: row.senderTitle } : { name, full: row.sender }}>{name}</Person>
-            </span>
-            <span className={cn('shrink-0 text-[12px] tabular-nums', unread ? 'font-medium text-accent-soft-fg' : 'text-fg-subtle')}>{row.changed}</span>
-          </span>
-          <span className="mt-0.5 flex items-center gap-1.5">
-            <span className={cn('min-w-0 flex-1 truncate text-[13px] mobile:text-[14px]', unread ? 'font-semibold text-fg' : 'text-fg-muted')}>
-              {row.subject || '(intet emne)'}
-            </span>
-            {row.attachment && <Paperclip className="size-3.5 shrink-0 text-fg-subtle" aria-label="Vedhæftet fil" />}
-            {row.flagged && <Flag className="size-3.5 shrink-0 fill-warning text-warning" aria-label="Flag" />}
-            {pinned && <Pin className="size-3.5 shrink-0 text-fg-subtle" aria-label="Fastgjort" />}
-            {unread && <span className="sr-only">Ulæst</span>}
-          </span>
-          {meta && (
-            <span className="mt-0.5 block truncate text-[12px] text-fg-subtle" title={row.recipientsTitle || undefined}>
-              {meta}
-            </span>
-          )}
-        </span>
-      </button>
+      </div>
     </li>
   );
 }
 
 function ListSkeleton() {
   return (
-    <div className="space-y-1 px-2 py-1" aria-busy="true" aria-label="Indlæser beskeder">
+    <div className="space-y-1 px-2 py-1" role="status" aria-busy="true">
+      <span className="sr-only">Indlæser beskeder…</span>
       {Array.from({ length: 8 }, (_, i) => (
         <div key={i} className="flex gap-3 px-3 py-2.5">
           <Skeleton className="size-9 rounded-full" />

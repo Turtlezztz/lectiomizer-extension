@@ -271,7 +271,7 @@ function CurrentGrades({ types, subjects, sim }: { types: string[]; subjects: Su
                         const g = f.grades.find((x) => x.type === t);
                         return (
                           <td key={t} className="px-3 py-2 text-center">
-                            {g ? chip(s, f.form, g, latest) : <span className="text-fg-subtle/60">·</span>}
+                            {g ? chip(s, f.form, g, latest) : <><span className="text-fg-subtle" aria-hidden="true">·</span><span className="sr-only">Ingen karakter</span></>}
                           </td>
                         );
                       })}
@@ -393,7 +393,7 @@ function DiplomaCard({ diploma, sim }: { diploma: Diploma; sim: SimCtx | null })
                         <td key={r.label + 'k'} className="border-l border-border px-3 py-2 text-center">
                           {out ? (r.empty ? null : <GradeChip value={r.fields.Karakter} size="sm" className="opacity-40" />) : item && sim ? (
                             <SimGrade label={`${line.subject}, ${r.label}`} original={r.empty ? null : r.fields.Karakter} override={sim.overrides[id]} onChange={(v) => sim.setGrade(id, v)} />
-                          ) : r.empty ? <span className="text-fg-subtle/60" aria-label="Ingen karakter">·</span> : <GradeChip value={r.fields.Karakter} size="sm" title={r.fields.ECTS ? `ECTS ${r.fields.ECTS}` : undefined} />}
+                          ) : r.empty ? <><span aria-hidden className="text-fg-subtle">·</span><span className="sr-only">Ingen karakter</span></> : <GradeChip value={r.fields.Karakter} size="sm" title={r.fields.ECTS ? `ECTS ${r.fields.ECTS}` : undefined} />}
                         </td>,
                         <td key={r.label + 'v'} className="px-3 py-2.5 text-center text-fg-subtle tabular-nums">
                           {guessed ? <span className="italic" title="Antaget vægt – Lectio viser først vægten, når karakteren er givet">{fmtNumber(item.weight, 2)}</span> : r.empty ? '' : r.fields['Vægt'] ?? ''}
@@ -450,9 +450,9 @@ function DiplomaCard({ diploma, sim }: { diploma: Diploma; sim: SimCtx | null })
                   return (
                     <div key={r.label} className="flex w-14 flex-col items-center gap-1">
                       <span className="text-[10.5px] text-fg-subtle">{/eksamen/i.test(r.label) ? 'Eksamen' : /år/i.test(r.label) ? 'Års' : r.label}</span>
-                      {out ? (r.empty ? <span className="text-fg-subtle/60">·</span> : <GradeChip value={r.fields.Karakter} size="sm" className="opacity-40" />) : sim?.items.has(id) ? (
+                      {out ? (r.empty ? <><span className="text-fg-subtle" aria-hidden="true">·</span><span className="sr-only">Ingen karakter</span></> : <GradeChip value={r.fields.Karakter} size="sm" className="opacity-40" />) : sim?.items.has(id) ? (
                         <SimGrade label={`${line.subject}, ${r.label}`} original={r.empty ? null : r.fields.Karakter} override={sim.overrides[id]} onChange={(v) => sim.setGrade(id, v)} />
-                      ) : r.empty ? <span className="text-fg-subtle/60">·</span> : <GradeChip value={r.fields.Karakter} size="sm" />}
+                      ) : r.empty ? <><span className="text-fg-subtle" aria-hidden="true">·</span><span className="sr-only">Ingen karakter</span></> : <GradeChip value={r.fields.Karakter} size="sm" />}
                     </div>
                   );
                 })}

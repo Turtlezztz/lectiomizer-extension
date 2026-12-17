@@ -245,7 +245,7 @@ export function Shell({ children }: { children?: ReactNode }) {
       </div>
       <GlobalProgress />
       {/* Desktop sidebar */}
-      <aside className={cn('sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-surface-2/60 transition-[width] duration-200 md:flex', collapsed ? 'w-[68px]' : 'w-[232px]')}>
+      <aside aria-label="Sidepanel" className={cn('sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-surface-2/60 transition-[width] duration-200 md:flex', collapsed ? 'w-[68px]' : 'w-[232px]')}>
         <div className={cn('flex h-16 items-center px-4', collapsed ? 'justify-center' : 'justify-between')}>
           <Logo compact={collapsed} />
           {!collapsed && (

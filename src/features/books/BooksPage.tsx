@@ -64,6 +64,7 @@ function LentBooks() {
         <div className="flex flex-wrap items-center gap-2">
           {data?.activeOnly != null && (
             <Segmented
+              aria-label="Vis lånte bøger"
               value={data.activeOnly ? 'active' : 'all'}
               onChange={(v) => setActiveOnly(v === 'active')}
               options={[
@@ -118,6 +119,7 @@ export default function BooksPage() {
         description={tab === 'ibog' ? 'Dine iBøger fra Systime, Gyldendal, Praxis m.fl. – læs dem her' : 'Bøger du har lånt af skolen'}
         actions={
           <Segmented
+            aria-label="Bogtype"
             value={tab}
             onChange={(v) => setParams(v === 'lent' ? { tab: 'lent' } : {}, { replace: true })}
             options={[

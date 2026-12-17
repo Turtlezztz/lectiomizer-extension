@@ -234,6 +234,7 @@ function HistoryCard({ table, onEdit, onSaved }: { table: AbsenceTable; onEdit: 
         description={`${table.rows.length} ${table.rows.length === 1 ? 'registrering' : 'registreringer'} i alt`}
         action={table.rows.length > 0 ? (
           <Segmented<Filter>
+            aria-label="Filtrér registreringer"
             className="hidden sm:inline-flex"
             value={filter}
             onChange={setFilter}
@@ -243,7 +244,7 @@ function HistoryCard({ table, onEdit, onSaved }: { table: AbsenceTable; onEdit: 
       />
       {table.rows.length > 0 && (
         <div className="px-5 pb-3 sm:hidden">
-          <Segmented<Filter> value={filter} onChange={setFilter} options={[{ value: 'all', label: 'Alle' }, { value: 'cause', label: 'Med årsag', count: counts.cause }, { value: 'none', label: 'Uden', count: counts.none }]} />
+          <Segmented<Filter> aria-label="Filtrér registreringer" value={filter} onChange={setFilter} options={[{ value: 'all', label: 'Alle' }, { value: 'cause', label: 'Med årsag', count: counts.cause }, { value: 'none', label: 'Uden', count: counts.none }]} />
         </div>
       )}
       {rows.length ? (

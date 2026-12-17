@@ -130,7 +130,7 @@ function AssignmentList({ loaded }: { loaded: Loaded<AssignmentsData> }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        <Segmented value={view} onChange={setView} options={options} className="self-start overflow-x-auto max-sm:w-full max-sm:[&>button]:flex-1 max-sm:[&>button]:px-2" />
+        <Segmented aria-label="Filtrér opgaver" value={view} onChange={setView} options={options} className="self-start overflow-x-auto max-sm:w-full max-sm:[&>button]:flex-1 max-sm:[&>button]:px-2" />
         <div className="flex flex-1 flex-wrap items-center gap-2 lg:justify-end">
           <label className="relative min-w-0 flex-1 basis-56 lg:max-w-72">
             <span className="sr-only">Søg i opgaver</span>
@@ -139,6 +139,7 @@ function AssignmentList({ loaded }: { loaded: Loaded<AssignmentsData> }) {
           </label>
           {holds.length > 1 && <HoldPicker holds={holds} counts={holdCounts.counts} total={holdCounts.total} value={hold} onChange={setHold} />}
           <Segmented
+            aria-label="Visning"
             value={layout}
             onChange={setLayout}
             className="shrink-0 [&>button]:px-2 mobile:[&>button]:px-3"

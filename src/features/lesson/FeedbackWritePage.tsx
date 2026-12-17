@@ -163,13 +163,13 @@ function Writer({ loaded, url, backTo }: { loaded: Loaded<FeedbackData>; url: st
       </header>
 
       {paper.editor?.hasBackup && (
-        <aside className="flex gap-3 rounded-xl border border-warning/30 bg-warning-soft/60 px-4 py-3 text-[13px]">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning-soft-fg" />
+        <div role="note" className="flex gap-3 rounded-xl border border-warning/30 bg-warning-soft/60 px-4 py-3 text-[13px]">
+          <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning-soft-fg" />
           <p className="text-fg">
             Lectio har en automatisk sikkerhedskopi af en redigering, der ikke blev gemt.{' '}
             <a href={url} target="_blank" rel="noreferrer" className="font-medium text-accent-soft-fg underline underline-offset-2">Åbn i Lectio</a> for at gendanne den.
           </p>
-        </aside>
+        </div>
       )}
 
       <FeedbackEditor

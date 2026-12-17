@@ -87,7 +87,7 @@ function KeySetup() {
       <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-accent-soft text-accent-soft-fg">
         <KeyRound className="size-6" />
       </div>
-      <h2 className="text-[20px] font-semibold tracking-[-0.02em]">Tilføj din API-nøgle</h2>
+      <h1 className="text-[20px] font-semibold tracking-[-0.02em]">Tilføj din API-nøgle</h1>
       <p className="mt-2 text-[14px] text-fg-muted">
         Assistenten skal bruge en API-nøgle fra en AI-udbyder (fx OpenAI, OpenRouter eller Google Gemini), før den kan svare. Du tilføjer den under Indstillinger.
       </p>
@@ -116,7 +116,7 @@ function SignIn({ account }: { account: ChatAccount }) {
       <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-accent-soft text-accent-soft-fg">
         <MessagesSquare className="size-6" />
       </div>
-      <h2 className="text-[20px] font-semibold tracking-[-0.02em]">{planOnly ? 'Giv adgang til din ChatGPT-plan' : 'Spørg om din Lectio'}</h2>
+      <h1 className="text-[20px] font-semibold tracking-[-0.02em]">{planOnly ? 'Giv adgang til din ChatGPT-plan' : 'Spørg om din Lectio'}</h1>
       <p className="mt-2 text-[14px] text-fg-muted">
         {planOnly
           ? `Du er logget ind som ${account.email || 'din ChatGPT-konto'}, men Lectiomizer har ikke lov til at bruge din ChatGPT-plan. Uden den kan assistenten ikke svare.`

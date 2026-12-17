@@ -242,7 +242,7 @@ function Row({
       )}
     >
       {children}
-      <span className={cn('shrink-0 text-[12px] tabular-nums mobile:text-[13px]', count ? 'text-fg-subtle' : 'text-fg-subtle/60')}>{count}</span>
+      <span className="shrink-0 text-[12px] text-fg-subtle tabular-nums mobile:text-[13px]">{count}</span>
       <Check className={cn('size-3.5 shrink-0 text-accent', !selected && 'invisible')} />
     </div>
   );

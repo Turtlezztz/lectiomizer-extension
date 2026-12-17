@@ -121,7 +121,8 @@ export default function DocumentsPage() {
             </div>
           </Card>
           {isPending || !data ? (
-            <Card className="space-y-3 p-5" aria-busy="true" aria-label="Indlæser dokumenter">
+            <Card className="space-y-3 p-5" role="status" aria-busy="true">
+              <span className="sr-only">Indlæser dokumenter…</span>
               <Skeleton className="h-6 w-48" />
               {Array.from({ length: 5 }, (_, i) => (
                 <Skeleton key={i} className="h-12" />
@@ -383,8 +384,7 @@ function FolderView({ loaded, path, loading, onOpen, onEditFolder }: { loaded: L
                 ref={fileInput}
                 type="file"
                 multiple
-                className="sr-only"
-                tabIndex={-1}
+                hidden
                 onChange={(e) => {
                   addFiles(e.target.files);
                   e.target.value = '';

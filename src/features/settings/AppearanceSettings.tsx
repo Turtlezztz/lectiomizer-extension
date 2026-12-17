@@ -54,6 +54,7 @@ export function AppearanceSettings() {
       </Row>
       <Row label="Tæthed">
         <Segmented
+          aria-label="Tæthed"
           value={settings.density ?? 'normal'}
           onChange={(density) => update({ density })}
           options={[

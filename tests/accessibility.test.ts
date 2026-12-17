@@ -11,6 +11,7 @@ import { SkeletonRows } from '@/components/ui/skeleton';
 import { CommandPalette } from '@/app/CommandPalette';
 import { useRouteA11y } from '@/app/useRouteA11y';
 import { keyboardShortcutsOn } from '@/lib/settings';
+import { sanitize } from '@/components/RichText';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -231,5 +232,28 @@ describe('Route a11y & shortcuts setting', () => {
     expect(keyboardShortcutsOn({})).toBe(true);
     expect(keyboardShortcutsOn({ keyboardShortcuts: true })).toBe(true);
     expect(keyboardShortcutsOn({ keyboardShortcuts: false })).toBe(false);
+  });
+});
+
+describe('RichText sanitize accessibility', () => {
+  it('demotes embedded headings to avoid duplicate h1s and preserves table header scope', () => {
+    const src = document.createElement('div');
+    src.innerHTML =
+      '<h1>Lærer-overskrift</h1><h2>Underoverskrift</h2><table><tr><th scope="col">Hold</th><th scope="invalid">X</th></tr></table>';
+    const out = document.createElement('div');
+    out.innerHTML = sanitize(src);
+
+    expect(out.querySelector('h1')).toBeNull();
+    expect(out.querySelector('h2')).toBeNull();
+    const h3 = out.querySelector('h3');
+    const h4 = out.querySelector('h4');
+    expect(h3?.textContent).toBe('Lærer-overskrift');
+    expect(h3?.getAttribute('data-heading')).toBe('1');
+    expect(h4?.textContent).toBe('Underoverskrift');
+    expect(h4?.getAttribute('data-heading')).toBe('2');
+
+    const ths = Array.from(out.querySelectorAll('th'));
+    expect(ths[0].getAttribute('scope')).toBe('col');
+    expect(ths[1].hasAttribute('scope')).toBe(false);
   });
 });

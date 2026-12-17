@@ -27,7 +27,7 @@ function Header({ title, onBack, onClose, busy }: { title: string; onBack: () =>
         <ChevronLeft />
       </Button>
       <h2 className="flex-1 pl-1 text-[15px] font-semibold tracking-[-0.01em] text-fg">{title}</h2>
-      {busy && <Loader2 className="size-4 animate-spin text-fg-subtle" aria-label="Arbejder" />}
+      {busy && <span role="status" className="inline-flex"><Loader2 aria-hidden className="size-4 animate-spin text-fg-subtle" /><span className="sr-only">Arbejder…</span></span>}
       <Button variant="ghost" size="icon-sm" className="max-lg:hidden mobile:fold:inline-flex" aria-label="Luk ny besked" title="Luk" onClick={onClose}>
         <X />
       </Button>

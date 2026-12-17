@@ -307,10 +307,10 @@ function HomeworkBody({ row, absid }: { row: HomeworkRow; absid: string | null }
         </ul>
       ) : null}
       {note && (
-        <aside className={cn('flex gap-2.5 rounded-lg bg-warning-soft/60 px-3 py-2', (blocks.length > 0 || row.items.length > 0) && 'mt-3')}>
-          <StickyNote className="mt-0.5 size-4 shrink-0 text-warning-soft-fg" />
+        <div role="note" className={cn('flex gap-2.5 rounded-lg bg-warning-soft/60 px-3 py-2', (blocks.length > 0 || row.items.length > 0) && 'mt-3')}>
+          <StickyNote aria-hidden className="mt-0.5 size-4 shrink-0 text-warning-soft-fg" />
           <p className="min-w-0 text-[13.5px] whitespace-pre-line text-fg"><BookText text={note} /></p>
-        </aside>
+        </div>
       )}
       <ReadingSummaries sources={[...(blocks.length ? blocks.map(item => item.node) : row.items.flatMap(item => [item.href, item.title])), note]} />
       <StudienetRelated variant="inline" topics={[row.lesson.title, ...(activity?.phases.map((p) => p.label) ?? [])]} subjects={row.lesson.holds} className="mt-3" />

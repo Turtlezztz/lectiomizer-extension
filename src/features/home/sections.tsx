@@ -138,21 +138,21 @@ export function MessagesCard({ block, now }: { block: Block | null; now: Date })
             {block.rows.map((row, i) => {
               const name = cleanName(row.senderTitle || row.sender) || 'Ukendt';
               return (
-                <li key={i}>
-                  <SmartLink href={row.href} className="flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-surface-2">
-                    <Person person={{ name, full: row.senderTitle || row.sender }} className="shrink-0 rounded-full">
-                      <Avatar name={name} size={36} />
-                    </Person>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline gap-2">
-                        <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-fg">{row.text}</span>
-                        <span className="shrink-0 text-[11.5px] text-fg-subtle tabular-nums">{messageTime(row.due, row.dueText, now)}</span>
-                      </div>
-                      <div className="truncate text-[12.5px] text-fg-muted">
-                        <Person person={{ name, full: row.senderTitle || row.sender }}>{name}</Person>
-                      </div>
+                <li key={i} className="relative flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-surface-2">
+                  <Person person={{ name, full: row.senderTitle || row.sender }} className="relative z-10 shrink-0 rounded-full">
+                    <Avatar name={name} size={36} zoom={false} />
+                  </Person>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline gap-2">
+                      <SmartLink href={row.href} className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-fg after:absolute after:inset-0 after:content-['']">
+                        {row.text}
+                      </SmartLink>
+                      <span className="shrink-0 text-[11.5px] text-fg-subtle tabular-nums">{messageTime(row.due, row.dueText, now)}</span>
                     </div>
-                  </SmartLink>
+                    <div className="truncate text-[12.5px] text-fg-muted">
+                      <Person person={{ name, full: row.senderTitle || row.sender }} className="relative z-10">{name}</Person>
+                    </div>
+                  </div>
                 </li>
               );
             })}

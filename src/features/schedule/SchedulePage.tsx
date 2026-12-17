@@ -260,6 +260,7 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
           onWeek={changeWeek}
           onNotes={setNotesFor}
           onJump={jumpTo}
+          as={own ? 'h1' : 'h2'}
           chips={
             (past || (own && holds.hidden.length > 0) || compareChip) && (
               <>
@@ -301,6 +302,7 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
         />
       ) : (
       <PageHeader
+        as={own ? 'h1' : 'h2'}
         eyebrow={eyebrow}
         title={
           <span className="flex items-center gap-3">
@@ -475,7 +477,7 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
               <span className="inline-flex items-center gap-1"><StickyNote className="size-3.5" /> Note</span>
               <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] ring-2 ring-accent" /> Ændret</span>
               <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] bg-fg-subtle/40" /> Aflyst</span>
-              <span className="text-fg-subtle/80 print:hidden">← → skifter uge</span>
+              <span className="text-fg-subtle print:hidden">← → skifter uge</span>
             </span>
           </div>
           {/* The week grid needs about 600px: the browser from md up, and a foldable's inner screen.

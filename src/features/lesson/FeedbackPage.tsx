@@ -92,10 +92,10 @@ function FeedbackContent({ id, loaded, href, onReload, reloading }: { id: string
             {data.canWrite ? (
               <OwnPaper id={id} data={data} />
             ) : (
-              <aside className="flex gap-3 rounded-xl border border-border bg-surface-2/60 px-4 py-3">
-                <Eye className="mt-0.5 size-4 shrink-0 text-fg-subtle" />
+              <div role="note" className="flex gap-3 rounded-xl border border-border bg-surface-2/60 px-4 py-3">
+                <Eye aria-hidden className="mt-0.5 size-4 shrink-0 text-fg-subtle" />
                 <p className="text-[13.5px] text-fg-muted">Elevfeedback er kun åben for læsning på dette modul. Du kan se, hvad læreren og de andre har skrevet.</p>
-              </aside>
+              </div>
             )}
             {data.teacher.map((p) => <PaperCard key={p.id} paper={p} highlight />)}
             {data.others.length > 0 ? (
@@ -145,7 +145,7 @@ function OwnPaper({ id, data }: { id: string; data: FeedbackData }) {
               <article className="px-5 py-3"><RichText html={toEditorHtml(editorHtml)} /></article>
             ) : (
               paper!.items.map((item) => (
-                <article key={item.id} className="px-5 py-3 [&_.prose-lectio>h1:first-child]:mt-1 [&_.prose-lectio>h1:first-child]:text-[15px]">
+                <article key={item.id} className="px-5 py-3 [&_.prose-lectio>:is(h1,h3):first-child]:mt-1 [&_.prose-lectio>:is(h1,h3):first-child]:text-[15px]">
                   <RichText node={item.node} embeds />
                 </article>
               ))
@@ -195,7 +195,7 @@ function Roster({ data }: { data: FeedbackData }) {
   if (!people.length) return null;
   const done = people.filter((r) => r.entries.length > 0).length;
   return (
-    <aside className="hidden lg:block">
+    <aside aria-label="Holdet" className="hidden lg:block">
       <div className="sticky top-6 rounded-xl border border-border bg-surface p-3 shadow-card mobile:top-[calc(var(--chrome-top)+1rem)]">
         <p className="mb-2 flex items-center justify-between px-1.5 text-[12px] font-semibold text-fg-muted">
           Holdet <span className="font-normal text-fg-subtle tabular-nums">{done}/{people.length} har skrevet</span>

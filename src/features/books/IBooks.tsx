@@ -110,7 +110,8 @@ export function IBooks() {
 
   if (isPending)
     return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-busy="true" aria-label="Indlæser iBøger">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" role="status" aria-busy="true">
+      <span className="sr-only">Indlæser iBøger…</span>
         {Array.from({ length: 12 }, (_, i) => (
           <Skeleton key={i} className="aspect-[5/2]" />
         ))}

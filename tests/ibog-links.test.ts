@@ -36,7 +36,7 @@ describe('iBog links in Lectio', () => {
   it('keeps a standalone reading link in the lesson instead of treating it as a file', () => {
     const node = article(`<h1><a href="${href}"><strong>Idéhistorie</strong></a></h1>`);
     expect(asAttachment(node)).toBeNull();
-    expect(sanitize(node)).toBe(`<h1><a href="#${route}"><strong>Idéhistorie</strong></a></h1>`);
+    expect(sanitize(node)).toBe(`<h3 data-heading="1"><a href="#${route}"><strong>Idéhistorie</strong></a></h3>`);
   });
 
   it('links pasted URLs without absorbing punctuation or nesting anchors', () => {

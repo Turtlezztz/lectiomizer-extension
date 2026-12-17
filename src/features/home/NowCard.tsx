@@ -30,7 +30,7 @@ export function NowCard({ current, now }: { current: { lesson: FlatLesson; runni
       : { value: relativeDay(t.start, now).replace(/^./, (c) => c.toUpperCase()), label: `kl. ${fmtTime(t.start)}` };
 
   return (
-    <Card className="relative overflow-hidden" aria-label={running ? 'Lektion i gang' : 'Næste lektion'}>
+    <Card role="region" className="relative overflow-hidden" aria-label={running ? 'Lektion i gang' : 'Næste lektion'}>
       <div aria-hidden className="pointer-events-none absolute inset-0 opacity-90" style={{ background: `radial-gradient(120% 140% at 0% 0%, ${color.bg} 0%, transparent 62%)` }} />
       <div aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ background: color.bar }} />
       <div className="relative flex flex-col gap-5 p-5 sm:p-6">

@@ -175,8 +175,10 @@ html.density-compact { --spacing: 0.215rem; }
     html { scroll-behavior: auto !important; }
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
+      transition-delay: 0s !important;
     }
     .animate-shimmer, .animate-pulse, .animate-ping { animation: none !important; }
   }
@@ -213,14 +215,14 @@ html.mobile :is(input:not([type='checkbox'], [type='radio'], [type='range']), te
   .prose-lectio a { @apply text-accent-soft-fg underline decoration-accent/40 underline-offset-2 hover:decoration-accent; }
   .prose-lectio ul { @apply list-disc pl-5 my-2; }
   .prose-lectio ol { @apply list-decimal pl-5 my-2; }
-  .prose-lectio h1, .prose-lectio h2, .prose-lectio h3 { @apply font-semibold mt-4 mb-2; }
+  .prose-lectio h1, .prose-lectio h2, .prose-lectio h3, .prose-lectio h4, .prose-lectio h5, .prose-lectio h6 { @apply font-semibold mt-4 mb-2; }
   .prose-lectio table { @apply my-3 w-full border-collapse text-sm; }
   .prose-lectio td, .prose-lectio th { @apply border border-border px-2 py-1; }
   .prose-lectio img { @apply max-w-full h-auto rounded-md; }
   .prose-lectio blockquote { @apply border-l-2 border-border-strong pl-3 text-fg-muted; }
-  .prose-lectio h1 { @apply text-[19px] tracking-[-0.015em]; }
-  .prose-lectio h2 { @apply text-[16.5px]; }
-  .prose-lectio h3 { @apply text-[15px]; }
+  .prose-lectio h1, .prose-lectio [data-heading='1'] { @apply text-[19px] tracking-[-0.015em]; }
+  .prose-lectio h2, .prose-lectio [data-heading='2'] { @apply text-[16.5px]; }
+  .prose-lectio h3:not([data-heading]), .prose-lectio [data-heading='3'] { @apply text-[15px]; }
   .prose-lectio sub, .prose-lectio sup { @apply text-[0.75em]; }
 
   /* The elevfeedback editor: same typography, plus editing affordances. */

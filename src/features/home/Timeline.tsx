@@ -39,52 +39,57 @@ function LessonRow({ lesson, now }: { lesson: Lesson; now: Date }) {
   const cancelled = lesson.status === 'cancelled';
   const holds = lesson.holds.join(', ');
   return (
-    <li>
-      <SmartLink
-        href={lesson.href}
-        className={cn(
-          'group relative flex gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-surface-2',
-          live && 'bg-surface-2 ring-1 ring-border',
-          (past || cancelled) && 'opacity-75 hover:opacity-100',
-        )}
-      >
-        <div className="w-10 shrink-0 pt-px text-right tabular-nums">
-          <div className={cn('text-[13px] font-medium', live ? 'text-fg' : 'text-fg-muted')}>{t ? fmtTime(t.start) : lesson.module.replace(/\.?\s*modul/i, '.')}</div>
-          {t && <div className="text-[11.5px] text-fg-subtle">{fmtTime(t.end)}</div>}
+    <li
+      className={cn(
+        'group relative flex gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-surface-2',
+        live && 'bg-surface-2 ring-1 ring-border',
+        (past || cancelled) && 'opacity-75 hover:opacity-100',
+      )}
+    >
+      <div className="w-10 shrink-0 pt-px text-right tabular-nums">
+        <div className={cn('text-[13px] font-medium', live ? 'text-fg' : 'text-fg-muted')}>{t ? fmtTime(t.start) : lesson.module.replace(/\.?\s*modul/i, '.')}</div>
+        {t && <div className="text-[11.5px] text-fg-subtle">{fmtTime(t.end)}</div>}
+      </div>
+      <span aria-hidden className="w-[3px] shrink-0 rounded-full" style={{ background: color.bar }} />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5">
+          <SmartLink
+            href={lesson.href}
+            className={cn(
+              'truncate text-[13.5px] font-medium text-fg after:absolute after:inset-0 after:content-[\'\']',
+              cancelled && 'line-through',
+            )}
+          >
+            {lessonName(lesson)}
+          </SmartLink>
+          {lesson.homework && <><BookOpen aria-hidden className="size-3.5 shrink-0 text-info" /><span className="sr-only">Lektier</span></>}
+          {lesson.note && <><StickyNote aria-hidden className="size-3.5 shrink-0 text-fg-subtle" /><span className="sr-only">Note</span></>}
+          {lesson.private && <><Lock aria-hidden className="size-3.5 shrink-0 text-fg-subtle" /><span className="sr-only">Privat aftale</span></>}
         </div>
-        <span aria-hidden className="w-[3px] shrink-0 rounded-full" style={{ background: color.bar }} />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <span className={cn('truncate text-[13.5px] font-medium text-fg', cancelled && 'line-through')}>{lessonName(lesson)}</span>
-            {lesson.homework && <BookOpen aria-label="Lektier" className="size-3.5 shrink-0 text-info" />}
-            {lesson.note && <StickyNote aria-label="Note" className="size-3.5 shrink-0 text-fg-subtle" />}
-            {lesson.private && <Lock aria-label="Privat aftale" className="size-3.5 shrink-0 text-fg-subtle" />}
+        {(holds || lesson.room || lesson.teachers.length > 0) && (
+          <div className="truncate text-[12px] text-fg-muted">
+            {[
+              holds && <Fragment key="h">{holds}</Fragment>,
+              lesson.room && <span key="r" className="relative z-10"><Rooms rooms={lesson.room} day={t?.start} /></span>,
+              lesson.teachers.length > 0 && <span key="t" className="relative z-10"><People names={lesson.teachers} kind="laerer" /></span>,
+            ]
+              .filter(Boolean)
+              .map((part, i) => (
+                <Fragment key={i}>
+                  {i > 0 && ' · '}
+                  {part}
+                </Fragment>
+              ))}
           </div>
-          {(holds || lesson.room || lesson.teachers.length > 0) && (
-            <div className="truncate text-[12px] text-fg-muted">
-              {[
-                holds && <Fragment key="h">{holds}</Fragment>,
-                lesson.room && <Rooms key="r" rooms={lesson.room} day={t?.start} />,
-                lesson.teachers.length > 0 && <People key="t" names={lesson.teachers} kind="laerer" />,
-              ]
-                .filter(Boolean)
-                .map((part, i) => (
-                  <Fragment key={i}>
-                    {i > 0 && ' · '}
-                    {part}
-                  </Fragment>
-                ))}
-            </div>
-          )}
-          {(live || lesson.status !== 'normal') && (
-            <div className="mt-1 flex gap-1">
-              {live && <Badge tone="accent">Nu</Badge>}
-              {lesson.status === 'changed' && <Badge tone="warning">Ændret</Badge>}
-              {cancelled && <Badge tone="danger">Aflyst</Badge>}
-            </div>
-          )}
-        </div>
-      </SmartLink>
+        )}
+        {(live || lesson.status !== 'normal') && (
+          <div className="mt-1 flex gap-1">
+            {live && <Badge tone="accent">Nu</Badge>}
+            {lesson.status === 'changed' && <Badge tone="warning">Ændret</Badge>}
+            {cancelled && <Badge tone="danger">Aflyst</Badge>}
+          </div>
+        )}
+      </div>
     </li>
   );
 }

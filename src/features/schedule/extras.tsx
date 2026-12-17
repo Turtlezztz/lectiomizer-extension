@@ -392,7 +392,7 @@ export function ComparePicker({ open, onOpenChange, onPick }: { open: boolean; o
                         {f.code && ` · ${f.code}`}
                       </span>
                     </span>
-                    {favorites.has(f.kind, f.id) && <Star className="size-3.5 shrink-0 fill-current text-warning" aria-label="Favorit" />}
+                    {favorites.has(f.kind, f.id) && <><Star aria-hidden className="size-3.5 shrink-0 fill-current text-warning" /><span className="sr-only">Favorit</span></>}
                   </button>
                 </li>
               ))}

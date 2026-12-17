@@ -169,7 +169,8 @@ function FileChip({ file }: { file: StudyFile }) {
 
 function StudySkeleton() {
   return (
-    <Card className="divide-y divide-border" aria-busy="true" aria-label="Indlæser">
+    <Card className="divide-y divide-border" role="status" aria-busy="true">
+      <span className="sr-only">Indlæser studieplan…</span>
       {Array.from({ length: 4 }, (_, i) => (
         <div key={i} className="space-y-2 px-5 py-4">
           <Skeleton className="h-4 w-40" />

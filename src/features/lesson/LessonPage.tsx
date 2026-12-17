@@ -177,14 +177,14 @@ function LessonContent({ loaded, href }: { loaded: Loaded<ActivityData>; href: s
 
       {/* Note */}
       {data.note && (
-        <aside className="flex gap-3 rounded-xl border border-warning/30 bg-warning-soft/60 px-4 py-3">
-          <StickyNote className="mt-0.5 size-4 shrink-0 text-warning-soft-fg" />
+        <div role="note" className="flex gap-3 rounded-xl border border-warning/30 bg-warning-soft/60 px-4 py-3">
+          <StickyNote aria-hidden className="mt-0.5 size-4 shrink-0 text-warning-soft-fg" />
           <div className="min-w-0">
             <p className="text-[12.5px] font-semibold text-warning-soft-fg">Note til lektionen</p>
             <p className="mt-0.5 text-[14px] whitespace-pre-line text-fg"><BookText text={data.note} /></p>
             <ReadingSummaries sources={[data.note]} />
           </div>
-        </aside>
+        </div>
       )}
 
       {/* Content */}

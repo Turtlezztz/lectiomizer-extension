@@ -295,7 +295,7 @@ function FileChooser({ data, loaded, busy, onChoose }: { data: DocumentData; loa
         <Button size="sm" disabled={working} onClick={() => input.current?.click()}>
           {uploading ? <LoaderCircle className="animate-spin" /> : <CloudUpload />} Erstat fil
         </Button>
-        <input ref={input} type="file" className="sr-only" tabIndex={-1} disabled={working} onChange={(e) => void pick(e.target.files)} />
+        <input ref={input} type="file" hidden disabled={working} onChange={(e) => void pick(e.target.files)} />
         {error && (
           <div className="w-full">
             <ErrorText error={error} />

@@ -38,6 +38,7 @@ export function PhoneDayHeader({
   onJump,
   actions,
   chips,
+  as = 'h1',
 }: {
   days: Day[];
   selected: number;
@@ -50,7 +51,9 @@ export function PhoneDayHeader({
   onNotes: (index: number) => void;
   actions: ReactNode;
   chips?: ReactNode;
+  as?: 'h1' | 'h2';
 }) {
+  const Heading = as;
   const todayKey = dayKey(now);
   const day = days.find((d) => d.index === selected) ?? days[0];
   const isToday = dayKey(day.date) === todayKey;
@@ -60,7 +63,7 @@ export function PhoneDayHeader({
     <>
       <div className="mb-1 flex items-start gap-1">
         <div className="min-w-0 flex-1">
-          <h1 className="text-[28px] leading-tight font-bold tracking-[-0.025em] text-fg">
+          <Heading className="text-[28px] leading-tight font-bold tracking-[-0.025em] text-fg">
             {/* The date opens a calendar to jump to any day. */}
             <CalendarPopover value={dayKey(day.date)} onChange={onJump} marked={new Set(days.map((d) => dayKey(d.date)))} label="Gå til dato">
               <button type="button" aria-label={`Gå til dato (vist: ${day.date.getDate()}. ${day.date.toLocaleDateString('da-DK', { month: 'long' })})`} className="-mx-1 inline-flex items-center gap-1 rounded-lg px-1 active:bg-surface-2">
@@ -68,7 +71,7 @@ export function PhoneDayHeader({
                 <ChevronDown className="size-5 translate-y-px text-fg-subtle" />
               </button>
             </CalendarPopover>
-          </h1>
+          </Heading>
           <p className={cn('mt-0.5 text-[13px] font-semibold tracking-wide uppercase', isToday ? 'text-accent' : 'text-fg-subtle')}>
             {isToday ? `I dag · ${WEEKDAYS_LONG[day.index]}` : WEEKDAYS_LONG[day.index]}
             <span className="font-medium text-fg-subtle"> · uge {week}</span>
@@ -197,7 +200,6 @@ function DayEvent({ lesson, col, cols, from }: { lesson: Lesson; col: number; co
         'absolute flex flex-col overflow-hidden rounded-[6px] py-1 pr-2 pl-3 text-left transition-opacity active:opacity-75',
         short && 'justify-center py-0',
         changed && 'ring-2 ring-accent ring-inset',
-        cancelled && 'opacity-80',
         own && 'border border-dashed border-control-border',
       )}
     >
@@ -213,9 +215,9 @@ function DayEvent({ lesson, col, cols, from }: { lesson: Lesson; col: number; co
           <span className="flex items-center gap-1.5 text-[12.5px] leading-snug tabular-nums opacity-90">
             {fmtTime(lesson.startDate)}–{fmtTime(lesson.endDate)}
             <span className="ml-auto flex shrink-0 items-center gap-1 [&_svg]:size-3.5">
-              {own && <Lock aria-label="Privat aftale" />}
-              {lesson.hasHomework && <BookOpen aria-label="Lektier" />}
-              {lesson.hasNote && <StickyNote aria-label="Note" />}
+              {own && <Lock aria-hidden />}
+              {lesson.hasHomework && <BookOpen aria-hidden />}
+              {lesson.hasNote && <StickyNote aria-hidden />}
               {changed && <span className="rounded-full bg-accent px-1.5 text-[10.5px] leading-4 font-semibold text-accent-fg">Ændret</span>}
               {cancelled && <span className="rounded-full bg-danger px-1.5 text-[10.5px] leading-4 font-semibold text-white">Aflyst</span>}
             </span>

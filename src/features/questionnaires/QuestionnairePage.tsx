@@ -219,10 +219,10 @@ function Notice({ tone, icon, children }: { tone: 'success' | 'warning' | 'neutr
     neutral: 'border-border bg-surface-2 [&>svg]:text-fg-subtle',
   }[tone];
   return (
-    <aside className={cn('flex gap-3 rounded-xl border px-4 py-3 text-[13px] text-fg [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0', styles)}>
+    <div role="note" className={cn('flex gap-3 rounded-xl border px-4 py-3 text-[13px] text-fg [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0', styles)}>
       {icon}
       <p>{children}</p>
-    </aside>
+    </div>
   );
 }
 

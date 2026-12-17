@@ -134,10 +134,10 @@ export function LessonBlock({ lesson, col, cols, from }: { lesson: Lesson; col: 
   const groupLines = lesson.group && size !== 'sm' ? (body >= 110 ? 2 : 1) : 0;
   const titleLines = Math.max(1, Math.floor((body - groupLines * 14.5) / 17));
   const icons = (lesson.hasHomework || lesson.hasNote || own) && (
-    <span className="flex shrink-0 items-center gap-1">
-      {own && <Lock aria-label="Privat aftale" className="size-3.5 opacity-70" />}
-      {lesson.hasHomework && <BookOpen aria-label="Lektier" className="size-3.5 opacity-80" />}
-      {lesson.hasNote && <StickyNote aria-label="Note" className="size-3.5 opacity-80" />}
+    <span aria-hidden className="flex shrink-0 items-center gap-1">
+      {own && <Lock className="size-3.5 opacity-80" />}
+      {lesson.hasHomework && <BookOpen className="size-3.5 opacity-90" />}
+      {lesson.hasNote && <StickyNote className="size-3.5 opacity-90" />}
     </span>
   );
   const badge = changed ? (
@@ -154,7 +154,6 @@ export function LessonBlock({ lesson, col, cols, from }: { lesson: Lesson; col: 
         className={cn(
           'group absolute flex flex-col overflow-hidden rounded-[9px] py-1.5 pr-1.5 pl-2.5 text-left shadow-card transition-[box-shadow,transform,opacity] duration-150 hover:z-20 hover:-translate-y-px hover:shadow-pop focus-visible:z-20',
           changed && 'ring-2 ring-accent ring-offset-1 ring-offset-surface',
-          cancelled && 'opacity-80 hover:opacity-95',
           own && 'border border-dashed border-control-border shadow-none',
           size === 'sm' && 'justify-center py-0',
         )}

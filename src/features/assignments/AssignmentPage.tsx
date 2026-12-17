@@ -129,7 +129,7 @@ function AssignmentDetail({ id, loaded, lectioUrl }: { id: string; loaded: Loade
           )}
         </div>
 
-        <aside className="min-w-0 space-y-5">
+        <aside aria-label="Detaljer og gruppe" className="min-w-0 space-y-5">
           <Details data={data} absence={absence} me={me} />
           {data.group && <GroupCard group={data.group} mutate={groupAction.mutateAsync} pending={groupAction.isPending} error={groupAction.error} busy={busy} />}
           <StudienetRelated topics={[data.title]} subjects={[hold]} />

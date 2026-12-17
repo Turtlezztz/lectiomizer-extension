@@ -153,6 +153,7 @@ function RoomList({ rooms }: { rooms: DirectoryEntry[] }) {
           )}
         </div>
         <Segmented<Filter>
+          aria-label="Filtrér lokaler"
           value={filter}
           onChange={(v) => setParam('vis', v === 'all' ? null : v)}
           options={[
@@ -171,6 +172,7 @@ function RoomList({ rooms }: { rooms: DirectoryEntry[] }) {
         <Clock className="size-4 text-fg-subtle" />
         <span className="text-fg-muted">Status</span>
         <Segmented<'now' | 'time'>
+          aria-label="Tidspunkt"
           value={chosen ? 'time' : 'now'}
           onChange={(v) => setParam('tid', v === 'now' ? null : toLocalInput(new Date(now.getTime() + 60 * 60_000)))}
           options={[

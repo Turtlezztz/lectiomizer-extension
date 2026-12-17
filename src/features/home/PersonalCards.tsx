@@ -31,7 +31,7 @@ export function TonightCard({ items, now, onToggle }: { items: TonightItem[]; no
           {items.map((item, i) => (
             <li key={(item.key ?? item.href ?? '') + i} className={cn('flex items-center gap-3 rounded-lg px-3 py-2', item.done && 'opacity-60')}>
               {item.kind === 'assignment' ? (
-                <ClipboardList className="size-[18px] shrink-0 text-fg-subtle" aria-label="Opgave" />
+                <><ClipboardList aria-hidden className="size-[18px] shrink-0 text-fg-subtle" /><span className="sr-only">Opgave</span></>
               ) : (
                 <CheckButton checked={item.done} onChange={() => onToggle(item)} label={item.title} />
               )}
@@ -82,7 +82,8 @@ export function CountdownsCard({ countdowns, now, onAdd, onRemove }: { countdown
   return (
     <Card className="px-3 py-2.5">
       <div className="flex flex-wrap items-center gap-1.5">
-        <Hourglass className="mr-1 ml-1 size-4 text-fg-subtle" aria-label="Nedtællinger" />
+        <Hourglass aria-hidden className="mr-1 ml-1 size-4 text-fg-subtle" />
+        <span className="sr-only">Nedtællinger</span>
         {countdowns.map((c) => {
           const at = new Date(c.at);
           const soon = dayDiff(at, now) <= 1;

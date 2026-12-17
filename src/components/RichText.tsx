@@ -27,6 +27,9 @@ function bbTag(el: Element): string {
   return 'SPAN';
 }
 
+/** Demote teacher-authored headings so embedded Lectio HTML never duplicates the page <h1> or skips levels. */
+const HEADING_MAP: Record<string, [string, string]> = { H1: ['H3', '1'], H2: ['H4', '2'], H3: ['H5', '3'], H4: ['H6', '4'] };
+
 /** Sanitise Lectio HTML (an Element from a fetched page) into safe markup. Links to known pages stay in-app. */
 export function sanitize(node: Element | null | undefined): string {
   if (!node) return '';
@@ -57,7 +60,9 @@ export function sanitize(node: Element | null | undefined): string {
           if (!/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|INPUT|SELECT|BUTTON|TEXTAREA|FORM)$/.test(el.tagName)) copy(el, dst);
           continue;
         }
-        const next = doc.createElement(el.tagName === 'SPAN' ? bbTag(el) : el.tagName);
+        const mapped = HEADING_MAP[el.tagName];
+        const next = doc.createElement(mapped ? mapped[0] : el.tagName === 'SPAN' ? bbTag(el) : el.tagName);
+        if (mapped) next.setAttribute('data-heading', mapped[1]);
         if (el.tagName === 'A') {
           const href = (el as HTMLAnchorElement).href;
           if (/^https?:/.test(href)) {

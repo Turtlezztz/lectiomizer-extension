@@ -428,6 +428,7 @@ function AssistantSettings() {
     <Section>
       <Row label="Svar med" hint={byKey ? 'Din egen API-nøgle. Udbyderen tager betaling for brugen. Funktionen er ny (preview), så sig til, hvis noget ikke virker.' : 'Din ChatGPT-plan.'}>
         <Segmented
+          aria-label="Svar med"
           value={account.mode}
           onChange={(mode) => {
             setError('');
@@ -761,6 +762,7 @@ function LookSettings() {
     <Section>
       <Row label="Tema">
         <Segmented
+          aria-label="Tema"
           value={settings.theme}
           onChange={(theme) => update({ theme })}
           options={[
@@ -1053,7 +1055,7 @@ function SplitSettings() {
     <Page className="max-w-[1040px]">
       <PageHeader title="Indstillinger" />
       <div className="grid gap-6 md:grid-cols-[220px_minmax(0,1fr)] md:gap-8 mobile:fold:grid-cols-[200px_minmax(0,1fr)] mobile:md:grid-cols-[220px_minmax(0,1fr)]">
-        <aside className="min-w-0 md:sticky md:top-6 md:self-start mobile:fold:sticky mobile:fold:top-[calc(var(--chrome-top)+1.5rem)] mobile:fold:self-start">
+        <aside aria-label="Indstillingskategorier" className="min-w-0 md:sticky md:top-6 md:self-start mobile:fold:sticky mobile:fold:top-[calc(var(--chrome-top)+1.5rem)] mobile:fold:self-start">
           <SearchField query={query} setQuery={setQuery} onEnter={() => results[0] && show(results[0].category, results[0].name)} />
           <nav aria-label="Kategorier" className="-mx-4 mt-3 flex gap-1 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-col md:overflow-visible md:px-0 md:pb-0 mobile:fold:mx-0 mobile:fold:flex-col mobile:fold:overflow-visible mobile:fold:px-0 mobile:fold:pb-0">
             {CATEGORIES.map((c) => {

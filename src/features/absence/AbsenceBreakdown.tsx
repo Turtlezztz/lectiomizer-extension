@@ -53,8 +53,8 @@ export function AbsenceBreakdown({ overview }: { overview: AbsenceOverview }) {
       />
       {(kinds.length > 1 || scopes.length > 1) && (
         <div className="flex flex-wrap items-center gap-2 px-5 pb-4">
-          {kinds.length > 1 && <Segmented value={k} onChange={setKind} options={[{ value: 'regular', label: 'Almindeligt' }, { value: 'written', label: 'Skriftligt' }]} />}
-          {scopes.length > 1 && <Segmented value={s} onChange={setScope} options={[{ value: 'settled', label: 'Hele året' }, { value: 'period', label: periodLabel }]} />}
+          {kinds.length > 1 && <Segmented aria-label="Fraværstype" value={k} onChange={setKind} options={[{ value: 'regular', label: 'Almindeligt' }, { value: 'written', label: 'Skriftligt' }]} />}
+          {scopes.length > 1 && <Segmented aria-label="Tidsrum" value={s} onChange={setScope} options={[{ value: 'settled', label: 'Hele året' }, { value: 'period', label: periodLabel }]} />}
         </div>
       )}
       {data.slices.length === 0 ? (

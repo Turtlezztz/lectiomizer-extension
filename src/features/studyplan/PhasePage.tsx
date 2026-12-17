@@ -161,15 +161,15 @@ function ActivityCard({ activity }: { activity: PhaseActivity }) {
       {(activity.note || items.length > 0) && (
         <div className="space-y-3 px-5 pb-4">
           {activity.note && (
-            <aside className="flex gap-2.5 rounded-lg bg-warning-soft/60 px-3 py-2">
-              <StickyNote className="mt-0.5 size-4 shrink-0 text-warning-soft-fg" />
+            <div role="note" className="flex gap-2.5 rounded-lg bg-warning-soft/60 px-3 py-2">
+              <StickyNote aria-hidden className="mt-0.5 size-4 shrink-0 text-warning-soft-fg" />
               <p className="min-w-0 text-[13.5px] whitespace-pre-line text-fg">{activity.note}</p>
-            </aside>
+            </div>
           )}
           {items.length > 0 && (
             <div className="divide-y divide-border">
               {items.map((item) => (
-                <article key={item.id} className="py-2 first:pt-0 last:pb-0 [&_.prose-lectio>*:first-child]:mt-0 [&_.prose-lectio>*:last-child]:mb-0 [&_.prose-lectio>h1:first-child]:text-[15px]">
+                <article key={item.id} className="py-2 first:pt-0 last:pb-0 [&_.prose-lectio>*:first-child]:mt-0 [&_.prose-lectio>*:last-child]:mb-0 [&_.prose-lectio>:is(h1,h3):first-child]:text-[15px]">
                   {item.section && <div className="mb-1 text-[11.5px] font-medium tracking-wide text-fg-subtle uppercase">{item.section}</div>}
                   <RichText node={item.node} embeds />
                 </article>

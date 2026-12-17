@@ -89,6 +89,7 @@ export function StudentCardView() {
           </div>
           <div className="flex justify-center">
             <Segmented
+              aria-label="Side af studiekort"
               value={side}
               onChange={setSide}
               options={[

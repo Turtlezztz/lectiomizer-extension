@@ -60,6 +60,7 @@ export function SidePanel({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="px-3 pt-3">
         <Segmented
+          aria-label="Sidepanel"
           className="flex w-full [&>button]:flex-1 [&>button]:justify-center [&>button]:px-1.5"
           value={tab}
           onChange={onTab}
@@ -244,6 +245,7 @@ function NotesPanel({
     <div>
       <div className="flex px-1 pb-2">
         <Segmented
+          aria-label="Filtrér markeringer"
           value={onlyNotes ? 'notes' : 'all'}
           onChange={(v) => setOnlyNotes(v === 'notes')}
           options={[
@@ -475,7 +477,7 @@ export function SettingsMenu({
       {open && (
         <div role="dialog" aria-label="Visning og oplæsning" className="absolute top-full right-0 z-40 mt-1.5 w-[300px] space-y-4 rounded-xl border border-border bg-surface p-4 shadow-pop animate-in">
           <Setting label="Skrift">
-            <Segmented className="flex w-full [&>button]:flex-1 [&>button]:justify-center" value={settings.font} onChange={(font) => change({ font })} options={FONT_OPTIONS} />
+            <Segmented aria-label="Skrift" className="flex w-full [&>button]:flex-1 [&>button]:justify-center" value={settings.font} onChange={(font) => change({ font })} options={FONT_OPTIONS} />
           </Setting>
           <Setting label="Størrelse">
             <div className="flex items-center gap-2">
@@ -490,6 +492,7 @@ export function SettingsMenu({
           </Setting>
           <Setting label="Linjeafstand">
             <Segmented
+              aria-label="Linjeafstand"
               className="flex w-full [&>button]:flex-1 [&>button]:justify-center"
               value={String(settings.leading)}
               onChange={(v) => change({ leading: Number(v) })}
@@ -502,6 +505,7 @@ export function SettingsMenu({
           </Setting>
           <Setting label="Bredde">
             <Segmented
+              aria-label="Bredde"
               className="flex w-full [&>button]:flex-1 [&>button]:justify-center"
               value={settings.width}
               onChange={(width) => change({ width })}
