@@ -155,7 +155,7 @@ function LessonContent({ loaded, href }: { loaded: Loaded<ActivityData>; href: s
                 ))}
               </div>
             )}
-            {(data.previous || data.next || data.hold?.previous || data.hold?.next) && (
+            {(data.previous || data.next || data.hold) && (
               <div className="w-full divide-y divide-border overflow-hidden rounded-[10px] border border-border bg-surface shadow-card sm:ml-auto sm:w-72 mobile:rounded-xl">
                 <StepRow icon={<UserRound />} label="Mine aktiviteter" previous={data.previous} next={data.next} onGo={(el) => nav.mutate(el)} busy={nav.isPending} />
                 {data.hold && (
@@ -260,10 +260,11 @@ function Meta({ icon, label, children }: { icon: ReactNode; label: string; child
 function StepRow({ icon, label, labelHref, labelTo, previous, next, onGo, busy }: { icon: ReactNode; label: string; labelHref?: string; labelTo?: string | null; previous: NavLinkData | null; next: NavLinkData | null; onGo: (el: Element) => void; busy: boolean }) {
   const canPrev = isActionable(previous?.source, postbackTarget);
   const canNext = isActionable(next?.source, postbackTarget);
-  if (!previous && !next) return null;
-  const labelClass = 'flex h-full min-w-0 flex-1 items-center gap-1.5 px-3 text-[12.5px] font-medium text-fg-muted mobile:px-3.5 mobile:text-[14px] [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-fg-subtle';
+  // A row without arrows still shows when its name links somewhere (the hold's activity list).
+  if (!previous && !next && !labelTo && !labelHref) return null;
+  const labelClass = 'flex h-full min-w-0 flex-1 items-center gap-1.5 px-3 text-[12.5px] font-medium text-fg-muted focus-visible:-outline-offset-2 mobile:px-3.5 mobile:text-[14px] [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-fg-subtle';
   const content = <>{icon}<span className="truncate">{label}</span></>;
-  const arrow = 'flex h-full w-9 shrink-0 items-center justify-center border-l border-border text-fg-muted hover:bg-surface-2 hover:text-fg disabled:opacity-35 disabled:hover:bg-transparent mobile:w-12';
+  const arrow = 'flex h-full w-9 shrink-0 items-center justify-center border-l border-border text-fg-muted hover:bg-surface-2 hover:text-fg disabled:opacity-35 disabled:hover:bg-transparent focus-visible:-outline-offset-2 mobile:w-12';
   return (
     <div role="group" aria-label={label} className="flex h-9 items-center mobile:h-11">
       {labelTo ? (

@@ -30,17 +30,17 @@ import { holdBooksPath, holdDocumentsRoute, holdMessagesRoute, materialsPath, me
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/features/messages/parts';
 import { cn } from '@/lib/cn';
 
-// Lectio's tabs on a hold. Skema, Studieplan, Aktiviteter and Deltagere are always shown;
+// Lectio's tabs on a hold. Skema, Studieplan, Aktiviteter and Lærere-Elever are always shown;
 // the rest sit under "Mere". Studieplan has its own three tabs, like in Lectio.
 type Tab = 'skema' | 'kalender' | 'liste' | 'beskrivelse' | 'aktiviteter' | 'deltagere' | 'medlemsskema' | 'materialer' | 'modulregnskab' | 'laesning';
 const TABS: Tab[] = ['skema', 'kalender', 'liste', 'beskrivelse', 'aktiviteter', 'deltagere', 'medlemsskema', 'materialer', 'modulregnskab', 'laesning'];
 const PLAN_TABS: Tab[] = ['kalender', 'liste', 'beskrivelse'];
 const PLAN_LABELS: Array<[Tab, string]> = [['kalender', 'Kalender'], ['liste', 'Liste'], ['beskrivelse', 'Undervisningsbeskrivelse']];
-// Groups are holdelements too, but it isn't known that Lectio has these pages for them: they keep Skema and Deltagere.
+// Groups are holdelements too, but it isn't known that Lectio has these pages for them: they keep Skema and Lærere-Elever.
 const GROUP_TABS: Tab[] = ['skema', 'deltagere'];
 const MORE_LABELS: Partial<Record<Tab, string>> = { medlemsskema: 'Medlemsskema', materialer: 'Materialer', modulregnskab: 'Modulregnskab', laesning: 'Eksamenslæsning' };
 
-// Below Tailwind's `sm` the Deltagere tab moves into the Mere menu, which then marks itself as the current tab.
+// Below Tailwind's `sm` the Lærere-Elever tab moves into the Mere menu, which then marks itself as the current tab.
 const NARROW = '(max-width: 39.999rem)';
 const subscribeNarrow = (onChange: () => void) => {
   const media = matchMedia(NARROW);
@@ -103,7 +103,7 @@ export default function TeamPage({ kind = 'hold' }: { kind?: 'hold' | 'gruppe' }
   const lectioHref = pageUrl(school, lectioPath);
   const inPlan = PLAN_TABS.includes(tab);
   const narrow = useNarrow();
-  const moreLabel = MORE_LABELS[tab] ?? (narrow && tab === 'deltagere' ? 'Deltagere' : undefined);
+  const moreLabel = MORE_LABELS[tab] ?? (narrow && tab === 'deltagere' ? 'Lærere-Elever' : undefined);
   const teachers = members.data?.data.teachers ?? [];
   const students = members.data?.data.students ?? [];
 
@@ -191,7 +191,7 @@ export default function TeamPage({ kind = 'hold' }: { kind?: 'hold' | 'gruppe' }
             onChange={setTab}
             options={[
               { value: 'skema', label: 'Skema' },
-              { value: 'deltagere', label: <><span className="sm:hidden">Deltagere</span><span className="hidden sm:inline">Lærere og elever</span></>, count: members.data ? teachers.length + students.length : undefined },
+              { value: 'deltagere', label: 'Lærere-Elever', count: members.data ? teachers.length + students.length : undefined },
             ]}
           />
         </div>
@@ -205,7 +205,8 @@ export default function TeamPage({ kind = 'hold' }: { kind?: 'hold' | 'gruppe' }
             { value: 'skema', label: 'Skema' },
             { value: 'kalender', label: 'Studieplan' },
             { value: 'aktiviteter', label: 'Aktiviteter' },
-            { value: 'deltagere', label: <><span className="lg:hidden">Deltagere</span><span className="hidden lg:inline">Lærere og elever</span></>, count: members.data ? teachers.length + students.length : undefined, className: 'max-sm:hidden' },
+            // On phones it lives in Mere instead: a hidden tab here would still be the selected one the thumb measures.
+            ...(narrow ? [] : [{ value: 'deltagere' as Tab, label: 'Lærere-Elever', count: members.data ? teachers.length + students.length : undefined }]),
           ]}
         >
           <Menu>
@@ -223,7 +224,7 @@ export default function TeamPage({ kind = 'hold' }: { kind?: 'hold' | 'gruppe' }
               </button>
             </MenuTrigger>
             <MenuContent>
-              {narrow && <MenuItem onSelect={() => setTab('deltagere')}><Users /> Deltagere</MenuItem>}
+              {narrow && <MenuItem onSelect={() => setTab('deltagere')}><Users /> Lærere-Elever</MenuItem>}
               <MenuItem onSelect={() => setTab('medlemsskema')}><CalendarRange /> Medlemsskema</MenuItem>
               <MenuItem onSelect={() => setTab('materialer')}><BookMarked /> Materialer</MenuItem>
               <MenuItem onSelect={() => setTab('modulregnskab')}><PieChart /> Modulregnskab</MenuItem>
