@@ -19,6 +19,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { usePageAction } from '@/app/command-actions';
 import { activate } from '@/lib/lectio/client';
 import { useLectioAction, type Loaded } from '@/lib/lectio/query';
 import { Button } from '@/components/ui/button';
@@ -453,6 +454,7 @@ function ThreadView({
   }, []);
 
   const canReply = !!thread.reply || !!thread.actions.reply;
+  usePageAction('Svar på besked', canReply && !sending ? { focus: field } : undefined);
   const send = () => {
     const text = draft.trim();
     if (!text || sending || !canReply) return;

@@ -6,6 +6,7 @@ import { useNavigate, useParams } from 'react-router';
 import {
   ArrowUp, ArrowUpRight, AtSign, BookOpenText, CalendarDays, CircleAlert, ClipboardList, FileText, GraduationCap, History, ImagePlus, KeyRound, LoaderCircle, Mail, MessagesSquare, RotateCcw, Sparkles, Square, SquarePen, Trash2, UserX, X,
 } from 'lucide-react';
+import { usePageAction } from '@/app/command-actions';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -241,7 +242,7 @@ function QuestionText({ text, mentions }: { text: string; mentions?: Mention[] }
   );
 }
 
-function Composer({ onSend, onStop, onNotice, running, disabled, canAttach = true }: { onSend: (text: string, images: Attachment[], mentions: Mention[]) => Promise<boolean>; onStop: () => void; onNotice: (message: string) => void; running: boolean; disabled?: boolean; canAttach?: boolean }) {
+function Composer({ onNewChat, onSend, onStop, onNotice, running, disabled, canAttach = true }: { onNewChat: () => void; onSend: (text: string, images: Attachment[], mentions: Mention[]) => Promise<boolean>; onStop: () => void; onNotice: (message: string) => void; running: boolean; disabled?: boolean; canAttach?: boolean }) {
   const [draft, setDraft] = useState('');
   const [images, setImages] = useState<Attachment[]>([]);
   const [dragging, setDragging] = useState(false);
@@ -250,6 +251,7 @@ function Composer({ onSend, onStop, onNotice, running, disabled, canAttach = tru
   const sending = useRef(false);
   const ref = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
+  usePageAction('Ny samtale', { run: onNewChat, focus: ref });
   // @ mentions: what was picked, the open @ at the caret, and the highlighted row.
   const [mentions, setMentions] = useState<Mention[]>([]);
   const [trigger, setTrigger] = useState<{ start: number; query: string } | null>(null);
@@ -723,7 +725,7 @@ export default function ChatPage() {
         <div className={cn('mx-auto w-full max-w-[760px] px-4 pb-4 sm:px-6 mobile:px-3 mobile:pb-2', historyOpen && 'mobile:max-[37.5rem]:hidden')}>
           {(notice || (!model && message)) && <p className="mb-2 text-[13px] text-danger" role="alert">{notice || message}</p>}
           {/* Only OpenRouter says which models take images; elsewhere the button stays, and a refusal is retried without them (agent.ts). */}
-          <Composer onSend={onSend} onStop={() => stop(id)} onNotice={setNotice} running={!!job} disabled={!model} canAttach={!byKey || model?.images !== false} />
+          <Composer onNewChat={() => open(null)} onSend={onSend} onStop={() => stop(id)} onNotice={setNotice} running={!!job} disabled={!model} canAttach={!byKey || model?.images !== false} />
           <p className={cn('mt-1.5 text-center text-[11.5px] text-fg-subtle', keyboard > 0 && 'mobile:hidden')}>Svarene kommer fra {byKey ? 'en AI-model' : 'ChatGPT'} og kan tage fejl. Tjek vigtige frister i Lectio.</p>
         </div>
       </div>

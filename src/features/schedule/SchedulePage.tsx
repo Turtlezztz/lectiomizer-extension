@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { BookOpen, CalendarPlus, CalendarX2, ChevronDown, ChevronLeft, ChevronRight, Clock, Columns2, ExternalLink, Loader2, Lock, StickyNote, X } from 'lucide-react';
+import { usePageAction } from '@/app/command-actions';
 import { cn } from '@/lib/cn';
 import { isMobile } from '@/lib/platform';
 import { getPage } from '@/lib/lectio/client';
@@ -227,6 +228,13 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
   const appointments = inWeek.filter((l) => l.private).length;
   const modules = inWeek.length - appointments;
   const opener = useAppointmentOpener();
+  const newAppointment = opener && !past ? () => opener.open({ start: defaultStart(selectedDay.date, now) }) : undefined;
+  const browsingOwn = own && keys && !params.has('aftale');
+  const canJumpToday = !isCurrent || (todayIdx != null && selected !== todayIdx);
+  usePageAction('Ny privat aftale', browsingOwn ? newAppointment : undefined);
+  usePageAction('Gå til i dag', browsingOwn && canJumpToday && !past ? jumpToday : undefined);
+  usePageAction('Forrige uge', browsingOwn ? () => changeWeek(-1) : undefined);
+  usePageAction('Næste uge', browsingOwn ? () => changeWeek(1) : undefined);
   const changed = inWeek.filter((l) => l.status === 'changed').length;
   const cancelled = inWeek.filter((l) => l.status === 'cancelled').length;
   const homework = inWeek.filter((l) => l.hasHomework && l.status !== 'cancelled').length;
@@ -265,7 +273,7 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
           }
           actions={
           <>
-          {(!isCurrent || (todayIdx != null && selected !== todayIdx)) && (
+          {canJumpToday && (
             <Button variant="secondary" size="sm" onClick={jumpToday} className="mr-0.5">
               I dag
             </Button>
@@ -280,7 +288,7 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
               onSearch={() => setPicking(true)}
               onExport={ics.run}
               exporting={ics.busy}
-              onAppointment={opener && !past ? () => opener.open({ start: defaultStart(selectedDay?.date ?? null, now) }) : undefined}
+              onAppointment={newAppointment}
               lectioUrl={lectioUrl}
             />
           ) : (
@@ -328,8 +336,8 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
         }
         actions={
           <div className="flex items-center gap-2 print:hidden">
-            {opener && !past && (
-              <Button variant="ghost" size="icon" title="Ny privat aftale (eller dobbeltklik i skemaet)" aria-label="Ny privat aftale" onClick={() => opener.open({ start: defaultStart(selectedDay?.date ?? null, now) })}>
+            {newAppointment && (
+              <Button variant="ghost" size="icon" title="Ny privat aftale (eller dobbeltklik i skemaet)" aria-label="Ny privat aftale" onClick={newAppointment}>
                 <CalendarPlus />
               </Button>
             )}
@@ -351,13 +359,13 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
               </a>
             </Button>
             <div className="flex items-center rounded-lg border border-border bg-surface p-0.5 shadow-card">
-              <Button variant="ghost" size="icon-sm" aria-label="Forrige uge" title="Forrige uge (←)" onClick={() => go(-1)}>
+              <Button variant="ghost" size="icon-sm" aria-label="Forrige uge" title="Forrige uge (←)" onClick={() => changeWeek(-1)}>
                 <ChevronLeft />
               </Button>
-              <Button variant="ghost" size="sm" onClick={goToday} disabled={isCurrent} title={past ? `Samme uge i ${termLabel(term!.year)} (T)` : 'Gå til i dag (T)'} className="px-3">
+              <Button variant="ghost" size="sm" onClick={jumpToday} disabled={!canJumpToday} title={past ? `Samme uge i ${termLabel(term!.year)} (T)` : 'Gå til i dag (T)'} className="px-3">
                 I dag
               </Button>
-              <Button variant="ghost" size="icon-sm" aria-label="Næste uge" title="Næste uge (→)" onClick={() => go(1)}>
+              <Button variant="ghost" size="icon-sm" aria-label="Næste uge" title="Næste uge (→)" onClick={() => changeWeek(1)}>
                 <ChevronRight />
               </Button>
             </div>

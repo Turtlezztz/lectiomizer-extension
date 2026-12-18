@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { CheckCircle2, MessagesSquare, SquarePen, X } from 'lucide-react';
+import { usePageAction } from '@/app/command-actions';
 import { useSchoolId } from '@/lib/lectio/query';
 import { pageUrl } from '@/lib/lectio/paths';
 import { Button } from '@/components/ui/button';
@@ -77,6 +78,8 @@ export default function MessagesPage() {
   const detail = !!id;
   const composing = id === NEW_ID;
   const keyboard = useKeyboardInset();
+  usePageAction('Ny besked', composing ? undefined : () => compose());
+  usePageAction('Tilbage til beskeder', detail ? () => goList() : undefined);
 
   const notice =
     sent || draftSaved ? (
