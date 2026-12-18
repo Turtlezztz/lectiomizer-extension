@@ -232,6 +232,19 @@ final class WebSessionDialog extends AppCompatDialog {
                                 finish(uri.toString());
                                 return true;
                             }
+                            // Keep the waiting login page alive while MitID handles its HTTPS app link.
+                            if ("https".equals(scheme) && "appswitch.mitid.dk".equalsIgnoreCase(uri.getHost())) {
+                                Intent intent = new Intent(Intent.ACTION_VIEW, uri)
+                                    .addCategory(Intent.CATEGORY_BROWSABLE)
+                                    .setPackage("dk.mitid.app.android");
+                                try {
+                                    activity.startActivity(intent);
+                                    return true;
+                                } catch (ActivityNotFoundException | SecurityException ex) {
+                                    // Let MitID show its help page if the app can't handle this link.
+                                    return false;
+                                }
+                            }
                             return false;
                         }
                         case "about", "data", "blob", "javascript" -> {
