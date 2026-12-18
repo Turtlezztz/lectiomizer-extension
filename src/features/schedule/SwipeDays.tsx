@@ -179,8 +179,7 @@ function DayEvent({ lesson, col, cols, from }: { lesson: Lesson; col: number; co
         'absolute flex flex-col overflow-hidden rounded-[6px] py-1 pr-2 pl-3 text-left transition-opacity active:opacity-75',
         short && 'justify-center py-0',
         changed && 'ring-2 ring-accent ring-inset',
-        cancelled && 'opacity-60',
-        own && 'border border-dashed border-border-strong',
+        own && 'border border-dashed border-control-border',
       )}
     >
       <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ background: c.bar }} />

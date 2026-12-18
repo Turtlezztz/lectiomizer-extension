@@ -45,7 +45,6 @@ function LessonRow({ lesson, now }: { lesson: Lesson; now: Date }) {
         className={cn(
           'group relative flex gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-surface-2',
           live && 'bg-surface-2 ring-1 ring-border',
-          (past || cancelled) && 'opacity-55 hover:opacity-100',
         )}
       >
         <div className="w-10 shrink-0 pt-px text-right tabular-nums">
@@ -55,7 +54,7 @@ function LessonRow({ lesson, now }: { lesson: Lesson; now: Date }) {
         <span aria-hidden className="w-[3px] shrink-0 rounded-full" style={{ background: color.bar }} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <span className={cn('truncate text-[13.5px] font-medium text-fg', cancelled && 'line-through')}>{lessonName(lesson)}</span>
+            <span className={cn('truncate text-[13.5px] font-medium', past && !live ? 'text-fg-muted' : 'text-fg', cancelled && 'line-through')}>{lessonName(lesson)}</span>
             {lesson.homework && <BookOpen aria-label="Lektier" className="size-3.5 shrink-0 text-info" />}
             {lesson.note && <StickyNote aria-label="Note" className="size-3.5 shrink-0 text-fg-subtle" />}
             {lesson.private && <Lock aria-label="Privat aftale" className="size-3.5 shrink-0 text-fg-subtle" />}

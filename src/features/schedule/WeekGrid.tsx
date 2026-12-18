@@ -154,8 +154,7 @@ export function LessonBlock({ lesson, col, cols, from }: { lesson: Lesson; col: 
         className={cn(
           'group absolute flex flex-col overflow-hidden rounded-[9px] py-1.5 pr-1.5 pl-2.5 text-left shadow-card transition-[box-shadow,transform,opacity] duration-150 hover:z-20 hover:-translate-y-px hover:shadow-pop focus-visible:z-20',
           changed && 'ring-2 ring-accent ring-offset-1 ring-offset-surface',
-          cancelled && 'opacity-60 hover:opacity-90',
-          own && 'border border-dashed border-border-strong shadow-none',
+          own && 'border border-dashed border-control-border shadow-none',
           size === 'sm' && 'justify-center py-0',
         )}
       >

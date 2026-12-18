@@ -16,7 +16,7 @@ export function Switch({ checked, onChange, disabled, label, className }: { chec
       className={cn(
         // On the phone the switch is larger and its tap area reaches a little past it (the ::after).
         "group relative inline-flex h-[22px] w-[38px] shrink-0 items-center rounded-full transition-colors duration-200 disabled:opacity-50 mobile:h-[30px] mobile:w-[50px] mobile:after:absolute mobile:after:-inset-2 mobile:after:content-['']",
-        checked ? 'bg-accent' : 'bg-border-strong',
+        checked ? 'bg-accent' : 'bg-control-border',
         className,
       )}
     >

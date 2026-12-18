@@ -337,7 +337,7 @@ function Composer({ onSend, onStop, onNotice, running, disabled, canAttach = tru
   };
   return (
     <form
-      className={cn('relative rounded-2xl border border-border bg-surface p-2 shadow-card focus-within:border-border-strong', dragging && 'border-accent')}
+      className={cn('relative rounded-2xl border border-control-border bg-surface p-2 shadow-card focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25', dragging && 'border-accent')}
       onSubmit={(e) => {
         e.preventDefault();
         submit();
