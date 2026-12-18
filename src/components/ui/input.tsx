@@ -1,7 +1,7 @@
 import { forwardRef, type InputHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { cn } from '@/lib/cn';
 
-const field = 'w-full rounded-lg border border-border bg-surface px-3 text-sm text-fg placeholder:text-fg-subtle transition-colors outline-none hover:border-border-strong focus:border-accent focus:ring-3 focus:ring-accent/15';
+const field = 'w-full rounded-lg border border-control-border bg-surface px-3 text-sm text-fg placeholder:text-fg-subtle transition-colors outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-transparent hover:border-fg-subtle focus:border-accent focus:ring-2 focus:ring-accent/35';
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...props }, ref) {
   // 16px on the phone: iOS zooms the page when a smaller field gets focus.

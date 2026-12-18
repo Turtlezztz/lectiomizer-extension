@@ -212,8 +212,8 @@ function TimelineRow({ hold, t, now }: { hold: PlanHold; t: Timeline; now: Date 
                   key={p.id}
                   to={phaseRoute(p.id)}
                   title={`${p.title}\n${fmtPeriod(p)}${p.estimate ? `\n${p.estimate}` : ''}`}
-                  className={cn('absolute inset-y-0 flex items-center overflow-hidden rounded-md px-1.5 text-[11.5px] font-medium text-fg ring-1 ring-black/5 transition-[filter] ring-inset hover:brightness-95 dark:ring-white/10', past && 'opacity-55')}
-                  style={{ left: `${pos.left * 100}%`, width: `${pos.width * 100}%`, background: `color-mix(in oklch, ${color.bar} 30%, var(--color-surface))` }}
+                  className={cn('absolute inset-y-0 flex items-center overflow-hidden rounded-md px-1.5 text-[11.5px] font-medium ring-1 ring-black/5 transition-[filter] ring-inset hover:brightness-95 dark:ring-white/10', past ? 'text-fg-muted' : 'text-fg')}
+                  style={{ left: `${pos.left * 100}%`, width: `${pos.width * 100}%`, background: `color-mix(in oklch, ${color.bar} ${past ? '14%' : '30%'}, var(--color-surface))` }}
                 >
                   <span className="truncate">{p.title}</span>
                 </Link>

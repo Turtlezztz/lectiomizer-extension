@@ -179,8 +179,7 @@ function DayEvent({ lesson, col, cols, from }: { lesson: Lesson; col: number; co
         'absolute flex flex-col overflow-hidden rounded-[6px] py-1 pr-2 pl-3 text-left transition-opacity active:opacity-75',
         short && 'justify-center py-0',
         changed && 'ring-2 ring-accent ring-inset',
-        cancelled && 'opacity-60',
-        own && 'border border-dashed border-border-strong',
+        own && 'border border-dashed border-control-border',
       )}
     >
       <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ background: c.bar }} />
@@ -199,7 +198,7 @@ function DayEvent({ lesson, col, cols, from }: { lesson: Lesson; col: number; co
               {lesson.hasHomework && <BookOpen aria-label="Lektier" />}
               {lesson.hasNote && <StickyNote aria-label="Note" />}
               {changed && <span className="rounded-full bg-accent px-1.5 text-[10.5px] leading-4 font-semibold text-accent-fg">Ændret</span>}
-              {cancelled && <span className="rounded-full bg-danger px-1.5 text-[10.5px] leading-4 font-semibold text-white">Aflyst</span>}
+              {cancelled && <span className="rounded-full bg-danger px-1.5 text-[10.5px] leading-4 font-semibold text-danger-fg">Aflyst</span>}
             </span>
           </span>
           <span className={cn('truncate text-[14.5px] leading-snug font-semibold', cancelled && 'line-through decoration-1')}>{lesson.heading}</span>
