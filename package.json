@@ -1,7 +1,7 @@
 {
   "name": "lectiomizer",
   "license": "SEE LICENSE IN LICENSE.md",
-  "version": "2.4.6",
+  "version": "2.4.7",
   "private": true,
   "type": "module",
   "scripts": {
