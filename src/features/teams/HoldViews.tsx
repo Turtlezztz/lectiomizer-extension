@@ -79,7 +79,7 @@ function Exercises({ exercises, now }: { exercises: PlanExercise[]; now: Date })
     <section>
       <h3 className="mb-2 ml-0.5 flex items-baseline justify-between gap-3 text-[13.5px] font-semibold text-fg">
         <span className="flex items-center gap-1.5"><ClipboardList className="size-4 text-fg-subtle" /> Skriftligt arbejde</span>
-        <span className="text-[12.5px] font-normal text-fg-subtle tabular-nums">{exercises.length} opgaver</span>
+        <span className="text-[12.5px] font-normal text-fg-subtle tabular-nums">{exercises.length} {exercises.length === 1 ? 'opgave' : 'opgaver'}</span>
       </h3>
       <Card className="overflow-hidden">
         {sorted.map((e, i) => {
@@ -160,7 +160,7 @@ function PhaseListRow({ phase: p, now }: { phase: PhaseListItem; now: Date }) {
           </div>
         )}
       </div>
-      {p.modules != null && <span className="text-[12.5px] whitespace-nowrap text-fg-muted tabular-nums">{p.modules} moduler</span>}
+      {p.modules != null && <span className="text-[12.5px] whitespace-nowrap text-fg-muted tabular-nums">{p.modules} {p.modules === 1 ? 'modul' : 'moduler'}</span>}
     </>
   );
   const cls = cn(
@@ -266,7 +266,7 @@ export function ModuleAccountView({ teamId, lectioHref }: { teamId: string; lect
               <Stat label="Afholdt" value={n(held)} hint={hold.other.held ? `heraf ${n(hold.other.held)} anden aktivitet` : undefined} />
               <Stat label="Planlagt" value={n((hold.taught.planned ?? 0) + (hold.other.planned ?? 0))} />
               <Stat label="Holdnorm" value={n(hold.norm)} hint={hold.total != null ? `${n(hold.total)} i alt` : undefined} />
-              <Stat label="Afvigelse" value={hold.deviation == null ? '–' : `${hold.deviation > 0 ? '+' : ''}${n(hold.deviation)} %`} tone={hold.deviation != null && hold.deviation < 0 ? 'accent' : undefined} />
+              <Stat label="Afvigelse" value={hold.deviation == null ? '–' : `${hold.deviation > 0 ? '+' : ''}${n(hold.deviation)} %`} />
             </Card>
             {share != null && (
               <div>
@@ -311,11 +311,11 @@ export function ModuleAccountView({ teamId, lectioHref }: { teamId: string; lect
   );
 }
 
-function Stat({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: 'accent' }) {
+function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="bg-surface px-4 py-3">
       <div className="text-[12px] text-fg-subtle">{label}</div>
-      <div className={cn('text-[20px] font-semibold tracking-[-0.02em] tabular-nums', tone === 'accent' ? 'text-accent' : 'text-fg')}>{value}</div>
+      <div className="text-[20px] font-semibold tracking-[-0.02em] text-fg tabular-nums">{value}</div>
       {hint && <div className="text-[12px] text-fg-muted">{hint}</div>}
     </div>
   );

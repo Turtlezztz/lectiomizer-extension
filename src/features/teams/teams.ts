@@ -41,6 +41,9 @@ export interface TeamMembers {
   holdId: string | null;
   /** The hold's message folder (beskeder2.aspx?mappeid=…) from Lectio's Beskeder tab. */
   messageFolder: string | null;
+  /** Whether Lectio shows the Dokumenter and Bøger tabs on the hold. */
+  hasDocuments: boolean;
+  hasBooks: boolean;
   teachers: TeamMember[];
   students: TeamMember[];
 }

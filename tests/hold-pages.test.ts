@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { parseDocument } from '@/lib/lectio/client';
-import { readHoldId, readMessageFolder, readMaterials, readModuleAccount, readPhaseList } from '@/lib/lectio/readers/teams.js';
+import { readHoldId, readHoldTabs, readMessageFolder, readMaterials, readModuleAccount, readPhaseList } from '@/lib/lectio/readers/teams.js';
 import { holdDocumentsRoute, holdMessagesRoute, phaseListState, type ModuleAccount, type PhaseListItem } from '@/features/teams/hold-pages';
 
 const L = 'https://www.lectio.dk/lectio/123/';
@@ -20,6 +20,11 @@ describe('readHoldId', () => {
     const d = doc(`<div id="s_m_HeaderContent_subnavigator_generic_tr"><a href="/lectio/123/beskeder2.aspx?mappeid=777">Beskeder</a></div>`);
     expect(readMessageFolder(d)).toBe('777');
     expect(readHoldId(d)).toBeNull();
+  });
+  it('tells Dokumenter and Bøger apart: a hold can have one without the other', () => {
+    const tabs = (links: string) => readHoldTabs(doc(`<div id="s_m_HeaderContent_subnavigator_generic_tr">${links}</div>`));
+    expect(tabs('<a href="/lectio/123/DokumentOversigt.aspx?holdid=390">Dokumenter</a>')).toEqual({ hasDocuments: true, hasBooks: false });
+    expect(tabs('<a href="/lectio/123/BD/HoldReservations.aspx?HoldID=390">Bøger</a>')).toEqual({ hasDocuments: false, hasBooks: true });
   });
   it('builds the in-app routes from it', () => {
     expect(holdDocumentsRoute('390')).toBe('/documents?folder=H390__');
@@ -72,5 +77,12 @@ describe('readModuleAccount', () => {
     expect(a.hold).toEqual({ name: 'L3d MA', taught: { held: 39, planned: 15 }, other: { held: 0, planned: 16 }, total: 70, norm: 113, deviation: -38.1 });
     expect(a.teachers.map((t) => t.name)).toEqual(['Lærer A (abc)']);
     expect(a.notes).toEqual(['Note et.']);
+  });
+  it('reads Danish thousands separators', () => {
+    const d = doc(`<table id="s_m_Content_Content_afholdtelektionertbl"><tbody>
+      <tr><td>Hold</td><td>1.234,5</td><td>12</td><td>0</td><td>0</td><td>1.234,5</td><td>2.000</td><td>-38,3%</td></tr>
+    </tbody></table>`);
+    const a = readModuleAccount(d) as ModuleAccount;
+    expect(a.hold).toMatchObject({ taught: { held: 1234.5, planned: 12 }, total: 1234.5, norm: 2000, deviation: -38.3 });
   });
 });

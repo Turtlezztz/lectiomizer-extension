@@ -129,7 +129,7 @@ export function readTeamMembers(doc) {
       (link.kind === 'laerer' ? teachers : students).push(member);
     }
   }
-  return { title: readTeamTitle(doc), isGroup: isGroupPage(doc), holdId: readHoldId(doc), messageFolder: readMessageFolder(doc), teachers, students };
+  return { title: readTeamTitle(doc), isGroup: isGroupPage(doc), holdId: readHoldId(doc), messageFolder: readMessageFolder(doc), ...readHoldTabs(doc), teachers, students };
 }
 
 /** Ugens nummer "2026-51" → { year: 2026, week: 51 }. */
@@ -211,6 +211,12 @@ export function readHoldId(doc) {
 
 const holdTabs = doc => doc.querySelectorAll('[id$="subnavigator_generic_tr"] a[href], .ls-subnav1 a[href]');
 
+/** Which of Dokumenter and Bøger Lectio shows on the hold: a hold can have one without the other. */
+export function readHoldTabs(doc) {
+  const has = re => Array.from(holdTabs(doc)).some(a => re.test(parse(a.href)?.pathname || ''));
+  return { hasDocuments: has(/dokumentoversigt\.aspx$/i), hasBooks: has(/holdreservations\.aspx$/i) };
+}
+
 /** The hold's message folder: the `mappeid` of Lectio's Beskeder tab (not assumed to be the hold id). */
 export function readMessageFolder(doc) {
   for (const a of holdTabs(doc)) {
@@ -228,7 +234,8 @@ const isoDay = value => {
 
 /** Number in Danish notation ("10,00", "-38,1%") or null when empty. */
 const num = value => {
-  const t = (value || '').replace(/\s|%/g, '').replace(',', '.');
+  // Danish numbers: "1.234,5". A dot before exactly three digits groups thousands; the comma is the decimal point.
+  const t = (value || '').replace(/\s|%/g, '').replace(/\.(?=\d{3}(?!\d))/g, '').replace(',', '.');
   return t && !Number.isNaN(+t) ? +t : null;
 };
 
