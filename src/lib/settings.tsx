@@ -42,6 +42,8 @@ export interface Settings {
   studienet?: boolean;
   /** "Relateret på studienet.dk" is folded in to its heading (on every page at once). */
   studienetCollapsed?: boolean;
+  /** Single-key shortcuts (0-9 to switch pages, arrows/T in the schedule). On unless turned off (WCAG 2.1.4). */
+  keyboardShortcuts?: boolean;
 }
 
 /** Teacher ratings are on unless the student turned them off. */
@@ -50,6 +52,8 @@ export const teacherVotesOn = (settings: Pick<Settings, 'teacherVotes'>) => sett
 export const roomVotesOn = (settings: Pick<Settings, 'roomVotes'>) => settings.roomVotes !== false;
 /** "Relateret på studienet.dk" is shown unless the student turned it off. */
 export const studienetOn = (settings: Pick<Settings, 'studienet'>) => settings.studienet !== false;
+/** Single-key shortcuts are on unless the student turned them off. */
+export const keyboardShortcutsOn = (settings: Pick<Settings, 'keyboardShortcuts'>) => settings.keyboardShortcuts !== false;
 
 // Outside the extension (dev harness) the fixtures belong to a demo school.
 const DEFAULTS: Settings = { school: isExtension ? null : { id: '123', name: 'Demo Gymnasium' }, theme: 'system', sidebarCollapsed: false, subjectColors: {}, messageSignature: true };
