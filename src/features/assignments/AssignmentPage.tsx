@@ -15,7 +15,7 @@ import { useAccount, useLectioAction, useLectioPage, useSchoolId, type Loaded } 
 import { useBack } from '@/lib/nav';
 import { assignmentPath, pageUrl, PATHS } from '@/lib/lectio/paths';
 import { readAssignment } from '@/lib/lectio/readers/assignment.js';
-import { dayDiff, fmtDate, fmtLongDate, fmtTime, untilText, urgency } from '@/lib/format';
+import { dayDiff, fmtDate, fmtLongDate, fmtTime, timeLeft, urgency } from '@/lib/format';
 import { subjectColor } from '@/lib/subjects';
 import { cn } from '@/lib/cn';
 import { documentLabel, hoursLabel, kindOfStatus, splitStudentStatus, type AssignmentData } from './model';
@@ -195,8 +195,8 @@ function Countdown({ deadline, fallback, delivered, now }: { deadline: Date | nu
       : delivered
         ? 'Afleveret'
         : u === 'soon'
-          ? `Frist ${untilText(deadline, now)}`
-          : `${days} dage tilbage`;
+          ? `Frist ${timeLeft(deadline, now)}`
+          : timeLeft(deadline, now);
   const tone = { overdue: 'border-danger/30 bg-danger-soft text-danger-soft-fg', soon: 'border-warning/40 bg-warning-soft text-warning-soft-fg', week: 'border-info/25 bg-info-soft text-info-soft-fg', later: 'border-border bg-surface text-fg', none: 'border-border bg-surface text-fg' }[u];
   return (
     <div className={cn('flex items-center gap-3 rounded-xl border px-4 py-2.5 shadow-card', tone)}>

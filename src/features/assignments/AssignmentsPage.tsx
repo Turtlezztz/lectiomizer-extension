@@ -18,7 +18,7 @@ import { GROUPS, checkboxTarget, deadlineHint, groupAssignments, groupOf, holdsO
 import { getTerm, isPastTerm, termLabel } from '@/lib/lectio/term';
 import { markCurrentFilterOff } from '@/lib/lectio/assignment-filter';
 import { useTerm } from '@/lib/lectio/useTerm';
-import { InlineError, StatusBadge, SubjectDot, UrgencyBadge } from './parts';
+import { InlineError, StatusBadge, SubjectDot, TimeLeft, UrgencyBadge } from './parts';
 import { MonthCalendar } from './MonthCalendar';
 import { HoldPicker } from './HoldPicker';
 import { useStudentStore } from '@/features/messages/store';
@@ -336,6 +336,7 @@ function AssignmentRow({ item, group, now }: { item: AssignmentItem; group: Grou
           <span className="tabular-nums sm:hidden">
             <span aria-hidden className="mr-2 text-fg-subtle">·</span>
             {item.deadline ? `${fmtDate(item.deadline)} ${fmtTime(item.deadline)}` : item.deadlineText || 'Ingen frist'}
+            {group === 'upcoming' && item.deadline && <TimeLeft deadline={item.deadline} now={now} className="ml-1.5 font-medium" />}
           </span>
         </div>
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5 sm:hidden">
@@ -348,7 +349,11 @@ function AssignmentRow({ item, group, now }: { item: AssignmentItem; group: Grou
         {item.deadline ? (
           <>
             <div className="text-[13px] font-medium tabular-nums text-fg">{fmtDate(item.deadline)} <span className="text-fg-muted">{fmtTime(item.deadline)}</span></div>
-            <div className="text-[12px] text-fg-subtle first-letter:uppercase">{deadlineHint(item.deadline, item.week, now)}</div>
+            {group === 'upcoming' ? (
+              <TimeLeft deadline={item.deadline} now={now} className="block text-[12px] font-medium first-letter:uppercase" />
+            ) : (
+              <div className="text-[12px] text-fg-subtle first-letter:uppercase">{deadlineHint(item.deadline, item.week, now)}</div>
+            )}
           </>
         ) : (
           <div className="text-[13px] text-fg-subtle">{item.deadlineText || 'Ingen frist'}</div>

@@ -1,10 +1,10 @@
 // Assistent: a conversation with ChatGPT (or a model from the student's own
 // API key) that reads the student's Lectio through the tools in lib/agent. Answers run in jobs.ts, so they keep going while the
 // student uses the rest of the app.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import {
-  ArrowUp, ArrowUpRight, BookOpenText, CalendarDays, CircleAlert, ClipboardList, FileText, GraduationCap, History, ImagePlus, KeyRound, LoaderCircle, Mail, MessagesSquare, RotateCcw, Sparkles, Square, SquarePen, Trash2, UserX, X,
+  ArrowUp, ArrowUpRight, AtSign, BookOpenText, CalendarDays, CircleAlert, ClipboardList, FileText, GraduationCap, History, ImagePlus, KeyRound, LoaderCircle, Mail, MessagesSquare, RotateCcw, Sparkles, Square, SquarePen, Trash2, UserX, X,
 } from 'lucide-react';
 import { usePageAction } from '@/app/command-actions';
 import { Button } from '@/components/ui/button';
@@ -29,6 +29,9 @@ import { connectChatGPT, useChatAccount, useConversations } from './hooks';
 import { ask, forget, retryAnswer, stop, useJobs, type Context } from './jobs';
 import { MAX_IMAGES, imageFiles, readImages, type Attachment } from './images';
 import { ImageViewer, useSavedImage, type ViewerImage } from './ImageViewer';
+import { MentionMenu, useMentionItems, useMenu } from './MentionMenu';
+import type { MentionItem } from './mention-items';
+import { mentionQuery, mentionsIn, splitMentions, type Mention } from '@/lib/agent/mentions';
 
 const SUGGESTIONS = [
   'Hvad har jeg i morgen?',
@@ -224,7 +227,22 @@ function SentImage({ thumb, saved, single }: { thumb: string; saved?: string; si
 
 // ------------------------------------------------------------------ page
 
-function Composer({ onNewChat, onSend, onStop, onNotice, running, disabled, canAttach = true }: { onNewChat: () => void; onSend: (text: string, images: Attachment[]) => Promise<boolean>; onStop: () => void; onNotice: (message: string) => void; running: boolean; disabled?: boolean; canAttach?: boolean }) {
+/** A sent question, with what it mentioned with @ marked. */
+function QuestionText({ text, mentions }: { text: string; mentions?: Mention[] }) {
+  return (
+    <>
+      {splitMentions(text, mentions).map((part, i) =>
+        part.mention ? (
+          <span key={i} className="rounded-md bg-accent/12 px-1 font-medium">{part.text}</span>
+        ) : (
+          part.text
+        ),
+      )}
+    </>
+  );
+}
+
+function Composer({ onNewChat, onSend, onStop, onNotice, running, disabled, canAttach = true }: { onNewChat: () => void; onSend: (text: string, images: Attachment[], mentions: Mention[]) => Promise<boolean>; onStop: () => void; onNotice: (message: string) => void; running: boolean; disabled?: boolean; canAttach?: boolean }) {
   const [draft, setDraft] = useState('');
   const [images, setImages] = useState<Attachment[]>([]);
   const [dragging, setDragging] = useState(false);
@@ -234,6 +252,56 @@ function Composer({ onNewChat, onSend, onStop, onNotice, running, disabled, canA
   const ref = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   usePageAction('Ny samtale', { run: onNewChat, focus: ref });
+  // @ mentions: what was picked, the open @ at the caret, and the highlighted row.
+  const [mentions, setMentions] = useState<Mention[]>([]);
+  const [trigger, setTrigger] = useState<{ start: number; query: string } | null>(null);
+  const [dismissed, setDismissed] = useState<number | null>(null);
+  const [active, setActive] = useState(0);
+  const [wanted, setWanted] = useState(false);
+  const menuId = useId();
+  const open = !!trigger && trigger.start !== dismissed && !disabled;
+  const { items, loading } = useMentionItems(wanted);
+  const menu = useMenu(items, open ? trigger.query : null);
+  useEffect(() => setActive(0), [trigger?.query]);
+  const follow = (el: HTMLTextAreaElement) => {
+    let found = el.selectionStart === el.selectionEnd ? mentionQuery(el.value, el.selectionStart) : null;
+    // A mention already picked isn't an open @ (its label has spaces too).
+    if (found && mentions.some((m) => el.value.startsWith(`@${m.label}`, found!.start))) found = null;
+    setTrigger(found);
+    if (found) setWanted(true);
+    if (!found || found.start !== dismissed) setDismissed(null);
+  };
+  const pick = (item: MentionItem) => {
+    const el = ref.current;
+    if (!el || !trigger) return;
+    const caret = el.selectionStart;
+    const token = `@${item.label} `;
+    const next = draft.slice(0, trigger.start) + token + draft.slice(caret).replace(/^ /, '');
+    setDraft(next);
+    setMentions((current) => [...current, { kind: item.kind, label: item.label, ref: item.ref }]);
+    setTrigger(null);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(trigger.start + token.length, trigger.start + token.length);
+    });
+  };
+  /** The @ button: starts a mention at the caret, like typing @. */
+  const startMention = () => {
+    const el = ref.current;
+    if (!el) return;
+    const at = el.selectionStart ?? draft.length;
+    const space = at > 0 && !/\s/.test(draft[at - 1]) ? ' ' : '';
+    const next = draft.slice(0, at) + space + '@' + draft.slice(el.selectionEnd ?? at);
+    const caret = at + space.length + 1;
+    setDraft(next);
+    setTrigger({ start: caret - 1, query: '' });
+    setDismissed(null);
+    setWanted(true);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(caret, caret);
+    });
+  };
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -259,9 +327,11 @@ function Composer({ onNewChat, onSend, onStop, onNotice, running, disabled, canA
     if ((!text && !images.length) || running || reading || sending.current) return;
     sending.current = true;
     try {
-      if (await onSend(text, images)) {
+      if (await onSend(text, images, mentionsIn(text, mentions))) {
         setDraft('');
         setImages([]);
+        setMentions([]);
+        setTrigger(null);
       }
     } finally {
       sending.current = false;
@@ -269,7 +339,7 @@ function Composer({ onNewChat, onSend, onStop, onNotice, running, disabled, canA
   };
   return (
     <form
-      className={cn('rounded-2xl border border-border bg-surface p-2 shadow-card focus-within:border-border-strong', dragging && 'border-accent')}
+      className={cn('relative rounded-2xl border border-border bg-surface p-2 shadow-card focus-within:border-border-strong', dragging && 'border-accent')}
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -312,6 +382,7 @@ function Composer({ onNewChat, onSend, onStop, onNotice, running, disabled, canA
           ))}
         </div>
       )}
+      {open && <MentionMenu id={menuId} menu={menu} active={Math.min(active, Math.max(0, menu.flat.length - 1))} loading={loading} onPick={pick} onHover={setActive} />}
       <ImageViewer images={images.map((i) => ({ thumb: i.thumb, full: i.view }))} index={viewing !== null && viewing < images.length ? viewing : null} onIndexChange={setViewing} />
       <div className="flex items-end gap-2">
         <input
@@ -330,12 +401,25 @@ function Composer({ onNewChat, onSend, onStop, onNotice, running, disabled, canA
             <ImagePlus />
           </Button>
         )}
+        <Button type="button" size="icon" variant="ghost" disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={startMention} aria-label="Nævn noget fra Lectio" title="Nævn skema, opgaver, fravær … (@)">
+          <AtSign />
+        </Button>
         <Textarea
           ref={ref}
           rows={1}
           value={draft}
           disabled={disabled}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            follow(e.target);
+          }}
+          onSelect={(e) => follow(e.currentTarget)}
+          onBlur={() => setTrigger(null)}
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={open ? menuId : undefined}
+          aria-autocomplete="list"
+          aria-activedescendant={open && menu.flat.length ? `${menuId}-${Math.min(active, menu.flat.length - 1)}` : undefined}
           onPaste={(e) => {
             const files = imageFiles(e.clipboardData.items);
             if (!files.length) return;
@@ -343,13 +427,31 @@ function Composer({ onNewChat, onSend, onStop, onNotice, running, disabled, canA
             add(files);
           }}
           onKeyDown={(e) => {
+            if (open && !e.nativeEvent.isComposing) {
+              const count = menu.flat.length;
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                setDismissed(trigger!.start);
+                return;
+              }
+              if (count && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+                e.preventDefault();
+                setActive((i) => (Math.min(i, count - 1) + (e.key === 'ArrowDown' ? 1 : count - 1)) % count);
+                return;
+              }
+              if (count && (e.key === 'Enter' || e.key === 'Tab') && !e.shiftKey) {
+                e.preventDefault();
+                pick(menu.flat[Math.min(active, count - 1)]);
+                return;
+              }
+            }
             // On a phone Return makes a new line (there is no Shift+Return); the button sends.
             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && !isMobile) {
               e.preventDefault();
               submit();
             }
           }}
-          placeholder={isMobile ? 'Spørg om din Lectio …' : 'Spørg om skema, opgaver, beskeder, karakterer …'}
+          placeholder={isMobile ? 'Spørg om din Lectio … (@ for at nævne)' : 'Spørg om skema, opgaver, karakterer … Skriv @ for at nævne noget'}
           aria-label="Dit spørgsmål"
           enterKeyHint={isMobile ? 'enter' : undefined}
           className="max-h-[220px] min-h-0 flex-1 resize-none border-0 bg-transparent px-1 py-1.5 shadow-none focus-visible:ring-0 mobile:max-h-[30dvh] mobile:py-2.5 mobile:focus:ring-0"
@@ -511,10 +613,10 @@ export default function ChatPage() {
 
   const context = (): Context => ({ schoolId: school.id, school: school.name, name: me.data?.data.name || '', model: model?.slug || '', effort: account.effort, mode: account.mode });
 
-  const onSend = async (question: string, images: Attachment[] = []) => {
+  const onSend = async (question: string, images: Attachment[] = [], mentions: Mention[] = []) => {
     setNotice('');
     pinned.current = true;
-    const error = await ask(id, question, context(), images);
+    const error = await ask(id, question, context(), images, mentions);
     if (error) {
       setNotice(error);
       return false;
@@ -609,7 +711,7 @@ export default function ChatPage() {
                         ))}
                       </div>
                     ) : null}
-                    {turn.text && <div className="max-w-[85%] rounded-2xl rounded-br-md bg-accent-soft px-3.5 py-2 text-[14.5px] whitespace-pre-wrap text-accent-soft-fg mobile:text-[15.5px] mobile:[overflow-wrap:anywhere]">{turn.text}</div>}
+                    {turn.text && <div className="max-w-[85%] rounded-2xl rounded-br-md bg-accent-soft px-3.5 py-2 text-[14.5px] whitespace-pre-wrap text-accent-soft-fg mobile:text-[15.5px] mobile:[overflow-wrap:anywhere]"><QuestionText text={turn.text} mentions={turn.mentions} /></div>}
                   </div>
                 ) : (
                   <Assistant key={i} turn={turn} base={base} usage={!byKey} onRetry={i === lastIndex && !job && (turn.retry || turn.stopped) ? onRetry : undefined} />

@@ -5,6 +5,12 @@ Det, eleverne ser i "Nyt i Lectiomizer" efter en opdatering (src/features/whatsn
 hvad de kan nu, som de ikke kunne før, én linje pr. punkt. Udelad ting, de ikke mærker (hjemmesiden,
 serveren, refaktorering, tests).
 
+## 2.4.7
+
+- Du kan nu skrive @ i assistenten og vælge en lektion, opgave, besked, iBog, dit fravær eller dine karakterer, så den ved præcis, hvad du mener.
+- Opgavelisten viser nu en nedtælling til fristen.
+- På Android åbner MitID-appen nu, når du logger ind.
+
 ## 2.4.6
 
 - Du kan nu vedhæfte billeder, når du skriver til assistenten.

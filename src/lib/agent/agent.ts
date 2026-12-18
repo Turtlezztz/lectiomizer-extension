@@ -8,6 +8,7 @@ import { http } from '../http';
 import { TOOL_GUIDE, CHAT_SPECS } from './tool-specs.js';
 import type { AssistantTurn, Part, ToolPart, Turn } from './account';
 import type { ToolResult } from './tools';
+import { withMentions } from './mentions';
 
 /** The tools as the Responses API takes them: grouped in a namespace, as plan usage requires. */
 export const RESPONSES_TOOLS = [
@@ -303,7 +304,7 @@ export function inputFromTurns(turns: Turn[]) {
     if (turn.role === 'user') {
       // Only small previews of attached images are saved; the model has to be told they're gone.
       const note = turn.images?.length ? `(Eleven vedhæftede ${turn.images.length === 1 ? 'et billede' : `${turn.images.length} billeder`} her, som ikke længere er med i samtalen.)` : '';
-      input.push({ role: 'user', content: [turn.text, note].filter(Boolean).join('\n') });
+      input.push({ role: 'user', content: [withMentions(turn.text, turn.mentions), note].filter(Boolean).join('\n') });
     }
     else
       for (const part of turn.parts || []) {
