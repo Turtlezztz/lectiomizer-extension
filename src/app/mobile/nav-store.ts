@@ -44,7 +44,8 @@ export const navAt = (key: string): NavState => history.get(key) ?? state!;
 export function runNav(command: Command | null) {
   if (!command || !router) return;
   if (command.type === 'scrollTop') {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
     return;
   }
   const { intent } = command;

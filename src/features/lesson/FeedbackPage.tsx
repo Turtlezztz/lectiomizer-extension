@@ -210,7 +210,10 @@ function Roster({ data }: { data: FeedbackData }) {
                 <button
                   type="button"
                   disabled={!paper && !own}
-                  onClick={() => document.getElementById(own ? 'own-heading' : `paper-${paper!.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                  onClick={() => {
+                    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+                    document.getElementById(own ? 'own-heading' : `paper-${paper!.id}`)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+                  }}
                   className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-[12.5px] hover:bg-surface-2 disabled:pointer-events-none"
                 >
                   <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', has ? 'bg-success' : 'bg-control-border')} />

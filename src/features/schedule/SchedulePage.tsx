@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { BookOpen, CalendarPlus, CalendarX2, ChevronDown, ChevronLeft, ChevronRight, Clock, Columns2, ExternalLink, Loader2, Lock, StickyNote, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { isMobile } from '@/lib/platform';
+import { keyboardShortcutsOn, useSettings } from '@/lib/settings';
 import { getPage } from '@/lib/lectio/client';
 import { pageUrl, PATHS } from '@/lib/lectio/paths';
 import { useLectioPage, useSchoolId, type Loaded } from '@/lib/lectio/query';
@@ -159,11 +160,16 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
   const outsideTerm = !!term && !inSchoolYear(term.year, addDays(mondayOf(shown), 3));
   const switcher = useSwitchTerm();
 
+  const { settings } = useSettings();
+  const shortcutsEnabled = keyboardShortcutsOn(settings);
   useEffect(() => {
-    if (!keys) return;
+    if (!keys || !shortcutsEnabled) return;
     const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement;
-      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || /INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable) return;
+      if (e.defaultPrevented || e.isComposing) return;
+      const t = e.target as HTMLElement | null;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      if (!t || /INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable) return;
+      if (t.closest('[role="dialog"], [role="listbox"], [role="menu"], [role="grid"], [role="tablist"], [role="radiogroup"]')) return;
       if (e.key === 'ArrowLeft') go(-1);
       else if (e.key === 'ArrowRight') go(1);
       else if (e.key === 't' || e.key === 'T') goToday();
@@ -172,7 +178,7 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [go, goToday, keys]);
+  }, [go, goToday, keys, shortcutsEnabled]);
 
   // Narrow screens: one day at a time, swiped through. `picked` is the day in view; index -1 is the
   // week's last day (swiping back into the previous week). Default: today, else the first day with lessons.

@@ -34,9 +34,11 @@ export function Story({ slides, onClose, label }: { slides: Slide[]; onClose: ()
   const pressed = useRef<{ t: number; x: number } | null>(null);
   const frame = useRef<HTMLDivElement>(null);
 
+  const reduced = useReducedMotion();
   const slide = slides[Math.min(index, slides.length - 1)];
   const last = index >= slides.length - 1;
-  const duration = slide?.duration ?? DEFAULT_DURATION;
+  // Reduced motion: no auto-advance, the student moves on by hand (same as a `duration: 0` slide).
+  const duration = reduced ? 0 : (slide?.duration ?? DEFAULT_DURATION);
 
   const go = useCallback(
     (to: number) => {
@@ -79,14 +81,14 @@ export function Story({ slides, onClose, label }: { slides: Slide[]; onClose: ()
       if (e.key === 'Escape') onClose();
       else if (e.key === 'ArrowRight') next();
       else if (e.key === 'ArrowLeft') prev();
-      else if (e.key === ' ' && !(e.target instanceof HTMLButtonElement)) {
+      else if (e.key === ' ' && !!duration && !last && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
         setPaused((p) => !p);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [next, prev, onClose]);
+  }, [next, prev, onClose, duration, last]);
 
   useEffect(() => {
     frame.current?.focus();
@@ -210,7 +212,22 @@ export function Rise({ children, delay = 0, className, style }: { children: Reac
   );
 }
 
-const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+const reducedMotion = () => typeof matchMedia === 'function' && matchMedia(REDUCED_MOTION).matches;
+
+/** Follows the system's "reduce motion" setting, also when it changes while the story is open. */
+function useReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(reducedMotion);
+  useEffect(() => {
+    if (typeof matchMedia !== 'function') return;
+    const query = matchMedia(REDUCED_MOTION);
+    const onChange = () => setReduced(query.matches);
+    onChange();
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
+  return reduced;
+}
 
 /** Counts from 0 up to `value` when the slide opens. */
 export function useCountUp(value: number, ms = 1400, delay = 250): number {
