@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useNavigate } from 'react-router';
 import { Dialog } from 'radix-ui';
 import { CornerDownLeft, Search } from 'lucide-react';
@@ -13,6 +13,7 @@ export interface SearchItem {
   hint?: string;
   group: string;
   run: () => void;
+  focusAfterClose?: RefObject<HTMLElement | null>;
 }
 
 /** Collect searchable things already loaded into the query cache (assignments, messages…). */
@@ -77,7 +78,8 @@ export function searchItems(client: ReturnType<typeof useQueryClient>, go: (to: 
   nav.push({ id: '/wrapped', label: 'Lectio Wrapped', hint: 'Dit skoleår i tal', group: 'Gå til', run: () => go('/wrapped') });
   const needle = q.trim().toLocaleLowerCase('da');
   // Show actions immediately, but keep page searches like "Opgaver" going to the page first.
-  const first = needle ? [...nav, ...actions] : [...actions, ...nav];
+  const uniqueActions = actions.filter((item, index) => actions.findIndex((a) => a.label === item.label) === index);
+  const first = needle ? [...nav, ...uniqueActions] : [...uniqueActions, ...nav];
   const all = [...first, ...cachedItems(client, go)];
   return (needle ? all.filter((i) => `${i.label} ${i.hint ?? ''}`.toLocaleLowerCase('da').includes(needle)) : all).slice(0, limit);
 }
@@ -92,11 +94,13 @@ export function CommandPalette({ open, onOpenChange, actions }: {
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
+  const focusAfterClose = useRef<SearchItem['focusAfterClose']>(undefined);
   const items = useMemo(() => {
     if (!open) return [];
     return searchItems(client, navigate, q, 40, actions).map((item) => ({
       ...item,
       run: () => {
+        focusAfterClose.current = item.focusAfterClose;
         onOpenChange(false);
         item.run();
       },
@@ -132,6 +136,13 @@ export function CommandPalette({ open, onOpenChange, actions }: {
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[2px]" />
         <Dialog.Content
           aria-describedby={undefined}
+          onCloseAutoFocus={(event) => {
+            const target = focusAfterClose.current?.current;
+            focusAfterClose.current = undefined;
+            if (!target) return;
+            event.preventDefault();
+            target.focus();
+          }}
           className="fixed top-[12vh] left-1/2 z-50 w-[min(600px,calc(100vw-32px))] -translate-x-1/2 overflow-hidden rounded-2xl border border-border bg-surface shadow-pop"
         >
           <Dialog.Title className="sr-only">Søg</Dialog.Title>
@@ -142,6 +153,8 @@ export function CommandPalette({ open, onOpenChange, actions }: {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => {
+                // The key confirming IME text can arrive just after compositionend.
+                if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
                 if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => (ordered.length ? Math.min(ordered.length - 1, a + 1) : 0)); }
                 else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
                 else if (e.key === 'Home' && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && !q && ordered.length) { e.preventDefault(); setActive(0); }

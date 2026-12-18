@@ -233,10 +233,7 @@ function Composer({ onNewChat, onSend, onStop, onNotice, running, disabled, canA
   const sending = useRef(false);
   const ref = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
-  usePageAction('Ny samtale', () => {
-    onNewChat();
-    requestAnimationFrame(() => ref.current?.focus());
-  });
+  usePageAction('Ny samtale', { run: onNewChat, focus: ref });
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;

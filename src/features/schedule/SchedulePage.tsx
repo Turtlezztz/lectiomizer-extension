@@ -229,11 +229,12 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
   const modules = inWeek.length - appointments;
   const opener = useAppointmentOpener();
   const newAppointment = opener && !past ? () => opener.open({ start: defaultStart(selectedDay.date, now) }) : undefined;
-  const browsing = !params.has('aftale');
-  usePageAction('Ny privat aftale', browsing ? newAppointment : undefined);
-  usePageAction('Gå til i dag', browsing && !isCurrent && !past ? goToday : undefined);
-  usePageAction('Forrige uge', browsing ? () => go(-1) : undefined);
-  usePageAction('Næste uge', browsing ? () => go(1) : undefined);
+  const browsingOwn = own && keys && !params.has('aftale');
+  const canJumpToday = !isCurrent || (todayIdx != null && selected !== todayIdx);
+  usePageAction('Ny privat aftale', browsingOwn ? newAppointment : undefined);
+  usePageAction('Gå til i dag', browsingOwn && canJumpToday && !past ? jumpToday : undefined);
+  usePageAction('Forrige uge', browsingOwn ? () => changeWeek(-1) : undefined);
+  usePageAction('Næste uge', browsingOwn ? () => changeWeek(1) : undefined);
   const changed = inWeek.filter((l) => l.status === 'changed').length;
   const cancelled = inWeek.filter((l) => l.status === 'cancelled').length;
   const homework = inWeek.filter((l) => l.hasHomework && l.status !== 'cancelled').length;
@@ -272,7 +273,7 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
           }
           actions={
           <>
-          {(!isCurrent || (todayIdx != null && selected !== todayIdx)) && (
+          {canJumpToday && (
             <Button variant="secondary" size="sm" onClick={jumpToday} className="mr-0.5">
               I dag
             </Button>
@@ -358,13 +359,13 @@ export function WeekSchedule({ base, eyebrow, emptyText, keys = true, own = fals
               </a>
             </Button>
             <div className="flex items-center rounded-lg border border-border bg-surface p-0.5 shadow-card">
-              <Button variant="ghost" size="icon-sm" aria-label="Forrige uge" title="Forrige uge (←)" onClick={() => go(-1)}>
+              <Button variant="ghost" size="icon-sm" aria-label="Forrige uge" title="Forrige uge (←)" onClick={() => changeWeek(-1)}>
                 <ChevronLeft />
               </Button>
-              <Button variant="ghost" size="sm" onClick={goToday} disabled={isCurrent} title={past ? `Samme uge i ${termLabel(term!.year)} (T)` : 'Gå til i dag (T)'} className="px-3">
+              <Button variant="ghost" size="sm" onClick={jumpToday} disabled={!canJumpToday} title={past ? `Samme uge i ${termLabel(term!.year)} (T)` : 'Gå til i dag (T)'} className="px-3">
                 I dag
               </Button>
-              <Button variant="ghost" size="icon-sm" aria-label="Næste uge" title="Næste uge (→)" onClick={() => go(1)}>
+              <Button variant="ghost" size="icon-sm" aria-label="Næste uge" title="Næste uge (→)" onClick={() => changeWeek(1)}>
                 <ChevronRight />
               </Button>
             </div>

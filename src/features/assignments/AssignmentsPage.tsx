@@ -127,7 +127,7 @@ function AssignmentList({ loaded }: { loaded: Loaded<AssignmentsData> }) {
   const filtered = search.trim() !== '' || hold !== '';
   const [layout, setLayout] = useLayout();
   const searchField = useRef<HTMLInputElement>(null);
-  usePageAction('Søg i opgaver', () => requestAnimationFrame(() => searchField.current?.focus()));
+  usePageAction('Søg i opgaver', { focus: searchField });
   usePageAction(layout === 'list' ? 'Vis kalender' : 'Vis liste', () => setLayout(layout === 'list' ? 'calendar' : 'list'));
   usePageAction('Vis manglende opgaver', view !== 'missing' ? () => setView('missing') : undefined);
   usePageAction('Vis alle opgaver', view !== 'all' ? () => setView('all') : undefined);

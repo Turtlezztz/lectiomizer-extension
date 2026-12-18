@@ -454,7 +454,7 @@ function ThreadView({
   }, []);
 
   const canReply = !!thread.reply || !!thread.actions.reply;
-  usePageAction('Svar på besked', canReply && !sending ? () => requestAnimationFrame(() => field.current?.focus()) : undefined);
+  usePageAction('Svar på besked', canReply && !sending ? { focus: field } : undefined);
   const send = () => {
     const text = draft.trim();
     if (!text || sending || !canReply) return;

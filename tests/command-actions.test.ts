@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
-import { act, createElement as h } from 'react';
+import { act, createElement as h, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter, useLocation, useRoutes } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Shell } from '@/app/Shell';
-import { searchItems } from '@/app/CommandPalette';
+import { searchItems, type SearchItem } from '@/app/CommandPalette';
+import { PageActions, usePageAction } from '@/app/command-actions';
 import MessagesPage from '@/features/messages/MessagesPage';
 import AssignmentsPage from '@/features/assignments/AssignmentsPage';
-import SchedulePage from '@/features/schedule/SchedulePage';
+import SchedulePage, { WeekSchedule } from '@/features/schedule/SchedulePage';
 import ChatPage from '@/features/chat/ChatPage';
 import { ACCOUNT_DEFAULTS } from '@/lib/agent/account';
 import { parseDocument } from '@/lib/lectio/client';
@@ -50,6 +51,7 @@ function Pages() {
     { path: '/messages/:id?', element: h(MessagesPage) },
     { path: '/assignments', element: h(AssignmentsPage) },
     { path: '/schedule', element: h(SchedulePage) },
+    { path: '/teams/1', element: h(WeekSchedule, { base: 'SkemaNy.aspx?type=holdelement&holdelementid=1' }) },
     { path: '/chat/:id?', element: h(ChatPage) },
     { path: '/', element: h('div') },
   ]);
@@ -67,6 +69,7 @@ async function mount(path: string) {
 afterEach(async () => {
   await act(async () => root.unmount());
   el.remove();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -82,20 +85,30 @@ async function search(value = '', mac = false) {
     input().dispatchEvent(new Event('input', { bubbles: true }));
   });
 }
-async function press(key: string) {
-  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+async function press(key: string, options: KeyboardEventInit = {}) {
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options });
   await act(async () => { document.activeElement!.dispatchEvent(event); });
   return event;
 }
 
+// Radix fires onCloseAutoFocus in a timer after the focus scope unmounts.
+async function waitForCloseFocus() {
+  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+}
+
 it('Ctrl+K → ny besked opens the actual composer in the current folder with focus on the recipient', async () => {
   await mount('/messages?mappe=-80');
+  el.querySelector<HTMLButtonElement>('[data-tour="search"]')!.focus();
   await search(' NY BESKED ');
+  expect((await press('Enter', { isComposing: true })).defaultPrevented).toBe(false);
+  expect((await press('Enter', { keyCode: 229 })).defaultPrevented).toBe(false);
+  expect(document.activeElement).toBe(input());
   expect(selected().textContent).toBe('Ny besked');
   expect(selected().getAttribute('aria-selected')).toBe('true');
   await press('Enter');
   expect(input()).toBeFalsy();
   expect(el.querySelector('output')?.textContent).toBe('/messages/new?mappe=-80');
+  await waitForCloseFocus();
   expect(document.activeElement?.id).toBe('msg-compose-to');
   await search('ny besked');
   expect(document.querySelector('[role="listbox"]')?.textContent).toBe('Ingen resultater');
@@ -147,7 +160,7 @@ it('starts a new assistant conversation and moves focus to the composer', async 
   await mount('/chat/old');
   await search('ny samtale');
   await press('Enter');
-  await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+  await waitForCloseFocus();
   expect(el.querySelector('output')?.textContent).toBe('/chat');
   expect(document.activeElement).toBe(el.querySelector('textarea'));
 });
@@ -163,4 +176,65 @@ it('uses the latest schedule week for navigation and a new private appointment',
   await press('Enter');
   expect(el.querySelector('output')?.textContent).toBe('/schedule?week=432026&aftale=ny');
   expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Ny privat aftale');
+});
+
+it('hands focus to assignment search as the palette closes', async () => {
+  await mount('/assignments');
+  const field = el.querySelector('input[type="search"]')!;
+  el.querySelector<HTMLButtonElement>('[data-tour="search"]')!.focus();
+  await search('søg i opgaver');
+  await press('Enter');
+  await waitForCloseFocus();
+  expect(document.activeElement).toBe(field);
+});
+
+it('does not register schedule commands on a team schedule', async () => {
+  await mount('/teams/1?week=412026');
+  await search();
+  expect(document.getElementById('command-palette-list')?.textContent).not.toContain('Handlinger');
+});
+
+it('keeps the weekday across week changes and resets it with Today, even within this week', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 9, 7, 12)); // Wednesday of week 41
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  await mount('/schedule?week=412026');
+  const calendar = el.querySelector<HTMLButtonElement>('button[title="Gå til dato"]')!;
+  const selectedDate = async () => {
+    await act(async () => calendar.click());
+    const date = document.querySelector<HTMLElement>('[aria-selected="true"] [data-day]')!.dataset.day;
+    await act(async () => calendar.click());
+    return date;
+  };
+  await act(async () => calendar.click());
+  await act(async () => document.querySelector<HTMLButtonElement>('[data-day="2026-10-09"]')!.click());
+  await search('næste uge');
+  await press('Enter');
+  expect(await selectedDate()).toBe('2026-10-16');
+  await search('forrige uge');
+  await press('Enter');
+  expect(await selectedDate()).toBe('2026-10-09');
+  await search('gå til i dag');
+  await press('Enter');
+  expect(await selectedDate()).toBe('2026-10-07');
+});
+
+it('registers equal labels independently but shows one command', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  el = document.body.appendChild(document.createElement('div'));
+  root = createRoot(el);
+  function Commands() {
+    usePageAction('Test', () => {});
+    usePageAction('Test', () => {});
+    return null;
+  }
+  let items: SearchItem[] = [];
+  function Registry() {
+    const [actions, setActions] = useState<SearchItem[]>([]);
+    items = actions;
+    return h(PageActions.Provider, { value: setActions }, h(Commands));
+  }
+  await act(async () => root.render(h(Registry)));
+  expect(new Set(items.map((item) => item.id)).size).toBe(2);
+  expect(searchItems(new QueryClient(), vi.fn(), 'Test', 40, items)).toHaveLength(1);
 });
