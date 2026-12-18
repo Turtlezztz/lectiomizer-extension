@@ -65,23 +65,23 @@ function useActivityNav(loaded: Loaded<ActivityData>) {
   const school = useSchoolId();
   const client = useQueryClient();
   const navigate = useNavigate();
-  return useMutation({
+  const mutation = useMutation({
     mutationFn: async (el: Element) => {
       if (loaded.offline) throw new Error('Lectio kan ikke nås lige nu, så siden er en gemt kopi. Prøv igen, når du er online.');
       const doc = await activate(loaded.doc, el);
       return { doc, data: readActivity(doc) as ActivityData, id: absidOf(doc) };
     },
     onSuccess: ({ doc, data, id }) => {
-      if (id) {
-        const url = pageUrl(school, activityPath(id));
-        client.setQueryData(['lectio', url, readActivity.name], { doc, data, url });
-        // Replace, so "Tilbage" leaves the lesson instead of stepping through every lesson visited.
-        navigate(`/lesson/${encodeURIComponent(id)}`, { replace: true });
-      } else {
-        client.setQueryData(['lectio', loaded.url, readActivity.name], { doc, data, url: loaded.url });
-      }
+      const url = id ? pageUrl(school, activityPath(id)) : loaded.url;
+      client.setQueryData(['lectio', url, readActivity.name], { doc, data, url });
     },
   });
+  // Moving to the new lesson is a per-call callback: TanStack Query drops those once the page unmounts,
+  // so following a link while an arrow is still loading isn't undone by a late jump back to a lesson.
+  // Replace, so "Tilbage" leaves the lesson instead of stepping through every lesson visited.
+  const go = (el: Element) =>
+    mutation.mutate(el, { onSuccess: ({ id }) => id && navigate(`/lesson/${encodeURIComponent(id)}`, { replace: true }) });
+  return { ...mutation, go };
 }
 
 function LessonContent({ loaded, href }: { loaded: Loaded<ActivityData>; href: string }) {
@@ -157,7 +157,7 @@ function LessonContent({ loaded, href }: { loaded: Loaded<ActivityData>; href: s
             )}
             {(data.previous || data.next || data.hold) && (
               <div className="w-full divide-y divide-border overflow-hidden rounded-[10px] border border-border bg-surface shadow-card sm:ml-auto sm:w-72 mobile:rounded-xl">
-                <StepRow icon={<UserRound />} label="Mine aktiviteter" previous={data.previous} next={data.next} onGo={(el) => nav.mutate(el)} busy={nav.isPending} />
+                <StepRow icon={<UserRound />} label="Mine aktiviteter" previous={data.previous} next={data.next} onGo={nav.go} busy={nav.isPending} />
                 {data.hold && (
                   <StepRow
                     icon={<Users />}
@@ -166,7 +166,7 @@ function LessonContent({ loaded, href }: { loaded: Loaded<ActivityData>; href: s
                     labelTo={appRoute((data.hold.source as HTMLAnchorElement).href)}
                     previous={data.hold.previous}
                     next={data.hold.next}
-                    onGo={(el) => nav.mutate(el)}
+                    onGo={nav.go}
                     busy={nav.isPending}
                   />
                 )}

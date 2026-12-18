@@ -82,7 +82,7 @@ function ActivityRow({ row, state }: { row: TeamActivity; state: 'past' | 'now' 
         {full && row.date && <div className="text-[12.5px] text-fg-muted">{row.module}</div>}
       </div>
 
-      <div className={cn('min-w-0', full ? 'grid gap-1.5 max-sm:col-span-2' : '')}>
+      <div className={cn('min-w-0 [overflow-wrap:anywhere]', full ? 'grid gap-1.5 max-sm:col-span-2' : '')}>
         {!full && <span className="text-[13px] text-fg-subtle">{row.date ? row.module : ''}</span>}
         {row.title && (
           <MaybeLink to={lessonTo} className={cn('block text-[14px] font-semibold tracking-[-0.005em] hover:text-accent', state === 'past' ? 'text-fg-muted' : 'text-fg')}>

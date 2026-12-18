@@ -40,8 +40,10 @@ export function TeamStudyPlan({ teamId, lectioHref }: { teamId: string; lectioHr
   return (
     <Guard query={query} href={lectioHref} skeleton={<PlanSkeleton />}>
       {() => {
-        const all = (query.data?.data.holds ?? []).filter((h) => h.phases.length || h.exercises.length);
-        const holds = all.some((h) => h.id === teamId) ? all.filter((h) => h.id === teamId) : all;
+        // This hold's plan; another hold's is only used when Lectio returned a single, unnamed one.
+        const raw = query.data?.data.holds ?? [];
+        const own = raw.filter((h) => h.id === teamId);
+        const holds = (own.length ? own : raw.length === 1 && !raw[0].id ? raw : []).filter((h) => h.phases.length || h.exercises.length);
         if (!holds.length)
           return (
             <Card>
