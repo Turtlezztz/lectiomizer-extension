@@ -3,20 +3,31 @@ import { bookRoute } from '@/lib/ibog/links';
 import { Badge, type Tone } from '@/components/ui/badge';
 import { cn } from '@/lib/cn';
 import { subjectColor } from '@/lib/subjects';
-import { untilText, urgency } from '@/lib/format';
+import { relativeDay, timeLeft, urgency } from '@/lib/format';
 import { documentLabel, type StatusKind } from './model';
 
 export function SubjectDot({ hold, className }: { hold: string; className?: string }) {
   return <span aria-hidden className={cn('inline-block size-2.5 shrink-0 rounded-full', className)} style={{ background: subjectColor(hold).bar }} />;
 }
 
-/** Deadline urgency: "Overskredet", "om 5 t", "Denne uge". Nothing for later deadlines. */
+/** Deadline urgency: "Overskredet", "I morgen", "Denne uge". Nothing for later deadlines. */
 export function UrgencyBadge({ deadline, now }: { deadline: Date | null; now?: Date }) {
   const u = urgency(deadline, now);
   if (u === 'overdue') return <Badge tone="danger"><AlertCircle /> Overskredet</Badge>;
-  if (u === 'soon') return <Badge tone="warning"><Clock /> {untilText(deadline!, now)}</Badge>;
+  if (u === 'soon') {
+    const day = relativeDay(deadline!, now);
+    return <Badge tone="warning"><Clock /> {day.charAt(0).toUpperCase() + day.slice(1)}</Badge>;
+  }
   if (u === 'week') return <Badge tone="info">Denne uge</Badge>;
   return null;
+}
+
+/** "4 dage tilbage" / "om 5 t", coloured by how close the deadline is. */
+export function TimeLeft({ deadline, now, className }: { deadline: Date; now: Date; className?: string }) {
+  const u = urgency(deadline, now);
+  if (u === 'overdue' || u === 'none') return null;
+  const tone = { soon: 'text-warning-soft-fg', week: 'text-info-soft-fg', later: 'text-fg-subtle' }[u];
+  return <span className={cn('tabular-nums', tone, className)}>{timeLeft(deadline, now)}</span>;
 }
 
 const statusTone: Record<StatusKind, Tone> = { delivered: 'success', missing: 'danger', waiting: 'neutral', other: 'outline' };
