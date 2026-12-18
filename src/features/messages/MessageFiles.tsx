@@ -30,6 +30,15 @@ export function pasteFiles(onPick: (files: File[]) => void, enabled: boolean) {
   };
 }
 
+// A key per chosen file that stays the same when other files are removed, so the remaining
+// previews keep their picture instead of loading it again.
+const fileIds = new WeakMap<File, number>();
+let nextFileId = 0;
+const fileId = (file: File) => {
+  if (!fileIds.has(file)) fileIds.set(file, ++nextFileId);
+  return fileIds.get(file)!;
+};
+
 const hasFiles = (e: DragEvent) => [...e.dataTransfer.types].includes('Files');
 
 /** Files dragged onto an element are attached. `over` is true while they hover it. */
@@ -42,26 +51,31 @@ export function useFileDrop(onPick: (files: File[]) => void, enabled: boolean) {
     setOver(false);
   };
   const handlers = {
+    // Enter and leave are counted also while attaching is off, so the count stays right when
+    // it is turned on or off in the middle of a drag; `over` is only shown while it is on.
     onDragEnter: (e: DragEvent) => {
-      if (!enabled || !hasFiles(e)) return;
+      if (!hasFiles(e)) return;
       e.preventDefault();
       depth.current += 1;
       setOver(true);
     },
+    // Files are always caught, also while attaching is off: a file let go of here would
+    // otherwise be opened by the browser in place of the page, and the draft lost with it.
     onDragOver: (e: DragEvent) => {
-      if (!enabled || !hasFiles(e)) return;
+      if (!hasFiles(e)) return;
       e.preventDefault();
-      e.dataTransfer.dropEffect = 'copy';
+      e.dataTransfer.dropEffect = enabled ? 'copy' : 'none';
     },
     onDragLeave: (e: DragEvent) => {
-      if (!enabled || !hasFiles(e)) return;
+      if (!hasFiles(e)) return;
       depth.current = Math.max(0, depth.current - 1);
       if (!depth.current) setOver(false);
     },
     onDrop: (e: DragEvent) => {
-      if (!enabled || !hasFiles(e)) return;
+      if (!hasFiles(e)) return;
       e.preventDefault();
       reset();
+      if (!enabled) return;
       const files = transferFiles(e.dataTransfer, false);
       if (files.length) onPick(files);
     },
@@ -160,7 +174,7 @@ export function MessageFiles({
       {images.length > 0 && (
         <ul aria-label="Vedhæftede billeder" className="flex gap-2 overflow-x-auto pb-1">
           {images.map(({ file, index }) => (
-            <ImagePreview key={`${index}-${file.name}`} file={file} disabled={disabled} onRemove={() => selection.remove(index)} />
+            <ImagePreview key={fileId(file)} file={file} disabled={disabled} onRemove={() => selection.remove(index)} />
           ))}
         </ul>
       )}
@@ -173,7 +187,7 @@ export function MessageFiles({
             </li>
           ))}
           {others.map(({ file, index }) => (
-            <li key={`f${index}`} className="inline-flex max-w-full items-center gap-1.5 rounded-xl bg-surface-2 px-2 py-1 text-[12.5px] text-fg">
+            <li key={`f${fileId(file)}`} className="inline-flex max-w-full items-center gap-1.5 rounded-xl bg-surface-2 px-2 py-1 text-[12.5px] text-fg">
               <Paperclip className="size-3.5 shrink-0 text-fg-subtle" />
               <span className="truncate" title={file.name}>{file.name}</span>
               <Button variant="ghost" size="icon-sm" className="size-6" aria-label={`Fjern ${file.name}`} disabled={disabled} onClick={() => selection.remove(index)}>
