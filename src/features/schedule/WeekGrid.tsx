@@ -143,7 +143,7 @@ export function LessonBlock({ lesson, col, cols, from }: { lesson: Lesson; col: 
   const badge = changed ? (
     <span className="shrink-0 rounded-full bg-accent px-1.5 text-[10px] leading-4 font-semibold text-accent-fg">Ændret</span>
   ) : cancelled ? (
-    <span className="shrink-0 rounded-full bg-danger px-1.5 text-[10px] leading-4 font-semibold text-white">Aflyst</span>
+    <span className="shrink-0 rounded-full bg-danger px-1.5 text-[10px] leading-4 font-semibold text-danger-fg">Aflyst</span>
   ) : null;
   const clamp = (lines: number): CSSProperties => ({ display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: lines, overflow: 'hidden' });
   return (

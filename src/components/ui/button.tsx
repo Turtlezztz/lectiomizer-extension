@@ -7,7 +7,7 @@ const variants = {
   secondary: 'bg-surface text-fg border border-border hover:bg-surface-2 hover:border-border-strong shadow-card',
   ghost: 'text-fg-muted hover:text-fg hover:bg-surface-2',
   soft: 'bg-accent-soft text-accent-soft-fg hover:brightness-[0.97]',
-  danger: 'bg-danger text-white hover:brightness-95',
+  danger: 'bg-danger text-danger-fg hover:brightness-95',
 } as const;
 
 // The `mobile:` sizes are the phone app's: a finger needs about 44px where a mouse is fine with 28.

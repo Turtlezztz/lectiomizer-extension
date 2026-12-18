@@ -56,6 +56,7 @@ html.mobile {
   --color-warning-soft: oklch(0.96 0.05 85);
   --color-warning-soft-fg: oklch(0.5 0.12 65);
   --color-danger: oklch(0.55 0.21 25);
+  --color-danger-fg: oklch(0.99 0.01 25);
   --color-danger-soft: oklch(0.95 0.04 25);
   --color-danger-soft-fg: oklch(0.48 0.19 25);
   --color-info: oklch(0.6 0.15 250);
@@ -114,6 +115,8 @@ html.mobile {
   --color-success-soft-fg: oklch(0.85 0.1 155);
   --color-warning-soft: oklch(0.32 0.06 75);
   --color-warning-soft-fg: oklch(0.88 0.1 85);
+  --color-danger: oklch(0.68 0.18 25);
+  --color-danger-fg: oklch(0.18 0.02 25);
   --color-danger-soft: oklch(0.3 0.08 25);
   --color-danger-soft-fg: oklch(0.85 0.1 25);
   --color-info-soft: oklch(0.3 0.06 250);
