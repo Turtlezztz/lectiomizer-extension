@@ -12,6 +12,7 @@ import { createLectioTools } from '@/lib/agent/tools';
 import { send } from '@/lib/sync/hooks';
 import { removeItems } from '@/lib/storage';
 import type { Attachment } from './images';
+import { withMentions, type Mention } from '@/lib/agent/mentions';
 
 export interface Job {
   parts: Part[];
@@ -99,26 +100,26 @@ async function run(id: string, input: any[], context: Context) {
 }
 
 /** A new question (and any images with it): saved with the conversation at once, answered in the background of the app. */
-export async function ask(id: string, question: string, context: Context, images: Attachment[] = []): Promise<string | null> {
+export async function ask(id: string, question: string, context: Context, images: Attachment[] = [], mentions: Mention[] = []): Promise<string | null> {
   if (jobs.has(id) || starting.has(id)) return 'Vent, til svaret er færdigt.';
   if (!context.model) return 'Vælg en model.';
   starting.add(id);
   try {
-    return await start(id, question, context, images);
+    return await start(id, question, context, images, mentions);
   } finally {
     starting.delete(id);
   }
 }
 
-async function start(id: string, question: string, context: Context, images: Attachment[]): Promise<string | null> {
+async function start(id: string, question: string, context: Context, images: Attachment[], mentions: Mention[]): Promise<string | null> {
   const saved = (await loadConversations()).find((c) => c.id === id);
   const title = question.replace(/\s+/g, ' ').trim() || 'Billede';
   const conversation: Conversation = saved || { id, title: title.length > 60 ? title.slice(0, 57).trimEnd() + '…' : title, created: Date.now(), updated: Date.now(), turns: [] };
   const kept = memory.get(id);
-  const input = [...(kept?.mode === context.mode ? kept.input : inputFromTurns(conversation.turns)), userMessage(question, images.map((i) => i.url))];
+  const input = [...(kept?.mode === context.mode ? kept.input : inputFromTurns(conversation.turns)), userMessage(withMentions(question, mentions), images.map((i) => i.url))];
   const imageKeys = await saveImages(id, images.map((i) => i.view)).catch(() => images.map(() => ''));
   const save = (keys: string[]) =>
-    saveConversation({ ...conversation, turns: [...conversation.turns, { role: 'user', text: question, ...(images.length ? { images: images.map((i) => i.thumb), imageKeys: keys } : {}) }], updated: Date.now() });
+    saveConversation({ ...conversation, turns: [...conversation.turns, { role: 'user', text: question, ...(mentions.length ? { mentions } : {}), ...(images.length ? { images: images.map((i) => i.thumb), imageKeys: keys } : {}) }], updated: Date.now() });
   // Saved first: if storage is full, nothing of this question may linger in memory and be sent later.
   // When it is full, other conversations' big image copies go first, then this one's.
   try {
@@ -148,7 +149,7 @@ export function withImages(input: any[], turns: Turn[], remembered: any[] = []) 
   const rebuilt = input.filter((item) => item.role === 'user');
   turns.filter((t) => t.role === 'user').forEach((turn, i) => {
     const urls = Array.isArray(full[i]?.content) ? full[i].content.filter((p: any) => p.type === 'input_image').map((p: any) => p.image_url) : [];
-    if (turn.images?.length && urls.length === turn.images.length) input[input.indexOf(rebuilt[i])] = userMessage(turn.text, urls);
+    if (turn.images?.length && urls.length === turn.images.length) input[input.indexOf(rebuilt[i])] = userMessage(withMentions(turn.text, turn.mentions), urls);
   });
   return input;
 }

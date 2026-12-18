@@ -25,14 +25,15 @@ function useRetryOnReturn(waiting: boolean, refetch: () => unknown) {
 
 const needsStudent = (error: unknown) => error instanceof IbogLoginError || error instanceof IbogPermissionError;
 
-export function useLibrary() {
+export function useLibrary(enabled = true) {
   const query = useQuery({
     queryKey: ['ibog', 'library'],
     queryFn: ({ signal }) => getLibrary(signal),
     staleTime: 30 * 60_000,
     retry,
+    enabled,
   });
-  useRetryOnReturn(needsStudent(query.error), query.refetch);
+  useRetryOnReturn(enabled && needsStudent(query.error), query.refetch);
   return query;
 }
 

@@ -2,6 +2,7 @@
 // student's own API key), and saved conversations. Tokens and the API key are
 // not here: only the background reads them (session.ts, api-key.ts). Shared
 // by the background, the app and the settings page.
+import type { Mention } from './mentions';
 import { extApi, getItem, isExtension, itemKeys, removeItems, setItem } from '../storage';
 
 export const USAGE_URL = 'https://chatgpt.com/settings/usage';
@@ -154,6 +155,8 @@ export interface UserTurn {
   images?: string[];
   /** Storage keys of bigger copies for the big view (saveImages), in the order of `images`; '' when not saved. Old ones get pruned. */
   imageKeys?: string[];
+  /** What the student pointed at with @ in the text. */
+  mentions?: Mention[];
 }
 export interface AssistantTurn {
   role: 'assistant';
