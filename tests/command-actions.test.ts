@@ -15,7 +15,10 @@ import { ACCOUNT_DEFAULTS } from '@/lib/agent/account';
 import { parseDocument } from '@/lib/lectio/client';
 import { composePanel } from '../legacy/demo/views-fixtures.mjs';
 
-vi.mock('@/lib/settings', () => ({ useSettings: () => ({ settings: { school: { id: '123' }, theme: 'system' } }) }));
+vi.mock('@/lib/settings', async (original) => ({
+  ...await original<object>(),
+  useSettings: () => ({ settings: { school: { id: '123' }, theme: 'system' } }),
+}));
 vi.mock('@/app/YearSwitcher', () => ({ YearSelect: () => null, PastTermBanner: () => null }));
 vi.mock('@/app/Tour', () => ({ Tour: () => null }));
 vi.mock('@/features/whatsnew/WhatsNew', () => ({ WhatsNew: () => null }));
@@ -84,6 +87,7 @@ async function search(value = '', mac = false) {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input(), value);
     input().dispatchEvent(new Event('input', { bubbles: true }));
   });
+  expect(document.activeElement).toBe(input());
 }
 async function press(key: string, options: KeyboardEventInit = {}) {
   const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options });
@@ -200,14 +204,20 @@ it('keeps the weekday across week changes and resets it with Today, even within 
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
   await mount('/schedule?week=412026');
   const calendar = el.querySelector<HTMLButtonElement>('button[title="Gå til dato"]')!;
+  // Let the calendar restore focus before opening the palette, or Enter can hit the calendar button.
+  const closeCalendar = async (button: HTMLButtonElement) => {
+    await act(async () => button.click());
+    await waitForCloseFocus();
+    expect(document.activeElement).toBe(calendar);
+  };
   const selectedDate = async () => {
     await act(async () => calendar.click());
     const date = document.querySelector<HTMLElement>('[aria-selected="true"] [data-day]')!.dataset.day;
-    await act(async () => calendar.click());
+    await closeCalendar(calendar);
     return date;
   };
   await act(async () => calendar.click());
-  await act(async () => document.querySelector<HTMLButtonElement>('[data-day="2026-10-09"]')!.click());
+  await closeCalendar(document.querySelector<HTMLButtonElement>('[data-day="2026-10-09"]')!);
   await search('næste uge');
   await press('Enter');
   expect(await selectedDate()).toBe('2026-10-16');

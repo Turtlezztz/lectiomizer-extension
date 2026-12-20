@@ -114,8 +114,8 @@ export function Calendar({
                     aria-current={isToday ? 'date' : undefined}
                     onClick={() => onSelect(cell.key)}
                     className={cn(
-                      'relative flex aspect-square w-full items-center justify-center rounded-md text-[13px] tabular-nums outline-none transition-colors mobile:text-[14.5px]',
-                      'focus-visible:ring-3 focus-visible:ring-accent/25 disabled:pointer-events-none disabled:opacity-35',
+                      'relative flex aspect-square w-full items-center justify-center rounded-md text-[13px] tabular-nums transition-colors mobile:text-[14.5px]',
+                      'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-35',
                       isSelected
                         ? 'bg-accent font-semibold text-accent-fg hover:bg-accent-hover'
                         : cn(
@@ -223,7 +223,7 @@ export function DatePicker({
         type="button"
         aria-label={ariaLabel ? `${ariaLabel}: ${date ? fmtFull(date) : 'ingen dato'}` : undefined}
         className={cn(
-          'flex h-9 w-full items-center gap-2 rounded-lg border border-border bg-surface px-3 text-left text-sm text-fg outline-none transition-colors hover:border-border-strong focus-visible:border-accent focus-visible:ring-3 focus-visible:ring-accent/15 data-[state=open]:border-accent data-[state=open]:ring-3 data-[state=open]:ring-accent/15 mobile:h-11 mobile:text-base',
+          'flex h-9 w-full items-center gap-2 rounded-lg border border-control-border bg-surface px-3 text-left text-sm text-fg outline-none transition-colors hover:border-fg-subtle focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/35 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-transparent data-[state=open]:border-accent data-[state=open]:ring-2 data-[state=open]:ring-accent/35 mobile:h-11 mobile:text-base',
           className,
         )}
       >

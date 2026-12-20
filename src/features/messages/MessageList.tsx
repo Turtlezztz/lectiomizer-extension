@@ -135,7 +135,8 @@ export function FolderMenu({
 function Row({ row, active, read: wasRead, pinned, onOpen }: { row: MessageRow; active: boolean; read: boolean; pinned?: boolean; onOpen: () => void }) {
   const unread = row.unread && !wasRead;
   const name = personName(row.sender) || row.sender || 'Ukendt';
-  const meta = row.starter && personName(row.starter) !== name ? `Startet af ${personName(row.starter)}` : row.recipients ? `Til ${row.recipients}` : '';
+  const starter = row.starter ? personName(row.starter) : '';
+  const meta = starter && starter !== name ? `Startet af ${starter}` : row.recipients ? `Til ${row.recipients}` : '';
   return (
     <li>
       <button
@@ -151,32 +152,33 @@ function Row({ row, active, read: wasRead, pinned, onOpen }: { row: MessageRow; 
           className={cn('absolute top-1/2 left-1 size-1.5 -translate-y-1/2 rounded-full bg-accent transition-opacity', unread ? 'opacity-100' : 'opacity-0')}
           aria-hidden
         />
-        <PersonAvatar name={name} size={36} className="mt-0.5" zoom={false} />
+        {/* The starter's face, like the subject, stays put when someone replies, so a thread is easy to find again. */}
+        <PersonAvatar name={starter || name} size={36} className="mt-0.5" zoom={false} />
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
-            <span
-              className={cn('min-w-0 flex-1 truncate text-[13.5px] mobile:text-[15px]', unread ? 'font-semibold text-fg' : 'font-medium text-fg')}
-              title={row.senderTitle || row.sender}
-            >
-              {/* The list shortens students' names ("Malte Fru (L3d)"); only the title has the whole name to look them up by. */}
-              <Person person={row.senderTitle ? { full: row.senderTitle } : { name, full: row.sender }}>{name}</Person>
+            <span className={cn('min-w-0 flex-1 truncate text-[13.5px] mobile:text-[15px]', unread ? 'font-semibold text-fg' : 'font-medium text-fg')}>
+              {row.subject || '(intet emne)'}
             </span>
             <span className={cn('shrink-0 text-[12px] tabular-nums', unread ? 'font-medium text-accent-soft-fg' : 'text-fg-subtle')}>{row.changed}</span>
           </span>
           <span className="mt-0.5 flex items-center gap-1.5">
-            <span className={cn('min-w-0 flex-1 truncate text-[13px] mobile:text-[14px]', unread ? 'font-semibold text-fg' : 'text-fg-muted')}>
-              {row.subject || '(intet emne)'}
+            <span className={cn('min-w-0 flex-1 truncate text-[13px] mobile:text-[14px]', unread ? 'font-medium text-fg' : 'text-fg-muted')}>
+              <span title={row.senderTitle || row.sender}>
+                {/* The list shortens students' names ("Malte Fru (L3d)"); only the title has the whole name to look them up by. */}
+                <Person person={row.senderTitle ? { full: row.senderTitle } : { name, full: row.sender }}>{name}</Person>
+              </span>
+              {meta && (
+                <span className="text-fg-subtle" title={row.recipientsTitle || undefined}>
+                  {' · '}
+                  {meta}
+                </span>
+              )}
             </span>
             {row.attachment && <Paperclip className="size-3.5 shrink-0 text-fg-subtle" aria-label="Vedhæftet fil" />}
             {row.flagged && <Flag className="size-3.5 shrink-0 fill-warning text-warning" aria-label="Flag" />}
             {pinned && <Pin className="size-3.5 shrink-0 text-fg-subtle" aria-label="Fastgjort" />}
             {unread && <span className="sr-only">Ulæst</span>}
           </span>
-          {meta && (
-            <span className="mt-0.5 block truncate text-[12px] text-fg-subtle" title={row.recipientsTitle || undefined}>
-              {meta}
-            </span>
-          )}
         </span>
       </button>
     </li>

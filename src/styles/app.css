@@ -38,15 +38,16 @@ html.mobile {
   --color-surface-3: oklch(0.94 0.004 75);
   --color-border: oklch(0.915 0.004 75);
   --color-border-strong: oklch(0.86 0.005 75);
+  --color-control-border: oklch(0.65 0.006 60);
   --color-fg: oklch(0.22 0.01 60);
-  --color-fg-muted: oklch(0.48 0.01 60);
-  --color-fg-subtle: oklch(0.62 0.008 60);
+  --color-fg-muted: oklch(0.43 0.01 60);
+  --color-fg-subtle: oklch(0.52 0.008 60);
 
-  --color-accent: oklch(0.62 0.19 28);
-  --color-accent-hover: oklch(0.57 0.19 28);
+  --color-accent: oklch(0.55 0.19 28);
+  --color-accent-hover: oklch(0.5 0.19 28);
   --color-accent-fg: oklch(0.99 0.01 28);
   --color-accent-soft: oklch(0.95 0.035 28);
-  --color-accent-soft-fg: oklch(0.48 0.16 28);
+  --color-accent-soft-fg: oklch(0.46 0.16 28);
 
   --color-success: oklch(0.62 0.14 155);
   --color-success-soft: oklch(0.95 0.04 155);
@@ -54,9 +55,10 @@ html.mobile {
   --color-warning: oklch(0.75 0.15 75);
   --color-warning-soft: oklch(0.96 0.05 85);
   --color-warning-soft-fg: oklch(0.5 0.12 65);
-  --color-danger: oklch(0.6 0.21 25);
+  --color-danger: oklch(0.55 0.21 25);
+  --color-danger-fg: oklch(0.99 0.01 25);
   --color-danger-soft: oklch(0.95 0.04 25);
-  --color-danger-soft-fg: oklch(0.5 0.19 25);
+  --color-danger-soft-fg: oklch(0.48 0.19 25);
   --color-info: oklch(0.6 0.15 250);
   --color-info-soft: oklch(0.95 0.03 250);
   --color-info-soft-fg: oklch(0.45 0.14 250);
@@ -100,9 +102,10 @@ html.mobile {
   --color-surface-3: oklch(0.28 0.006 60);
   --color-border: oklch(0.29 0.006 60);
   --color-border-strong: oklch(0.36 0.007 60);
+  --color-control-border: oklch(0.53 0.007 75);
   --color-fg: oklch(0.95 0.004 75);
-  --color-fg-muted: oklch(0.72 0.006 75);
-  --color-fg-subtle: oklch(0.56 0.006 75);
+  --color-fg-muted: oklch(0.76 0.006 75);
+  --color-fg-subtle: oklch(0.66 0.006 75);
   --color-accent: oklch(0.68 0.17 30);
   --color-accent-hover: oklch(0.73 0.16 30);
   --color-accent-fg: oklch(0.18 0.02 30);
@@ -112,6 +115,8 @@ html.mobile {
   --color-success-soft-fg: oklch(0.85 0.1 155);
   --color-warning-soft: oklch(0.32 0.06 75);
   --color-warning-soft-fg: oklch(0.88 0.1 85);
+  --color-danger: oklch(0.68 0.18 25);
+  --color-danger-fg: oklch(0.18 0.02 25);
   --color-danger-soft: oklch(0.3 0.08 25);
   --color-danger-soft-fg: oklch(0.85 0.1 25);
   --color-info-soft: oklch(0.3 0.06 250);
@@ -122,17 +127,17 @@ html.mobile {
 }
 
 /* Accent presets (Indstillinger → Udseende). Coral is the default above; the
-   others swap hue (--ah) and chroma (--ac) and derive the five accent tokens. */
-html[data-accent='blue'] { --ah: 255; --ac: 0.17; }
-html[data-accent='green'] { --ah: 155; --ac: 0.14; }
-html[data-accent='violet'] { --ah: 295; --ac: 0.18; }
-html[data-accent='pink'] { --ah: 350; --ac: 0.19; }
+   others swap hue (--ah), chroma (--ac) and light-mode lightness (--al) to keep ≥ 4.5:1 contrast. */
+html[data-accent='blue'] { --ah: 255; --ac: 0.17; --al: 0.53; }
+html[data-accent='green'] { --ah: 155; --ac: 0.14; --al: 0.51; }
+html[data-accent='violet'] { --ah: 295; --ac: 0.18; --al: 0.55; }
+html[data-accent='pink'] { --ah: 350; --ac: 0.19; --al: 0.56; }
 html[data-accent] {
-  --color-accent: oklch(0.58 var(--ac) var(--ah));
-  --color-accent-hover: oklch(0.53 var(--ac) var(--ah));
+  --color-accent: oklch(var(--al) var(--ac) var(--ah));
+  --color-accent-hover: oklch(calc(var(--al) - 0.05) var(--ac) var(--ah));
   --color-accent-fg: oklch(0.99 0.01 var(--ah));
   --color-accent-soft: oklch(0.95 calc(var(--ac) * 0.2) var(--ah));
-  --color-accent-soft-fg: oklch(0.46 calc(var(--ac) * 0.85) var(--ah));
+  --color-accent-soft-fg: oklch(0.45 calc(var(--ac) * 0.85) var(--ah));
 }
 html.dark[data-accent] {
   --color-accent: oklch(0.7 calc(var(--ac) * 0.9) var(--ah));
@@ -170,7 +175,17 @@ html.density-compact { --spacing: 0.215rem; }
   :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: var(--radius-sm); }
   * { scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; }
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    html { scroll-behavior: auto !important; }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      transition-delay: 0s !important;
+    }
+    /* Loading spinners keep turning (slower), so a stuck page and a loading page look different. */
+    .animate-spin { animation-duration: 1.5s !important; animation-iteration-count: infinite !important; }
+    .animate-shimmer, .animate-pulse, .animate-ping { animation: none !important; }
   }
 }
 

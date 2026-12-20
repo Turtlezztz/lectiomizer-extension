@@ -88,7 +88,7 @@ function Progress() {
   const fetching = useIsFetching();
   return (
     <div aria-hidden className={cn('pointer-events-none fixed inset-x-0 top-[var(--chrome-top)] z-40 h-0.5 overflow-hidden transition-opacity duration-300', fetching ? 'opacity-100' : 'opacity-0')}>
-      <div className="h-full w-1/3 animate-[progress_1.1s_ease-in-out_infinite] bg-accent" />
+      <div className="h-full w-1/3 animate-[progress_1.1s_ease-in-out_infinite] bg-accent motion-reduce:w-full motion-reduce:animate-none" />
       <style>{'@keyframes progress{0%{transform:translateX(-100%)}100%{transform:translateX(400%)}}'}</style>
     </div>
   );

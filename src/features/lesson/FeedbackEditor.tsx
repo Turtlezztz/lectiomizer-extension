@@ -380,7 +380,7 @@ export const FeedbackEditor = forwardRef<FeedbackEditorHandle, Props>(function F
   const formatLabel = FORMATS.find((f) => f.tag === state.block)?.label ?? 'Brødtekst';
 
   return (
-    <div className={cn('rounded-xl border border-border bg-surface shadow-card focus-within:border-border-strong', disabled && 'pointer-events-none opacity-60', className)}>
+    <div className={cn('rounded-xl border border-control-border bg-surface shadow-card focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25', disabled && 'pointer-events-none opacity-60', className)}>
       <div
         ref={toolbar}
         role="toolbar"

@@ -37,7 +37,7 @@ function useFile(file: Attachment, enabled: boolean) {
 }
 
 /** An object URL for the bytes with their real type; revoked when no longer shown. */
-function useObjectUrl(blob: Blob | undefined, mime: string) {
+export function useObjectUrl(blob: Blob | undefined, mime: string) {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     if (!blob) return setUrl(null);
@@ -247,7 +247,7 @@ function DocxView({ blob, page }: { blob: Blob; page?: boolean }) {
   );
 }
 
-function Lightbox({
+export function Lightbox({
   open,
   onOpenChange,
   file,

@@ -34,7 +34,7 @@ import { useSettings } from '@/lib/settings';
 import { useDraft } from './drafts';
 import { PINS, canPin, insertTemplate, replyDraftId, togglePin } from './local';
 import { useStudentStore } from './store';
-import { AttachButton, MessageFiles, useMessageFiles } from './MessageFiles';
+import { AttachButton, DropOverlay, MessageFiles, pasteFiles, useFileDrop, useMessageFiles } from './MessageFiles';
 import { TemplateMenu } from './Templates';
 import { FormatBar, useFormatting } from './Format';
 import { bbcodeToHtml } from './bbcode';
@@ -455,6 +455,8 @@ function ThreadView({
 
   const canReply = !!thread.reply || !!thread.actions.reply;
   usePageAction('Svar på besked', canReply && !sending ? { focus: field } : undefined);
+  const canAttach = canReply && (!thread.reply || !!thread.reply.chooser) && !sending;
+  const drop = useFileDrop(selection.add, canAttach);
   const send = () => {
     const text = draft.trim();
     if (!text || sending || !canReply) return;
@@ -494,7 +496,8 @@ function ThreadView({
   const firstName = others.length === 1 ? others[0].name.split(' ')[0] : '';
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="relative flex h-full min-h-0 flex-col" {...drop.handlers}>
+      <DropOverlay show={drop.over} />
       {/* Header */}
       <header className="relative z-10 border-b border-border bg-bg/85 backdrop-blur-md">
         <div className="flex items-center gap-2 px-2 py-2.5 sm:px-4 mobile:px-3 mobile:py-1.5">
@@ -695,7 +698,8 @@ function ThreadView({
       </div>
 
       {/* Reply */}
-      <div className="border-t border-border bg-bg px-3 pt-2.5 pb-3 sm:px-6 mobile:pb-2 mobile:fold:px-4">
+      {/* Scrolls by itself on short screens, so pictures waiting to be sent can't push Send out of view. */}
+      <div className="max-h-[60%] shrink-0 overflow-y-auto border-t border-border bg-bg px-3 pt-2.5 pb-3 sm:px-6 mobile:pb-2 mobile:fold:px-4">
         <div className="mx-auto max-w-[760px]">
           {canReply ? (
             <>
@@ -716,6 +720,7 @@ function ThreadView({
                     setDraft(e.target.value);
                     setSendError('');
                   }}
+                  onPaste={pasteFiles(selection.add, canAttach)}
                   onKeyDown={(e) => {
                     if (fmt.onKeyDown(e)) return;
                     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && !touchScreen()) {

@@ -34,7 +34,7 @@ export function CheckButton({ checked, onChange, label, className }: { checked: 
         '[&_path]:[stroke-dasharray:24] [&_path]:transition-[stroke-dashoffset] [&_path]:duration-300 [&_path]:ease-out',
         checked
           ? 'border-accent bg-accent text-accent-fg [&_path]:[stroke-dashoffset:0] [&_path]:delay-75'
-          : 'border-border-strong text-transparent [&_path]:[stroke-dashoffset:24] [&_path]:duration-150 hover:border-accent hover:text-accent/60 hover:[&_path]:[stroke-dashoffset:0]',
+          : 'border-control-border text-transparent [&_path]:[stroke-dashoffset:24] [&_path]:duration-150 hover:border-accent hover:text-accent/60 hover:[&_path]:[stroke-dashoffset:0]',
         pop && 'animate-[check-pop_320ms_var(--ease-out)] motion-reduce:animate-none',
         className,
       )}

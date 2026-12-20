@@ -4,7 +4,7 @@ import { useIsFetching } from '@tanstack/react-query';
 import { ChevronDown, ExternalLink, House, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, Sun, SunMoon, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { shortcut } from '@/lib/platform';
-import { useSettings } from '@/lib/settings';
+import { keyboardShortcutsOn, useSettings } from '@/lib/settings';
 import { originalLectioUrl } from '@/lib/takeover';
 import { Button } from '@/components/ui/button';
 import { CommandPalette, type SearchItem } from './CommandPalette';
@@ -164,7 +164,7 @@ function GlobalProgress() {
   const fetching = useIsFetching();
   return (
     <div aria-hidden className={cn('pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden transition-opacity duration-300', fetching ? 'opacity-100' : 'opacity-0')}>
-      <div className="h-full w-1/3 animate-[progress_1.1s_ease-in-out_infinite] bg-accent" />
+      <div className="h-full w-1/3 animate-[progress_1.1s_ease-in-out_infinite] bg-accent motion-reduce:w-full motion-reduce:animate-none" />
       <style>{'@keyframes progress{0%{transform:translateX(-100%)}100%{transform:translateX(400%)}}'}</style>
     </div>
   );
@@ -178,6 +178,7 @@ export function Shell({ children }: { children?: ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
   const collapsed = settings.sidebarCollapsed;
+  const shortcutsEnabled = keyboardShortcutsOn(settings);
 
   useEffect(() => setMobileOpen(false), [location.pathname]);
   useReloadOnTermChange();
@@ -191,6 +192,7 @@ export function Shell({ children }: { children?: ReactNode }) {
         e.preventDefault();
         setPaletteOpen((o) => !o);
       }
+      if (!shortcutsEnabled) return;
       const target = e.target as HTMLElement;
       if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(target.tagName) || target.isContentEditable) return;
       const shortcut = { '1': '/', '2': '/schedule', '3': '/assignments', '4': '/messages', '5': '/grades', '6': '/absence', '7': '/students', '8': '/teachers', '9': '/rooms', '0': '/chat' }[e.key];
@@ -198,7 +200,7 @@ export function Shell({ children }: { children?: ReactNode }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [navigate]);
+  }, [navigate, shortcutsEnabled]);
 
   return (
     <div className="flex min-h-dvh">
