@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { parseDocument } from '@/lib/lectio/client';
 import { readHoldId, readHoldTabs, readMessageFolder, readMaterials, readModuleAccount, readPhaseList } from '@/lib/lectio/readers/teams.js';
 import { holdDocumentsRoute, holdMessagesRoute, phaseListState, type ModuleAccount, type PhaseListItem } from '@/features/teams/hold-pages';
@@ -48,6 +48,22 @@ describe('readPhaseList', () => {
   it('knows which forløb is running (the end day included)', () => {
     expect(phases.map((p) => phaseListState(p, new Date(2026, 11, 20, 15)))).toEqual(['past', 'now']);
     expect(phaseListState(phases[1], new Date(2026, 11, 21, 0, 1))).toBe('past');
+  });
+  describe('around the clock changes (Danish time)', () => {
+    const tz = process.env.TZ;
+    beforeAll(() => { process.env.TZ = 'Europe/Copenhagen'; });
+    afterAll(() => { if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz; });
+    const phase = (end: string): PhaseListItem => ({ id: '1', title: 'X', href: '', start: '2027-01-04', end, estimate: null, modules: null });
+    it('ends at midnight after a 23-hour day (summer time starts)', () => {
+      const p = phase('2027-03-28');
+      expect(phaseListState(p, new Date(2027, 2, 28, 23, 59))).toBe('now');
+      expect(phaseListState(p, new Date(2027, 2, 29, 0, 30))).toBe('past');
+    });
+    it('still runs late on a 25-hour day (winter time starts)', () => {
+      const p = phase('2027-10-31');
+      expect(phaseListState(p, new Date(2027, 9, 31, 23, 30))).toBe('now');
+      expect(phaseListState(p, new Date(2027, 10, 1, 0, 0))).toBe('past');
+    });
   });
 });
 

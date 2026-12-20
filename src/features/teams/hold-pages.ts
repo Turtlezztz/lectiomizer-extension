@@ -60,7 +60,9 @@ const day = (s: string | null) => (s ? new Date(`${s}T00:00`) : null);
 export function phaseListState(p: PhaseListItem, now: Date): 'past' | 'now' | 'future' {
   const start = day(p.start);
   const end = day(p.end);
-  if (end && now.getTime() >= end.getTime() + 86_400_000) return 'past';
+  // The next local midnight, not +24 h: a day is 23 or 25 hours when the clocks change.
+  if (end) end.setDate(end.getDate() + 1);
+  if (end && now >= end) return 'past';
   if (start && now >= start) return 'now';
   return 'future';
 }
