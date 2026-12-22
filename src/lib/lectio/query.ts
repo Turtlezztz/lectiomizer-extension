@@ -63,18 +63,24 @@ export function useSchoolId(): string {
   return settings.school.id;
 }
 
+export interface LectioPageOptions<T> extends Partial<UseQueryOptions<Loaded<T>>> {
+  /** Runs on every live page before it is read, e.g. to choose a filter again that Lectio resets. */
+  prepare?: (doc: Document, url: string) => Promise<Document>;
+}
+
 /**
  * Fetch a Lectio page (path relative to /lectio/{school}/, or absolute URL) and
  * run a reader over it. The query key is the URL, so the same page is shared.
  */
-export function useLectioPage<T>(path: string | null, read: (doc: Document) => T, options?: Partial<UseQueryOptions<Loaded<T>>>) {
+export function useLectioPage<T>(path: string | null, read: (doc: Document) => T, { prepare, ...options }: LectioPageOptions<T> = {}) {
   const school = useSchoolId();
   const url = path ? (/^https?:/.test(path) ? path : pageUrl(school, path)) : null;
   return useQuery<Loaded<T>>({
     queryKey: ['lectio', url, read.name],
     enabled: !!url,
     queryFn: async () => {
-      const { doc, savedAt } = await fetchOrSaved(school, url!);
+      const { doc: page, savedAt } = await fetchOrSaved(school, url!);
+      const doc = prepare && savedAt === undefined ? await prepare(page, url!) : page;
       const data = read(doc);
       if (savedAt !== undefined) return { doc, data, url: url!, offline: { savedAt } };
       void savePage(school, url!, doc, readElevId(doc));

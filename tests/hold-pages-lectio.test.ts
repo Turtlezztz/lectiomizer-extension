@@ -20,11 +20,9 @@ describe('hold pages from Lectio', () => {
     expect(a.rows).toHaveLength(3);
     expect(a.rows[0]).toMatchObject({
       week: { year: 2026, week: 51 },
-      phase: { label: 'Termodynamik' },
       date: 'ti 15/12',
       module: '5. modul',
       room: '2.28',
-      teachers: ['anl'],
       start: '2026-12-15T13:20',
       end: '2026-12-15T14:20',
       title: 'Termodynamik - idealgasligning',
@@ -35,10 +33,10 @@ describe('hold pages from Lectio', () => {
 
   it('reads the forløbsliste', () => {
     const phases = readPhaseList(page('forloeb', 'studieplan/forloebsliste.aspx?holdelementid=100002')) as PhaseListItem[];
-    expect(phases.map((p) => [p.title, p.start, p.end, p.estimate, p.modules])).toEqual([
-      ['Intro til MatA - Tal og bogstav regning', '2024-11-01', '2024-11-24', 10, 12],
-      ['Ligninger og uligheder', '2024-11-25', '2025-01-12', null, 21],
-      ['Geometri - Trigonometri og cirklen', '2025-01-06', '2025-02-09', null, 22],
+    expect(phases.map((p) => [p.title, p.periods, p.estimate, p.modules])).toEqual([
+      ['Intro til MatA - Tal og bogstav regning', [{ start: '2024-11-01', end: '2024-11-24' }], 10, 12],
+      ['Ligninger og uligheder', [{ start: '2024-11-25', end: '2025-01-12' }], null, 21],
+      ['Geometri - Trigonometri og cirklen', [{ start: '2025-01-06', end: '2025-02-09' }], null, 22],
     ]);
   });
 

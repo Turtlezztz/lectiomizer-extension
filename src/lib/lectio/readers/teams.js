@@ -141,7 +141,7 @@ function readWeek(value) {
 /**
  * A hold's activities (AktivitetListe2.aspx): { mode, modes, modeField, rows }.
  * `modes` are the "Vis kun aktuelle / Vis nuværende skoleår / Vis alle skoleår" choices
- * (a postback on `modeField`). Each row: { week, phase, absid, href, date, module, room,
+ * (a postback on `modeField`). Each row: { week, absid, href, date, module, room,
  * status, start, end, title, note, items: [{ label, href, homework }] }.
  */
 export function readTeamActivities(doc) {
@@ -157,7 +157,6 @@ export function readTeamActivities(doc) {
     const lesson = readLesson(link);
     const tip = parseTooltip(link.getAttribute('data-tooltip') || '');
     const cells = Array.from(row.cells);
-    const phaseLink = cells[1]?.querySelector('a[href]');
     const noteCell = row.querySelector('td.ls-titlenote-col');
     const title = noteCell ? Array.from(noteCell.querySelectorAll('strong, b')).map(text).filter(Boolean).join(' ') : '';
     let note = '';
@@ -174,13 +173,11 @@ export function readTeamActivities(doc) {
     try { absid = new URL(link.href).searchParams.get('absid') || ''; } catch { /* no href */ }
     rows.push({
       week: readWeek(text(cells[0])),
-      phase: phaseLink ? { label: text(phaseLink), href: phaseLink.href } : null,
       absid,
       href: lesson.href,
       date: lesson.date,
       module: lesson.module,
       room: lesson.room,
-      teachers: lesson.teachers,
       status: lesson.status,
       start: tip?.start || null,
       end: tip?.end || null,
@@ -232,6 +229,18 @@ const isoDay = value => {
   return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null;
 };
 
+/**
+ * Every period in a cell: "01-11-2024 - 24-11-2024 06-01-2025 - 09-02-2025" →
+ * [{ start, end }, …]. Either end can be missing.
+ */
+function readPeriods(value) {
+  const found = Array.from(value.matchAll(/(?:(\d{1,2}-\d{1,2}-\d{4})\s+)?[-–—](?:\s+(\d{1,2}-\d{1,2}-\d{4}))?/g))
+    .filter(m => m[1] || m[2])
+    .map(m => ({ start: isoDay(m[1]), end: isoDay(m[2]) }));
+  const only = isoDay(value);
+  return found.length || !only ? found : [{ start: only, end: null }];
+}
+
 /** Number in Danish notation ("10,00", "-38,1%") or null when empty. */
 const num = value => {
   // Danish numbers: "1.234,5". A dot before exactly three digits groups thousands; the comma is the decimal point.
@@ -241,7 +250,8 @@ const num = value => {
 
 /**
  * Holdets forløb (studieplan/forloebsliste.aspx?holdelementid=…):
- * [{ id, title, href, start, end, estimate, modules }], dates as "YYYY-MM-DD".
+ * [{ id, title, href, periods: [{ start, end }], estimate, modules }], dates as "YYYY-MM-DD".
+ * A forløb can have several periods (Lectio sorts the column by "PhaseIntervalFirstStartDate").
  */
 export function readPhaseList(doc) {
   const table = doc.querySelector('table[id$="forloebGV"]');
@@ -254,10 +264,9 @@ export function readPhaseList(doc) {
     const link = row.querySelector('a[href*="phaseid" i]');
     if (!link) continue;
     const cells = Array.from(row.cells);
-    const [from, to] = text(cells[1]).split(/\s+-\s+/);
     let id = '';
     try { id = new URL(link.href).searchParams.get('phaseid') || ''; } catch { /* keep empty */ }
-    out.push({ id, title: text(link), href: link.href, start: isoDay(from), end: isoDay(to), estimate: num(text(cells[2])), modules: num(text(cells[3])) });
+    out.push({ id, title: text(link), href: link.href, periods: readPeriods(text(cells[1])), estimate: num(text(cells[2])), modules: num(text(cells[3])) });
   }
   return out;
 }
