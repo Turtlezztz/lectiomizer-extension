@@ -129,7 +129,7 @@ function HoldChip({ name }: { name: string }) {
   );
 }
 
-function NowCard({ hold, phase, next, now }: { hold: PlanHold; phase: Phase; next: Phase | null; now: Date }) {
+export function NowCard({ hold, phase, next, now }: { hold: PlanHold; phase: Phase; next: Phase | null; now: Date }) {
   const color = subjectColor(hold.name);
   const progress = phaseProgress(phase, now);
   return (
@@ -154,7 +154,7 @@ function NowCard({ hold, phase, next, now }: { hold: PlanHold; phase: Phase; nex
   );
 }
 
-function YearTimeline({ holds, now }: { holds: PlanHold[]; now: Date }) {
+export function YearTimeline({ holds, now }: { holds: PlanHold[]; now: Date }) {
   const t = useMemo(() => timeline(holds, now), [holds]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!t) return null;
   const today = (now.getTime() - t.start.getTime()) / (t.end.getTime() - t.start.getTime());
@@ -226,7 +226,7 @@ function TimelineRow({ hold, t, now }: { hold: PlanHold; t: Timeline; now: Date 
   );
 }
 
-function HoldPhases({ hold, now }: { hold: PlanHold; now: Date }) {
+export function HoldPhases({ hold, now }: { hold: PlanHold; now: Date }) {
   const color = subjectColor(hold.name);
   return (
     <section className="animate-in">
@@ -258,7 +258,7 @@ function HoldPhases({ hold, now }: { hold: PlanHold; now: Date }) {
   );
 }
 
-function PlanSkeleton() {
+export function PlanSkeleton() {
   return (
     <div className="space-y-6" aria-busy="true" aria-label="Indlæser studieplan">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

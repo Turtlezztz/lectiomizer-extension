@@ -74,6 +74,7 @@ export function appRoute(href: string | null | undefined): string | null {
     if (type === 'lokale' && q.get('id')) return `/rooms/${q.get('id')}`;
     if (type === 'holdelement' && q.get('holdelementid')) return `/teams/${q.get('holdelementid')}`;
   }
+  if (/aktivitet\/aktivitetliste2\.aspx$/.test(path) && q.get('holdelementid')) return `/teams/${q.get('holdelementid')}?vis=aktiviteter`;
   if (/privat_aftale\.aspx$/.test(path)) return `/schedule?aftale=${q.get('aftaleid') || 'ny'}`;
   if (/beskeder2\.aspx$/.test(path) && q.get('id')) return `/messages/${q.get('id')}`;
   if (/beskeder2\.aspx$/.test(path)) return '/messages';
