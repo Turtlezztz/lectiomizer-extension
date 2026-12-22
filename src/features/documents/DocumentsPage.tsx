@@ -6,6 +6,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import {
   ArrowDownWideNarrow, ArrowUpNarrowWide, CheckCircle2, ChevronDown, ChevronRight, CloudUpload, Download, ExternalLink, Eye, FileUp, FolderInput, FolderOpen, FolderPlus, LoaderCircle, Pencil, Search, X, XCircle,
 } from 'lucide-react';
+import { usePageAction } from '@/app/command-actions';
 import { Page, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -58,6 +59,10 @@ export default function DocumentsPage() {
   const current = data && !isPlaceholderData ? data : null;
   const path = data ? pathTo(tree, data.id) : [];
   const [treeOpen, setTreeOpen] = useState(false);
+  const newFolder = current?.canCreateFolder ? () => navigate(`/documents/folders/new?parent=${encodeURIComponent(current.id)}`) : undefined;
+  const newFile = current?.canUpload ? () => navigate(`/documents/new?folder=${encodeURIComponent(current.id)}`) : undefined;
+  usePageAction('Ny mappe', newFolder);
+  usePageAction('Ny fil', newFile);
 
   return (
     <Page wide>
@@ -66,13 +71,13 @@ export default function DocumentsPage() {
         description="Dine egne filer, holdenes materialer og filerne fra dine lektioner"
         actions={
           <>
-            {current?.canCreateFolder && (
-              <Button size="sm" onClick={() => navigate(`/documents/folders/new?parent=${encodeURIComponent(current.id)}`)}>
+            {newFolder && (
+              <Button size="sm" onClick={newFolder}>
                 <FolderPlus /> Ny mappe
               </Button>
             )}
-            {current?.canUpload && (
-              <Button size="sm" variant="primary" onClick={() => navigate(`/documents/new?folder=${encodeURIComponent(current.id)}`)}>
+            {newFile && (
+              <Button size="sm" variant="primary" onClick={newFile}>
                 <FileUp /> Ny fil
               </Button>
             )}
