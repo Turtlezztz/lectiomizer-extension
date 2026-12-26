@@ -41,19 +41,32 @@ describe('readPhaseList', () => {
   const phases = readPhaseList(d) as PhaseListItem[];
   it('reads each forløb', () => {
     expect(phases).toEqual([
-      { id: '11', title: 'Intro', href: `${L}studieplan/forloeb_vis.aspx?phaseid=11&prevurl=x`, start: '2024-11-01', end: '2024-11-24', estimate: 10, modules: 12 },
-      { id: '12', title: 'Rumgeometri', href: `${L}studieplan/forloeb_vis.aspx?phaseid=12`, start: '2026-09-07', end: '2026-12-20', estimate: null, modules: 26 },
+      { id: '11', title: 'Intro', href: `${L}studieplan/forloeb_vis.aspx?phaseid=11&prevurl=x`, periods: [{ start: '2024-11-01', end: '2024-11-24' }], estimate: 10, modules: 12 },
+      { id: '12', title: 'Rumgeometri', href: `${L}studieplan/forloeb_vis.aspx?phaseid=12`, periods: [{ start: '2026-09-07', end: '2026-12-20' }], estimate: null, modules: 26 },
     ]);
   });
   it('knows which forløb is running (the end day included)', () => {
     expect(phases.map((p) => phaseListState(p, new Date(2026, 11, 20, 15)))).toEqual(['past', 'now']);
     expect(phaseListState(phases[1], new Date(2026, 11, 21, 0, 1))).toBe('past');
   });
+  // Assumed markup: no saved page has a forløb with two periods, so this uses one <div> per period like the single ones.
+  it('reads every period of a forløb, and it is over only after the last one', () => {
+    const cell = (periods: string) =>
+      readPhaseList(doc(`<table id="s_m_Content_Content_forloebGV"><tbody><tr><td><a href="/lectio/123/studieplan/forloeb_vis.aspx?phaseid=13">Todelt</a></td><td>${periods}</td><td></td><td>8</td></tr></tbody></table>`))[0] as PhaseListItem;
+    const both = [{ start: '2026-08-10', end: '2026-09-25' }, { start: '2026-11-23', end: '2026-12-18' }];
+    const phase = cell('<div>10-08-2026 - 25-09-2026</div><div>23-11-2026 - 18-12-2026</div>');
+    expect(phase.periods).toEqual(both);
+    expect(cell('10-08-2026 - 25-09-2026<br>23-11-2026 - 18-12-2026').periods).toEqual(both);
+    expect(cell('10-08-2026 - ').periods).toEqual([{ start: '2026-08-10', end: null }]);
+    expect(cell('').periods).toEqual([]);
+    const on = (m: number, d: number) => phaseListState(phase, new Date(2026, m - 1, d, 12));
+    expect([on(8, 1), on(9, 1), on(10, 20), on(12, 1), on(12, 19)]).toEqual(['future', 'now', 'future', 'now', 'past']);
+  });
   describe('around the clock changes (Danish time)', () => {
     const tz = process.env.TZ;
     beforeAll(() => { process.env.TZ = 'Europe/Copenhagen'; });
     afterAll(() => { if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz; });
-    const phase = (end: string): PhaseListItem => ({ id: '1', title: 'X', href: '', start: '2027-01-04', end, estimate: null, modules: null });
+    const phase = (end: string): PhaseListItem => ({ id: '1', title: 'X', href: '', periods: [{ start: '2027-01-04', end }], estimate: null, modules: null });
     it('ends at midnight after a 23-hour day (summer time starts)', () => {
       const p = phase('2027-03-28');
       expect(phaseListState(p, new Date(2027, 2, 28, 23, 59))).toBe('now');

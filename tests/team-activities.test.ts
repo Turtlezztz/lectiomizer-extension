@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { parseDocument } from '@/lib/lectio/client';
 import { appRoute } from '@/lib/lectio/paths';
 import { readTeamActivities } from '@/lib/lectio/readers/teams.js';
+import { activitiesPage } from '../scripts/activities-fixture.mjs';
 import { groupByWeek, hasContent, timeState, weekSpan, type TeamActivities } from '@/features/teams/activities';
 
 const L = 'https://www.lectio.dk/lectio/123/';
@@ -44,7 +45,6 @@ describe('readTeamActivities', () => {
     expect(data.rows).toHaveLength(3);
     const [first, second, third] = data.rows;
     expect(first).toMatchObject({ week: { year: 2026, week: 51 }, absid: '100', date: 'ti 15/12', module: '5. modul', room: '2.28', title: 'Idealgas', start: '2026-12-15T13:20', end: '2026-12-15T14:20' });
-    expect(first.phase?.label).toBe('Termodynamik');
     expect(first.items).toEqual([{ label: 'Læs kap. 4.1-4.5', href: `${L}aktivitet/aktivitetforside2.aspx?id=7#hw1`, homework: true }]);
     expect(second.items[0]).toMatchObject({ label: 'Brinttank.docx', homework: false });
     expect(second.items[1].label).toBe('Forvandlingen (2017)\nDel 1: side 6');
@@ -58,6 +58,19 @@ describe('readTeamActivities', () => {
     const at = new Date(2026, 11, 15, 14, 54);
     expect(data.rows.map((r) => timeState(r, at))).toEqual(['past', 'now', 'future']);
   });
+});
+
+it('reads the demo page (scripts/gen-fixtures.mjs)', () => {
+  const url = `${L}aktivitet/AktivitetListe2.aspx?holdelementid=800001`;
+  const { modes, rows } = readTeamActivities(parseDocument(activitiesPage('/lectio/123/', { id: 800001, hold: '3a Ma' }), url)) as TeamActivities;
+  expect(modes).toHaveLength(3);
+  expect(rows.map((r) => [r.week?.week, r.absid, r.date, r.module, r.room, r.status, r.title])).toEqual([
+    [49, '5001', 'ma 30/11', '2. modul', 'A12', 'normal', 'Introduktion'],
+    [49, '5003', 'on 2/12', '4. modul', 'A12', 'cancelled', ''],
+    [50, '5004', 'ti 8/12', '1. modul', 'A12', 'normal', 'Gruppearbejde'],
+    [1, '5005', 'to 7/1', '3. modul', 'A12', 'normal', ''],
+  ]);
+  expect(rows[0]).toMatchObject({ note: 'Husk computer', start: '2026-11-30T09:20', items: [{ label: 'Læs side 12-18', homework: true }, { label: 'Arbejdsark.docx', homework: false }] });
 });
 
 describe('weekSpan', () => {

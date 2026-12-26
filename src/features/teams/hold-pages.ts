@@ -16,13 +16,17 @@ export const holdDocumentsRoute = (holdId: string) => `/documents?folder=${q(`H$
 /** The hold's message folder: Lectio's own `mappeid` from its Beskeder tab. */
 export const holdMessagesRoute = (folderId: string) => `/messages?mappe=${q(folderId)}`;
 
+export interface Period {
+  /** "YYYY-MM-DD" */
+  start: string | null;
+  end: string | null;
+}
+
 export interface PhaseListItem {
   id: string;
   title: string;
   href: string;
-  /** "YYYY-MM-DD" */
-  start: string | null;
-  end: string | null;
+  periods: Period[];
   estimate: number | null;
   modules: number | null;
 }
@@ -56,8 +60,10 @@ export const useModuleAccount = (id: string) => useLectioPage(moduleAccountPath(
 
 const day = (s: string | null) => (s ? new Date(`${s}T00:00`) : null);
 
-/** Where a forløb is relative to today (its end day counts as running). */
-export function phaseListState(p: PhaseListItem, now: Date): 'past' | 'now' | 'future' {
+type State = 'past' | 'now' | 'future';
+
+/** Where a period is relative to today (its end day counts as running). */
+function periodState(p: Period, now: Date): State {
   const start = day(p.start);
   const end = day(p.end);
   // The next local midnight, not +24 h: a day is 23 or 25 hours when the clocks change.
@@ -65,4 +71,11 @@ export function phaseListState(p: PhaseListItem, now: Date): 'past' | 'now' | 'f
   if (end && now >= end) return 'past';
   if (start && now >= start) return 'now';
   return 'future';
+}
+
+/** A forløb runs while any of its periods does, and is over once they all are. */
+export function phaseListState(p: PhaseListItem, now: Date): State {
+  const states = p.periods.map((period) => periodState(period, now));
+  if (states.includes('now')) return 'now';
+  return states.length && states.every((s) => s === 'past') ? 'past' : 'future';
 }

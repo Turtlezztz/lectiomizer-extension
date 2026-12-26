@@ -44,7 +44,7 @@ export default function LessonPage() {
           <BackButton className="mb-3" />
           <Card><ErrorState error={query.error} onRetry={() => query.refetch()} href={href} /></Card>
         </>
-      ) : loaded ? <LessonContent loaded={loaded} href={href} /> : null}
+      ) : loaded ? <LessonContent key={id} loaded={loaded} href={href} /> : null}
     </Page>
   );
 }
@@ -76,8 +76,9 @@ function useActivityNav(loaded: Loaded<ActivityData>) {
       client.setQueryData(['lectio', url, readActivity.name], { doc, data, url });
     },
   });
-  // Moving to the new lesson is a per-call callback: TanStack Query drops those once the page unmounts,
-  // so following a link while an arrow is still loading isn't undone by a late jump back to a lesson.
+  // Moving to the new lesson is a per-call callback: TanStack Query drops those once this unmounts
+  // (LessonContent is keyed by lesson, so also when another lesson opens), so following a link while an
+  // arrow is still loading isn't undone by a late jump back to a lesson.
   // Replace, so "Tilbage" leaves the lesson instead of stepping through every lesson visited.
   const go = (el: Element) =>
     mutation.mutate(el, { onSuccess: ({ id }) => id && navigate(`/lesson/${encodeURIComponent(id)}`, { replace: true }) });

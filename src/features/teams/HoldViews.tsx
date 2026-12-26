@@ -156,9 +156,9 @@ function PhaseListRow({ phase: p, now }: { phase: PhaseListItem; now: Date }) {
     <>
       <div className="min-w-0">
         <div className={cn('text-[13.5px] font-medium', state === 'past' ? 'text-fg-muted' : 'text-fg')}>{p.title}</div>
-        {(p.start || p.end) && (
+        {p.periods.length > 0 && (
           <div className="text-[12.5px] text-fg-muted tabular-nums">
-            {fmtDay(p.start, now)} – {fmtDay(p.end, now)}
+            {p.periods.map(({ start, end }) => `${fmtDay(start, now)} – ${fmtDay(end, now)}`).join(', ')}
           </div>
         )}
       </div>

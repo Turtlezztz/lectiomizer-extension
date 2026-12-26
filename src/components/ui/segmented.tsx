@@ -4,7 +4,7 @@ import { cn } from '@/lib/cn';
 type Box = { left: number; top: number; width: number; height: number };
 
 /** `children` go after the options inside the bar (e.g. a menu trigger); give one role="tab" and aria-selected to put the thumb under it. */
-export function Segmented<T extends string>({ value, onChange, options, className, children }: { value: T; onChange: (v: T) => void; options: Array<{ value: T; label: React.ReactNode; count?: number; className?: string }>; className?: string; children?: React.ReactNode }) {
+export function Segmented<T extends string>({ value, onChange, options, className, children }: { value: T; onChange: (v: T) => void; options: Array<{ value: T; label: React.ReactNode; count?: number }>; className?: string; children?: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   // The white "thumb" under the selected option is one element that slides between options
   // (a CSS transition, so a quick second tap retargets it mid-way). Measured before paint;
@@ -57,7 +57,6 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
               on ? 'text-fg' : 'text-fg-muted hover:text-fg',
               // Until the thumb is measured (first paint without layout), the option draws its own.
               on && !box && 'bg-surface shadow-card ring-1 ring-border',
-              o.className,
             )}
           >
             {o.label}
