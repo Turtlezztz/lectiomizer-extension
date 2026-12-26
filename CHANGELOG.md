@@ -5,6 +5,16 @@ Det, eleverne ser i "Nyt i Lectiomizer" efter en opdatering (src/features/whatsn
 hvad de kan nu, som de ikke kunne før, én linje pr. punkt. Udelad ting, de ikke mærker (hjemmesiden,
 serveren, refaktorering, tests).
 
+## 2.4.8
+
+- Du kan nu se holdets aktiviteter uge for uge med noter og lektier på holdets side.
+- Holdets side har også fået studieplan, materialer og modulregnskab.
+- Du kan nu indsætte billeder og trække filer direkte ind, når du skriver en besked.
+- Beskedlisten viser nu trådens emne som overskrift, så det er nemmere at finde en tråd igen.
+- Du kan nu bruge søgningen til at udføre handlinger på den side, du er på, fx i skemaet, opgaver og beskeder.
+- Tekst og farver er blevet nemmere at læse, og animationer stopper, hvis du har slået reduceret bevægelse til på din enhed.
+- Du kan nu slå tastaturgenveje med én tast fra i indstillingerne.
+
 ## 2.4.7
 
 - Du kan nu skrive @ i assistenten og vælge en lektion, opgave, besked, iBog, dit fravær eller dine karakterer, så den ved præcis, hvad du mener.
