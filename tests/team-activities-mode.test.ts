@@ -4,12 +4,14 @@
 import { expect, it, vi } from 'vitest';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
+import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setTransport } from '@/lib/lectio/client';
 
 const settings = { school: { id: '123', name: 'Demo' } };
 vi.mock('@/lib/settings', async (original) => ({ ...(await original<object>()), useSettings: () => ({ settings, update: () => {} }) }));
 const { useTeamActivities } = await import('@/features/teams/activities');
+const { ActivitiesView } = await import('@/features/teams/ActivitiesView');
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const FIELD = 's$m$Content$Content$actContentList$activityDisplayMode';
@@ -36,14 +38,15 @@ async function setup(id: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   let hook!: ReturnType<typeof useTeamActivities>;
   const Probe = () => ((hook = useTeamActivities(id)), null);
-  await act(async () => createRoot(document.createElement('div')).render(h(QueryClientProvider, { client }, h(Probe))));
+  const el = document.createElement('div');
+  await act(async () => createRoot(el).render(h(QueryClientProvider, { client }, h(MemoryRouter, null, h(Probe), h(ActivitiesView, { teamId: id, lectioHref: '' })))));
   const until = (check: () => void) => vi.waitFor(async () => {
     await act(async () => {});
     check();
   }, 10_000);
   await until(() => expect(hook.query.data?.data.mode).toBe('Current'));
   return {
-    requests, server, until,
+    requests, server, until, el,
     mode: () => hook.query.data?.data.mode,
     failed: () => hook.switchError,
     choose: (mode: string) => act(async () => hook.setMode(mode)),
@@ -88,4 +91,18 @@ it('forgets a choice Lectio did not accept', async () => {
   await t.reload();
   expect(t.mode()).toBe('Current');
   expect(t.requests).toEqual(['GET', 'POST All', 'GET']);
+});
+
+it('keeps the list on screen when choosing the mode again fails', async () => {
+  const t = await setup('4');
+  await t.choose('All');
+  await t.until(() => expect(t.mode()).toBe('All'));
+  t.server.failPosts = true;
+  await t.reload();
+  await t.until(() => expect(t.el.querySelector('[role="alert"]')?.textContent).toContain('Listen kunne ikke opdateres'));
+  expect(t.el.querySelector('select')?.value).toBe('All');
+  t.server.failPosts = false;
+  await act(async () => t.el.querySelector<HTMLButtonElement>('[role="alert"] button')!.click());
+  await t.until(() => expect(t.el.querySelector('[role="alert"]')).toBeNull());
+  expect(t.mode()).toBe('All');
 });

@@ -16,7 +16,8 @@ export function ActivitiesView({ teamId, lectioHref }: { teamId: string; lectioH
   const now = useNow();
 
   if (query.isPending) return <ActivitiesSkeleton />;
-  if (query.error || !data)
+  // A failed reload keeps the list on screen (see the message below); only a first load has nothing to show.
+  if (!data)
     return (
       <Card>
         <ErrorState error={query.error} onRetry={() => query.refetch()} href={lectioHref} />
@@ -39,6 +40,14 @@ export function ActivitiesView({ teamId, lectioHref }: { teamId: string; lectioH
         </div>
       )}
       {switchError && <p className="text-right text-[13px] text-danger">{switchError.message}</p>}
+      {query.error && (
+        <p role="alert" className="text-right text-[13px] text-danger">
+          Listen kunne ikke opdateres: {query.error.message}{' '}
+          <button type="button" onClick={() => query.refetch()} disabled={query.isFetching} className="font-medium underline disabled:opacity-60">
+            Prøv igen
+          </button>
+        </p>
+      )}
 
       {!weeks.length ? (
         <Card>
