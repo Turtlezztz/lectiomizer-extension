@@ -382,7 +382,7 @@ export function usePageAction<T>(loaded: Loaded<T> | undefined, read: (doc: Docu
   return useMutation({
     mutationFn: async (options: PostbackTarget & { fields?: Array<[string, string]>; omit?: string[]; expectClose?: boolean; what?: string }) => {
       if (!loaded) throw new Error('Siden er ikke indlæst endnu');
-      if (loaded.offline) throw new Error('Lectio kan ikke nås lige nu, så siden er en gemt kopi. Prøv igen, når du er online.');
+      if (loaded.offline) throw new Error('Lectio kan ikke nås lige nu, så siden er en gemt kopi. Prøv igen, når Lectio svarer igen.');
       const { expectClose, what, ...postOptions } = options;
       const doc = await postback(loaded.doc, postOptions);
       if (landedOnOverview(doc) || (isFixtureMode() && expectClose)) {

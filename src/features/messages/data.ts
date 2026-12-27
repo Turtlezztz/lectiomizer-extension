@@ -161,7 +161,7 @@ interface OutgoingMessage {
 
 /** Keep intermediate forms out of the cache so a failed upload can be retried from the original form. */
 export async function sendMessage(loaded: Loaded<MessagesData>, message: OutgoingMessage): Promise<Loaded<MessagesData>> {
-  if (loaded.offline) throw new Error('Beskeden kan først sendes, når du er online.');
+  if (loaded.offline) throw new Error('Beskeden kan først sendes, når Lectio svarer igen.');
   let { doc, data } = loaded;
   const originalThread = data.thread;
   if (originalThread && !originalThread.reply) {

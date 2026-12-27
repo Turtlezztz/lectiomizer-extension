@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { AlertTriangle, ExternalLink, RotateCw } from 'lucide-react';
+import { AlertTriangle, ExternalLink, RotateCw, ServerOff } from 'lucide-react';
 import { Button } from './button';
 import { cn } from '@/lib/cn';
+import { isLectioDown } from '@/lib/lectio/client';
 
 export function EmptyState({ icon, title, description, action, className }: { icon?: ReactNode; title: ReactNode; description?: ReactNode; action?: ReactNode; className?: string }) {
   return (
@@ -15,13 +16,14 @@ export function EmptyState({ icon, title, description, action, className }: { ic
 }
 
 export function ErrorState({ error, onRetry, href, className }: { error: unknown; onRetry?: () => void; href?: string; className?: string }) {
+  const down = isLectioDown(error);
   const message = error instanceof Error ? error.message : String(error ?? 'Ukendt fejl');
   return (
     <EmptyState
       className={className}
-      icon={<AlertTriangle />}
-      title="Kunne ikke hente fra Lectio"
-      description={message}
+      icon={down ? <ServerOff /> : <AlertTriangle />}
+      title={down ? 'Lectio er nede lige nu' : 'Kunne ikke hente fra Lectio'}
+      description={down ? 'Det er ikke din forbindelse eller Lectiomizer, der er noget galt med. Siden kommer frem, når Lectio svarer igen.' : message}
       action={
         <div className="flex gap-2">
           {onRetry && <Button size="sm" onClick={onRetry}><RotateCw /> Prøv igen</Button>}

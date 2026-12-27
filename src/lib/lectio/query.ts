@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { QueryClient, useMutation, useQuery, useQueryClient, type Query, type UseQueryOptions } from '@tanstack/react-query';
-import { NotLoggedInError, activate, getPage, postback, type PostbackOptions } from './client';
+import { LectioHttpError, NotLoggedInError, activate, getPage, isLectioDown, postback, type PostbackOptions } from './client';
 import { pageUrl } from './paths';
 import { isUnreachable, loadSavedPage, savePage } from './offline';
 import { useSettings } from '../settings';
@@ -26,15 +26,15 @@ export interface Loaded<T> {
   doc: Document;
   data: T;
   url: string;
-  /** Set when Lectio couldn't be reached and this is the last saved copy: actions are unavailable. */
-  offline?: { savedAt: number };
+  /** Set when Lectio couldn't be reached and this is the last copy we have: actions are unavailable. */
+  offline?: { savedAt: number; down: boolean };
 }
 
 /** Wait this long for Lectio before showing a saved copy (only when there is one). */
 const SLOW_MS = 20_000;
 
 /** The live page, or – when Lectio can't be reached (or is very slow) – its last saved copy. */
-async function fetchOrSaved(school: string, url: string): Promise<{ doc: Document; savedAt?: number }> {
+async function fetchOrSaved(school: string, url: string): Promise<{ doc: Document; offline?: Loaded<unknown>['offline'] }> {
   const live = getPage(url);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const slow = new Promise<'slow'>((resolve) => (timer = setTimeout(() => resolve('slow'), SLOW_MS)));
@@ -44,14 +44,14 @@ async function fetchOrSaved(school: string, url: string): Promise<{ doc: Documen
     const saved = await loadSavedPage(school, url);
     if (saved) {
       live.catch(() => {});
-      return saved;
+      return { doc: saved.doc, offline: { savedAt: saved.savedAt, down: false } };
     }
     return { doc: await live };
   } catch (error) {
     if (!isUnreachable(error)) throw error;
     const saved = await loadSavedPage(school, url);
     if (!saved) throw error;
-    return saved;
+    return { doc: saved.doc, offline: { savedAt: saved.savedAt, down: isLectioDown(error) } };
   } finally {
     clearTimeout(timer);
   }
@@ -75,14 +75,24 @@ export interface LectioPageOptions<T> extends Partial<UseQueryOptions<Loaded<T>>
 export function useLectioPage<T>(path: string | null, read: (doc: Document) => T, { prepare, ...options }: LectioPageOptions<T> = {}) {
   const school = useSchoolId();
   const url = path ? (/^https?:/.test(path) ? path : pageUrl(school, path)) : null;
+  const queryKey = ['lectio', url, read.name];
   return useQuery<Loaded<T>>({
-    queryKey: ['lectio', url, read.name],
+    queryKey,
     enabled: !!url,
-    queryFn: async () => {
-      const { doc: page, savedAt } = await fetchOrSaved(school, url!);
-      const doc = prepare && savedAt === undefined ? await prepare(page, url!) : page;
+    queryFn: async ({ client }) => {
+      let fetched: Awaited<ReturnType<typeof fetchOrSaved>>;
+      try {
+        fetched = await fetchOrSaved(school, url!);
+      } catch (error) {
+        // Not a page we save, but it was loaded earlier in this tab: keep showing that.
+        const earlier = isUnreachable(error) ? client.getQueryState<Loaded<T>>(queryKey) : undefined;
+        if (!earlier?.data) throw error;
+        return { ...earlier.data, offline: { savedAt: earlier.data.offline?.savedAt ?? earlier.dataUpdatedAt, down: isLectioDown(error) } };
+      }
+      const { doc: page, offline } = fetched;
+      const doc = prepare && !offline ? await prepare(page, url!) : page;
       const data = read(doc);
-      if (savedAt !== undefined) return { doc, data, url: url!, offline: { savedAt } };
+      if (offline) return { doc, data, url: url!, offline };
       void savePage(school, url!, doc, readElevId(doc));
       return { doc, data, url: url! };
     },
@@ -100,7 +110,7 @@ export function useLectioAction<T>(loaded: Loaded<T> | undefined, read: (doc: Do
   return useMutation({
     mutationFn: async (input: { element?: Element | null } & PostbackOptions) => {
       if (!loaded) throw new Error('Siden er ikke indlæst endnu');
-      if (loaded.offline) throw new Error('Lectio kan ikke nås lige nu, så siden er en gemt kopi. Prøv igen, når du er online.');
+      if (loaded.offline) throw new Error('Lectio kan ikke nås lige nu, så siden er en gemt kopi. Prøv igen, når Lectio svarer igen.');
       const { element, ...options } = input;
       const doc = element ? await activate(loaded.doc, element, options) : await postback(loaded.doc, options);
       return { doc, data: read(doc), url: loaded.url } satisfies Loaded<T>;
@@ -134,38 +144,76 @@ export function useAccount() {
 
 // ---------------------------------------------------------------- offline
 
-const isOfflineQuery = (q: Query) => !!(q.state.data as Loaded<unknown> | undefined)?.offline && q.getObserversCount() > 0;
+export interface Outage {
+  /** Lectio says it is down; otherwise it just couldn't be reached. */
+  down: boolean;
+  /** When the oldest copy on screen was fetched, or null when there is nothing to show. */
+  since: number | null;
+}
 
-/** Oldest saved copy currently on screen, or null when everything shown is live. */
-function offlineSince(): number | null {
-  let oldest: number | null = null;
+// Trying a page without data again clears its error, so remember which ones failed because
+// Lectio is down: the banner must not blink on every retry.
+const failedDown = new WeakSet<Query>();
+
+/** On screen and either a saved copy or failed because Lectio is down. The session check has its own gate. */
+function isAffected(q: Query): boolean {
+  if (isLectioDown(q.state.error)) failedDown.add(q);
+  else if (q.state.status !== 'pending') failedDown.delete(q);
+  if (q.queryKey[0] === 'session' || q.getObserversCount() === 0) return false;
+  return failedDown.has(q) || !!(q.state.data as Partial<Loaded<unknown>> | undefined)?.offline;
+}
+
+let outage: Outage | null = null;
+
+/** What is wrong with the pages on screen, or null when they are all live. The same object until it changes. */
+function currentOutage(): Outage | null {
+  let next: Outage | null = null;
   for (const q of queryClient.getQueryCache().getAll()) {
-    if (!isOfflineQuery(q)) continue;
-    const at = (q.state.data as Loaded<unknown>).offline!.savedAt;
-    if (oldest === null || at < oldest) oldest = at;
+    if (!isAffected(q)) continue;
+    const copy = (q.state.data as Partial<Loaded<unknown>> | undefined)?.offline;
+    const at = copy?.savedAt ?? (q.state.data === undefined ? null : q.state.dataUpdatedAt);
+    next ??= { down: false, since: null };
+    next.down ||= failedDown.has(q) || !!copy?.down;
+    if (at !== null && (next.since === null || at < next.since)) next.since = at;
   }
-  return oldest;
+  if (next?.down !== outage?.down || next?.since !== outage?.since) outage = next;
+  return outage;
 }
 
 const subscribeCache = (onChange: () => void) => queryClient.getQueryCache().subscribe(onChange);
 
 /**
- * When pages on screen show saved copies: the time of the oldest one. While
- * that lasts, they are tried again when the browser is back online and every
- * 30 seconds, so the live pages replace them on their own.
+ * Set while pages on screen are saved copies or missing because Lectio is down.
+ * Meanwhile Lectio is asked for the forside when the browser is back online and
+ * every 30 seconds; once it answers, the affected pages are loaded again. (One
+ * request instead of all of them, and error messages stay put until then.)
  */
-export function useOfflineSince(): number | null {
-  const since = useSyncExternalStore(subscribeCache, offlineSince, offlineSince);
-  const offline = since !== null;
+export function useOutage(): Outage | null {
+  const school = useSchoolId();
+  const current = useSyncExternalStore(subscribeCache, currentOutage, currentOutage);
+  const active = current !== null;
   useEffect(() => {
-    if (!offline) return;
-    const retry = () => queryClient.invalidateQueries({ predicate: isOfflineQuery });
+    if (!active) return;
+    let asking = false;
+    let stopped = false;
+    const retry = async () => {
+      if (asking) return;
+      asking = true;
+      // A 500 is about the forside itself, so the other pages may still work.
+      const away = await getPage(pageUrl(school, 'forside.aspx')).then(
+        () => false,
+        (error) => isLectioDown(error) || (isUnreachable(error) && !(error instanceof LectioHttpError)),
+      );
+      asking = false;
+      if (!away && !stopped) void queryClient.invalidateQueries({ predicate: isAffected });
+    };
     const id = setInterval(retry, 30_000);
     window.addEventListener('online', retry);
     return () => {
+      stopped = true;
       clearInterval(id);
       window.removeEventListener('online', retry);
     };
-  }, [offline]);
-  return since;
+  }, [active, school]);
+  return current;
 }

@@ -14,12 +14,18 @@ export class NotLoggedInError extends Error {
   }
 }
 
+/** Gateway errors and "service unavailable": Lectio itself is down, not just one page of it (that is a 500). */
+const DOWN = [502, 503, 504];
+
 export class LectioHttpError extends Error {
   constructor(public status: number) {
-    super(`Lectio svarede ${status}`);
+    super(DOWN.includes(status) ? 'Lectio er nede lige nu. Prøv igen om lidt.' : `Lectio svarede ${status}`);
     this.name = 'LectioHttpError';
   }
 }
+
+/** Lectio answered that it is down – as opposed to the student being offline or one page failing. */
+export const isLectioDown = (error: unknown): boolean => error instanceof LectioHttpError && DOWN.includes(error.status);
 
 export interface RawResponse {
   url: string;

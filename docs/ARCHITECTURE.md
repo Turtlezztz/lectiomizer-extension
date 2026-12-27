@@ -66,6 +66,7 @@ src/
   features/teams/StudyView.tsx  "Eksamenslæsning": a hold's notes/homework/files for the year, searchable, as a zip
   features/wrapped/ Lectio Wrapped: the school year in numbers (reads every week once, cached), saved as an image
   lib/lectio/offline.ts  last good HTML of the student's own pages; shown with OfflineBanner when Lectio is unreachable
+                    (the banner says so when Lectio itself is down: 502/503/504, isLectioDown in client.ts)
   lib/format.ts     Danish date helpers (relativeDay, untilText, urgency, fmtTime…)
   lib/subjects.ts   subjectColor(hold) – stable colour per subject
   styles/app.css    Tailwind v4 theme tokens (light + .dark)

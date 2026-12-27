@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { usePageAction } from '@/app/command-actions';
-import { activate } from '@/lib/lectio/client';
+import { activate, isLectioDown } from '@/lib/lectio/client';
 import { useLectioAction, type Loaded } from '@/lib/lectio/query';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -297,7 +297,8 @@ export function ThreadPane({
 }) {
   const q = useThread(id, listUrl);
   if (q.isPending) return <ThreadSkeleton />;
-  if (q.error || !q.data?.data.thread) {
+  // While Lectio is down, a thread that was already open stays readable (OfflineBanner says how old it is).
+  if ((q.error && !isLectioDown(q.error)) || !q.data?.data.thread) {
     return (
       <div className="flex h-full flex-col">
         <div className="flex items-center border-b border-border px-3 py-2 lg:hidden mobile:hidden">

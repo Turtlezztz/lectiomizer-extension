@@ -166,7 +166,7 @@ const showsSchedule = (q: Query) => {
 /** Posts the appointment form back to Lectio; throws with Lectio's own errors when it shows the form again. */
 async function submit(loaded: LoadedForm | undefined, options: Parameters<typeof postback>[1], failed = 'Lectio gemte ikke aftalen. Tjek felterne og prøv igen.') {
   if (!loaded) throw new Error('Aftalen er ikke hentet endnu');
-  if (loaded.offline) throw new Error('Lectio kan ikke nås lige nu. Prøv igen, når du er online.');
+  if (loaded.offline) throw new Error('Lectio kan ikke nås lige nu. Prøv igen, når Lectio svarer igen.');
   const doc = await postback(loaded.doc, options);
   // Lectio sends a saved form on to the schedule; a form it shows again was not saved.
   if (isAppointmentPage(doc)) throw new Error(appointmentErrors(doc).join(' ') || failed);
