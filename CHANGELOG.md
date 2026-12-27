@@ -5,6 +5,12 @@ Det, eleverne ser i "Nyt i Lectiomizer" efter en opdatering (src/features/whatsn
 hvad de kan nu, som de ikke kunne før, én linje pr. punkt. Udelad ting, de ikke mærker (hjemmesiden,
 serveren, refaktorering, tests).
 
+## 2.4.9
+
+- Når Lectio er nede, får du det nu at vide øverst på siden, og du kan se, hvornår dine data er fra.
+- Sider, du allerede har åbnet, fx beskeder, bliver stående, mens Lectio er nede.
+- Lectiomizer henter selv siderne igen, når Lectio svarer.
+
 ## 2.4.8
 
 - Du kan nu se holdets aktiviteter uge for uge med noter og lektier på holdets side.
